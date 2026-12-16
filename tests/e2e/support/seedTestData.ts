@@ -232,6 +232,53 @@ export async function pruneThrowawayGovernanceData(tenantIds: string[]): Promise
 }
 
 /**
+ * Same reasoning for people who sign in (2026-12-16): bulk invitations and
+ * identity-source imports create real accounts every run. Their specs delete
+ * them in `afterAll`, but a run that is cut off or whose deletions fail
+ * leaves them, and by 16 Dec Tenant One held 1,464 members instead of about
+ * ten (1,370 bulk invitations, 75 source joiners). Member lists, groups,
+ * reviews, exports, invitations and imports all slowed past their waits.
+ * Removes throwaway accounts older than two hours that belong only to the
+ * E2E tenants, never a fixed test user, at most `limit` a run (a deletion
+ * takes seconds), so a backlog clears over a few runs. Their identities
+ * lose their sign-in and go with pruneThrowawayGovernanceData() next run.
+ */
+export async function pruneThrowawayMembers(tenantIds: string[], limit = 120): Promise<void> {
+  const supabase = adminClient();
+  const cut = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const fixed = new Set(Object.values(TEST_USERS).map((u) => u.email.toLowerCase()));
+  const { data: members, error } = await supabase.from("tenant_memberships").select("user_id").in("tenant_id", tenantIds);
+  if (error) throw new Error(`list E2E members failed: ${error.message}`);
+  const memberIds = [...new Set((members ?? []).map((m) => m.user_id as string))];
+  const doomed: string[] = [];
+  for (let i = 0; i < memberIds.length && doomed.length < limit; i += 200) {
+    const batch = memberIds.slice(i, i + 200);
+    const { data: users, error: usersError } = await supabase.from("users").select("id, email, created_at").in("id", batch).lt("created_at", cut);
+    if (usersError) throw new Error(`list E2E member accounts failed: ${usersError.message}`);
+    const candidates = (users ?? []).filter((u) => {
+      const email = String(u.email ?? "").toLowerCase();
+      return email.startsWith("e2e-") && (email.endsWith("@e2e.wonderagent.test") || email.endsWith("@example.test")) && !fixed.has(email);
+    });
+    if (!candidates.length) continue;
+    // Never an account that also belongs to an organization outside the E2E ones.
+    const { data: elsewhere, error: elsewhereError } = await supabase
+      .from("tenant_memberships")
+      .select("user_id")
+      .in("user_id", candidates.map((u) => u.id as string))
+      .not("tenant_id", "in", `(${tenantIds.join(",")})`);
+    if (elsewhereError) throw new Error(`check E2E member accounts failed: ${elsewhereError.message}`);
+    const keep = new Set((elsewhere ?? []).map((m) => m.user_id as string));
+    for (const u of candidates) if (!keep.has(u.id as string) && doomed.length < limit) doomed.push(u.id as string);
+  }
+  const failed: string[] = [];
+  for (let i = 0; i < doomed.length; i += 8) {
+    const results = await Promise.all(doomed.slice(i, i + 8).map(async (id) => ({ id, error: (await supabase.auth.admin.deleteUser(id)).error })));
+    for (const r of results) if (r.error) failed.push(`${r.id}: ${r.error.message}`);
+  }
+  if (failed.length) throw new Error(`pruneThrowawayMembers: ${failed.length} not removed: ${failed.slice(0, 3).join("; ")}`);
+}
+
+/**
  * Generates a real Supabase Auth recovery link for `email` without sending
  * any mail — bypasses the project's built-in-SMTP quota entirely (see the
  * "fresh, valid email" sign-up test's own comment on that quota), and lets

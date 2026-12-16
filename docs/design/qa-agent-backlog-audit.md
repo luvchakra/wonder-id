@@ -2717,3 +2717,27 @@ Checks: `npm audit --omit=dev --audit-level=high` 0 vulnerabilities;
 `next typegen` + typecheck clean; `eslint .` 0 errors; `vitest run` 2110
 passed; `next build` passed. The nightly E2E (red since 21 Oct, parts 2–4)
 is a separate issue: its failures are only in the Vercel build logs.
+
+## 2026-12-16 — Nightly E2E red since 21 Oct: leftover test accounts
+
+Read from the 16 Dec nightly's Vercel build logs: 13 failures in parts 2–4
+(identity-source imports stuck "running", agent registration, groups,
+separation of duties, role reviews, member data export, bulk invitation,
+global configuration export, platform-console organization page). The
+database showed E2E Tenant One with 1,464 members instead of about ten:
+1,370 `e2e-bulk-csv*` accounts and 75 `e2e-src-joiner-*`, added since
+12 Oct. Their specs delete them in `afterAll`, but cut-off or failed runs
+left them, and nothing else removed accounts that can sign in.
+
+**Done (owner approved):** deleted the 1,457 leftover accounts older than two
+hours (none belonged to a non-E2E organization); members 1,464 → 12. Their
+identities lost their sign-in and are pruned by the next run.
+
+**Changed:** `pruneThrowawayMembers()` in `tests/e2e/support/seedTestData.ts`,
+called from `auth.setup.ts`: removes `e2e-*` accounts older than two hours
+that belong only to the E2E organizations, never a fixed test user, at most
+120 a run; the setup hook's timeout is now 240 s.
+
+Checks: eslint on both files, typecheck. The next nightly is the test; any
+failure left after it is a separate cause (also seen: 139,807 audit rows in
+Tenant One, relevant to the audit-chain verification that returned 500).

@@ -1,6 +1,6 @@
 import { test as setup, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { clearAuthRateLimits, pruneThrowawayAgents, pruneThrowawayGovernanceData, pruneThrowawayIntegrationsAndQuarantine, seedTestData } from "./support/seedTestData";
+import { clearAuthRateLimits, pruneThrowawayAgents, pruneThrowawayGovernanceData, pruneThrowawayIntegrationsAndQuarantine, pruneThrowawayMembers, seedTestData } from "./support/seedTestData";
 import { TEST_USERS, authFile, type TestUserKey } from "./support/testUsers";
 
 mkdirSync("tests/e2e/.auth", { recursive: true });
@@ -16,6 +16,8 @@ setup.beforeAll(async () => {
   // is available to this process). The specs themselves are unaffected —
   // they only ever read the fixed identities in testUsers.ts.
   if (process.env.E2E_SKIP_SEED === "1") return;
+  // Seeding and pruning, including deleting leftover accounts (seconds each).
+  setup.setTimeout(240_000);
   // Before anything logs in — otherwise a previous run's attempts can still
   // be inside the 5-minute window and throttle this one.
   await clearAuthRateLimits();
@@ -25,6 +27,7 @@ setup.beforeAll(async () => {
   // Start from a known agent population — see pruneThrowawayAgents().
   await pruneThrowawayAgents([seeded.tenantIds.one, seeded.tenantIds.two]);
   await pruneThrowawayIntegrationsAndQuarantine([seeded.tenantIds.one, seeded.tenantIds.two]);
+  await pruneThrowawayMembers([seeded.tenantIds.one, seeded.tenantIds.two]);
   await pruneThrowawayGovernanceData([seeded.tenantIds.one, seeded.tenantIds.two]);
 });
 
