@@ -2699,3 +2699,21 @@ on-demand Vercel run of the six affected specs checked out `main`, not this
 branch (`e2e.yml` always does), so it is a baseline: on `main` the same 8
 campaign tests and the bulk invitation failed again in isolation (27
 passed, 9 failed). The fix itself is first checked by the next nightly.
+
+## 2026-12-16 — Security CI red since early December: dependency advisories
+
+The scheduled "Checks and security" run failed daily on `main` (dc8949d)
+because `npm audit --omit=dev --audit-level=high` found 6 advisories, none
+from a code change: `next` 16.3.8 (critical: RCE in the image optimizer
+with SVG, RCE and cache disclosure in `use cache`, edge cookie exposure,
+server-action DoS), `@azure/msal-node` via `@azure/identity`, `tedious`,
+`zod` (high) and `nodemailer` (moderate).
+
+**Changed:** `next` and `eslint-config-next` 16.3.8 → 16.5.2, `nodemailer`
+10.0.15 → 10.6.7, `tedious` 20.3.3 → 20.4.4 (exact pins kept), and
+`npm audit fix` for `@azure/msal-node` and `zod` within their ranges.
+
+Checks: `npm audit --omit=dev --audit-level=high` 0 vulnerabilities;
+`next typegen` + typecheck clean; `eslint .` 0 errors; `vitest run` 2110
+passed; `next build` passed. The nightly E2E (red since 21 Oct, parts 2–4)
+is a separate issue: its failures are only in the Vercel build logs.
