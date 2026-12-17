@@ -223,12 +223,15 @@ export default async function PlatformTenantPage({ params, searchParams }: { par
   if (!(await isPlatformAdmin())) notFound();
   // FOUNDATION-P0-34: the URL carries the organization's global number; an old UUID link redirects.
   const tenantId = await platformTenantRef(raw, (ref) => `/platform-admin/tenants/${ref}${view ? `?view=${encodeURIComponent(view)}` : ""}`);
-  const [tenant, all] = await Promise.all([getTenant(tenantId), listTenants({ includeDecommissioned: true })]);
+  // Live tenants only: removed environments are not part of an organization's
+  // current set. Listing removed ones too (capped at 200, newest first) left an
+  // older organization out of its own page once 200 had been removed (2026-12-16).
+  const [tenant, live] = await Promise.all([getTenant(tenantId), listTenants()]);
   if (!tenant) notFound();
   const base = baseAppHost();
-  // Removed environments are not part of an organization's current set.
-  const orgs = groupOrganizations(all.filter((t) => t.status !== "deprovisioned" || t.tenantId === tenantId));
-  const org = orgs.find((o) => o.environments.some((e) => e.tenantId === tenantId))!;
+  const orgs = groupOrganizations(live.some((t) => t.tenantId === tenantId) ? live : [...live, tenant]);
+  const org = orgs.find((o) => o.environments.some((e) => e.tenantId === tenantId));
+  if (!org) notFound();
   const organization = { id: org.id, ref: org.ref, name: org.name, envCount: org.environments.length };
 
   if (org.primary.tenantId !== tenantId || view === "environment") return <EnvironmentPage tenant={tenant} organization={organization} base={base} />;

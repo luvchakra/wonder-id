@@ -562,25 +562,34 @@ export async function applyMemberInvitations(tenantId: string, actor: BulkActor,
   const db = supabaseServiceRole();
   const { data: tenantRow } = await db.from("tenants").select("name, slug").eq("id", tenantId).maybeSingle<{ name: string; slug: string | null }>();
   const tenant = { tenantId, name: tenantRow?.name ?? "your organization", url: tenantRow?.slug ? await urlForTenant(tenantRow.slug) : null };
-  const out: ImportApplyRow[] = [];
-  for (const { record, decision } of await classifyMembers(tenantId, actor, records)) {
+  const classified = await classifyMembers(tenantId, actor, records);
+  const out: ImportApplyRow[] = new Array(classified.length);
+  const inviteOne = async (i: number): Promise<void> => {
+    const { record, decision } = classified[i];
     if (decision.decision !== "new" || !decision.invite) {
-      out.push({ row: record.row, externalId: record.externalId, outcome: decision.decision === "unchanged" ? "unchanged" : "skipped", targetId: null, message: decision.note });
-      continue;
+      out[i] = { row: record.row, externalId: record.externalId, outcome: decision.decision === "unchanged" ? "unchanged" : "skipped", targetId: null, message: decision.note };
+      return;
     }
     try {
       const result = await inviteUser(tenant, actor, decision.invite);
-      out.push(
-        result.ok
-          ? { row: record.row, externalId: record.externalId, outcome: "created", targetId: result.value.userId, message: result.value.emailSent ? null : "invited; the e-mail was not sent" }
-          : { row: record.row, externalId: record.externalId, outcome: "skipped", targetId: null, message: Object.values(result.errors).join("; ") },
-      );
+      out[i] = result.ok
+        ? { row: record.row, externalId: record.externalId, outcome: "created", targetId: result.value.userId, message: result.value.emailSent ? null : "invited; the e-mail was not sent" }
+        : { row: record.row, externalId: record.externalId, outcome: "skipped", targetId: null, message: Object.values(result.errors).join("; ") };
     } catch (err) {
-      out.push({ row: record.row, externalId: record.externalId, outcome: "failed", targetId: null, message: err instanceof ApiError ? err.message : "The invitation could not be sent" });
+      out[i] = { row: record.row, externalId: record.externalId, outcome: "failed", targetId: null, message: err instanceof ApiError ? err.message : "The invitation could not be sent" };
     }
+  };
+  // A few at a time (2026-12-17): one invitation is about ten round trips to
+  // Auth and the database, so 42 one after another took over five minutes.
+  // Each row is a different e-mail (classifyMembers keeps the first of a
+  // repeat), and the audit chain serialises its own inserts.
+  for (let i = 0; i < classified.length; i += INVITE_CONCURRENCY) {
+    await Promise.all(classified.slice(i, i + INVITE_CONCURRENCY).map((_, j) => inviteOne(i + j)));
   }
   return out;
 }
+
+const INVITE_CONCURRENCY = 4;
 
 async function classifyMembers(tenantId: string, actor: BulkActor, records: MemberRecord[]) {
   const db = supabaseServiceRole();
