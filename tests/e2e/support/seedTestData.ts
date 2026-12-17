@@ -228,6 +228,16 @@ export async function pruneThrowawayGovernanceData(tenantIds: string[]): Promise
       .neq("identity_type", "AI_AGENT")
       .lt("created_at", cut);
     if (people.error) throw new Error(`prune throwaway identities(${tenantId}) failed: ${people.error.message}`);
+    // 2026-12-17: source and directory specs add e2e_* attribute definitions
+    // every run. By 17 Dec Tenant One held 463, which pushed the exported
+    // configuration bundle past the 64 KB upload limit. Nothing references the table.
+    const attributes = await supabase.from("identity_attribute_definitions").delete().eq("tenant_id", tenantId).like("name", "e2e\\_%").lt("created_at", cut);
+    if (attributes.error) throw new Error(`prune throwaway attribute definitions(${tenantId}) failed: ${attributes.error.message}`);
+    // 2026-12-17: sod.spec disables its policy in `finally`, but a run cut off
+    // by a timeout leaves it on. Four blocking ones from November and December
+    // kept refusing the next run's flag-only check with SOD_CONFLICT.
+    const sod = await supabase.from("policies").update({ status: "disabled" }).eq("tenant_id", tenantId).like("name", "E2E SoD %").eq("status", "active").lt("created_at", cut);
+    if (sod.error) throw new Error(`disable leftover SoD policies(${tenantId}) failed: ${sod.error.message}`);
   }
 }
 

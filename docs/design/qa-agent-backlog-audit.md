@@ -2741,3 +2741,39 @@ that belong only to the E2E organizations, never a fixed test user, at most
 Checks: eslint on both files, typecheck. The next nightly is the test; any
 failure left after it is a separate cause (also seen: 139,807 audit rows in
 Tenant One, relevant to the audit-chain verification that returned 500).
+
+## 2026-12-17 — Nightly E2E 17 Dec: seven failures in parts 3 and 4
+
+Parts 1 and 2 passed after the account clean-up. Causes of the rest, from
+the Vercel build logs and the database:
+
+- **Platform console organization page (platform-admin.spec :68, :100)**
+  crashed ("reading 'id'", digest 3148213384). It listed tenants including
+  removed ones, capped at 200 newest; with 534 tenants (502 removed E2E
+  environments) E2E Tenant One fell outside the list. Now it groups live
+  tenants only, adds the opened tenant if it is not among them, and 404s
+  instead of crashing. Real production bug for any organization older than
+  the latest 200 removals.
+- **Global configuration export (global-configuration.spec :48)**: Tenant One
+  held 463 `e2e_*` identity attribute definitions, so the exported bundle
+  passed the 64 KB upload limit. `pruneThrowawayGovernanceData()` now removes
+  `e2e_*` definitions older than two hours (nothing references the table).
+- **Bulk invitations (bulk-invitations.spec :63)** took ~7.7 s an invitation,
+  42 in a row over the 360 s limit. `applyMemberInvitations()` now invites
+  four at a time; rows are distinct e-mails and the audit chain serialises its
+  own inserts (advisory lock), so the result and audit trail are unchanged.
+- **Audit chain verification 500 (trust-compliance.spec :144)**: one statement
+  walked Tenant One's 141,467 rows in 15.7 s, past the Data API's 8 s
+  statement limit. Migration 0212 adds `verify_audit_chain_range()` (same
+  checks, at most 20,000 rows after a given sequence); `verifyAuditChain()`
+  walks the ranges end to end and fails closed on any failed range. A range
+  of 20,000 ran inside 8 s on Tenant One. Applied to the project.
+- **Separation of duties (sod.spec :29)**: four blocking `E2E SoD` policies in
+  Tenant Two from cut-off runs were still active and refused the flag-only
+  step with SOD_CONFLICT. The prune now disables leftover `E2E SoD %`
+  policies older than two hours.
+- **FinanceBot scenario (financebot-central-scenario.spec :30)**: cause not
+  found from the logs read; checked again in the 18 Dec nightly.
+
+Checks: typecheck clean; eslint 0 errors on changed files; vitest lib/audit
+and lib/users 28 passed (4 new for the range walk); `next build` passed.

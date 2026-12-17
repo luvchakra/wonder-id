@@ -26,15 +26,18 @@ export type AuditChainReport = {
   purges: { upToSeq: number; purgedCount: number; purgedBefore: string; purgedAt: string }[];
 };
 
+type RangeRow = { checked: number; first_seq: number | null; last_seq: number | null; broken_at_seq: number | null; reason: string | null };
+
+/** Rows per database call: each call stays well inside the Data API's 8-second statement limit (about 9,000 rows a second). */
+const RANGE_ROWS = 20_000;
+
 export async function verifyAuditChain(tenantId: string, actorId: string): Promise<AuditChainReport> {
   const supabase = supabaseServiceRole();
-  const [{ data, error }, { data: purges }] = await Promise.all([
-    supabase.rpc("verify_audit_chain", { p_tenant: tenantId }),
-    supabase.from("audit_log_purges").select("up_to_seq, purged_count, purged_before, purged_at").eq("tenant_id", tenantId).order("up_to_seq", { ascending: false }).limit(50),
-  ]);
-  if (error) throw new ApiError(500, "VERIFY_FAILED", "The audit trail could not be verified; nothing is reported as intact.");
-  const row = (Array.isArray(data) ? data[0] : data) as { checked: number; first_seq: number | null; last_seq: number | null; broken_at_seq: number | null; reason: string | null } | undefined;
-  if (!row) throw new ApiError(500, "VERIFY_FAILED", "The audit trail verification returned no result.");
+  const purgesRead = supabase.from("audit_log_purges").select("up_to_seq, purged_count, purged_before, purged_at").eq("tenant_id", tenantId).order("up_to_seq", { ascending: false }).limit(50);
+  // Migration 0212: the chain is walked in ranges, each continuing from the
+  // last row the previous one checked, so a long trail verifies end to end.
+  const row = await walkChain((afterSeq) => supabase.rpc("verify_audit_chain_range", { p_tenant: tenantId, p_after_seq: afterSeq, p_limit: RANGE_ROWS }));
+  const { data: purges } = await purgesRead;
   const report: AuditChainReport = {
     verifiedAt: new Date().toISOString(),
     checked: Number(row.checked),
@@ -56,4 +59,25 @@ export async function verifyAuditChain(tenantId: string, actorId: string): Promi
     metadata: { checked: report.checked, lastSeq: report.lastSeq, brokenAtSeq: report.brokenAtSeq, reason: report.reason },
   });
   return report;
+}
+
+type RangeCall = (afterSeq: number | null) => PromiseLike<{ data: unknown; error: unknown }>;
+
+/** Combines range results into one report row; any failed call fails the whole verification. Exported for tests. */
+export async function walkChain(call: RangeCall): Promise<RangeRow> {
+  const total: RangeRow = { checked: 0, first_seq: null, last_seq: null, broken_at_seq: null, reason: null };
+  let after: number | null = null;
+  for (;;) {
+    const { data, error } = await call(after);
+    if (error) throw new ApiError(500, "VERIFY_FAILED", "The audit trail could not be verified; nothing is reported as intact.");
+    const part = (Array.isArray(data) ? data[0] : data) as RangeRow | undefined;
+    if (!part) throw new ApiError(500, "VERIFY_FAILED", "The audit trail verification returned no result.");
+    const checked = Number(part.checked);
+    total.checked += checked;
+    total.first_seq ??= part.first_seq === null ? null : Number(part.first_seq);
+    if (part.last_seq !== null) total.last_seq = Number(part.last_seq);
+    if (part.broken_at_seq !== null) return { ...total, broken_at_seq: Number(part.broken_at_seq), reason: part.reason };
+    if (checked < RANGE_ROWS || total.last_seq === null) return total;
+    after = total.last_seq;
+  }
 }
