@@ -2801,3 +2801,22 @@ identity-sources full-import test 150 s (its poll already allowed 90 s inside a
 suite's server next to the database is the lasting fix and is the owner's call.
 
 Checks: typecheck clean; eslint 0 errors on changed files; integrity unit tests 4 passed.
+
+## 2026-12-18 — Fewer sequential round trips in imports (owner: stay on the free plan)
+
+Owner decision (18 Dec): keep the nightly on the free plan in Washington and
+cut round trips rather than move it to a Singapore sandbox (Hobby allows 5 h
+of sandbox CPU a month; one nightly uses about 3).
+
+**Changed:**
+- `applySourcedIdentities()` applies ops four at a time (each is one identity
+  and several sequential calls); results are put back in op order. With
+  unique attributes in play it stays one at a time, so the first record in
+  the file keeps a contested value, as before.
+- Identity-source joiner invitations go four at a time; a repeated e-mail
+  waits for its first, as before.
+- identities.spec :213 test timeout 180 s; mcp-inventory.spec :70 waits up to
+  60 s for the new connection's page (test 150 s).
+
+Checks: typecheck clean; eslint 0 errors on changed files; vitest
+modules/agent-identity 123 passed, modules/integrations 655 passed; `next build` passed.
