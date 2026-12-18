@@ -2777,3 +2777,27 @@ the Vercel build logs and the database:
 
 Checks: typecheck clean; eslint 0 errors on changed files; vitest lib/audit
 and lib/users 28 passed (4 new for the range walk); `next build` passed.
+
+## 2026-12-18 — Nightly E2E 18 Dec: earlier seven pass; four new timeouts
+
+All seven 17 Dec failures pass (FinanceBot included). Part 1 green; parts 2–4:
+birthright.spec :124 and identity-sources.spec :85 (import run still
+"running" when the wait ended), identities.spec :213 (90 s test timeout on the
+read-only page), mcp-inventory.spec :70 (connect never redirected). Flaky:
+trust-compliance :144 (audit check 500, passed on retry), brownfield :254,
+lifecycle-expiry-disable :73, identity-sources :209.
+
+Cause: the suite's app server runs inside the Vercel build, in Washington
+(iad1, 2 cores), and every database call crosses to Singapore (ap-southeast-1).
+Database statements are fast (pg_stat_statements), but background work made
+of sequential calls is slow there: the run rows show a 2-row import at ~33 s
+and a 4-row import at 88 s. Production functions run in sin1 beside the
+database and are not affected.
+
+**Changed:** birthright's import wait 30 → 90 s and that test 240 s, the
+identity-sources full-import test 150 s (its poll already allowed 90 s inside a
+60 s test); audit-chain ranges 20,000 → 5,000 rows (a 20,000 range still hit
+8 s under load). Not changed: identities :213 and mcp-inventory :70; moving the
+suite's server next to the database is the lasting fix and is the owner's call.
+
+Checks: typecheck clean; eslint 0 errors on changed files; integrity unit tests 4 passed.

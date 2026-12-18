@@ -83,6 +83,8 @@ test.describe.serial("identity sources", () => {
   });
 
   test("a full import matches, creates, reports invalid rows and holds ambiguous matches", async ({ request }) => {
+    // Each run is allowed 90 s (runCsv); the 60 s default cut the first one off (18 Dec: 88 s).
+    test.setTimeout(150_000);
     existingId = await createPerson(request, `E2E Existing ${stamp}`, mail("existing"));
     twinIds = [await createPerson(request, `E2E Twin ${stamp}`, mail("twin")), await createPerson(request, `E2E Twin ${stamp}`, mail("twin"))];
     hrId = await createSource(request, { name: `E2E HR ${stamp}`, authoritative: true, priority: 10, authoritativeFields: ["department", "title", "managerIdentityId"] });
