@@ -58,7 +58,7 @@ async function importPeople(request: APIRequestContext, rows: string[][]) {
   expect(res.status(), await res.text()).toBe(202);
   const runId = (await res.json()).data.id as string;
   await expect
-    .poll(async () => ((await (await request.get(`/api/v1/integrations/identity-sources/runs/${runId}`)).json()).data as { status: string }).status, { timeout: 30_000 })
+    .poll(async () => ((await (await request.get(`/api/v1/integrations/identity-sources/runs/${runId}`)).json()).data as { status: string }).status, { timeout: 90_000 })
     .toMatch(/succeeded|partial|failed/);
 }
 
@@ -122,6 +122,10 @@ test.describe.serial("birthright packages", () => {
   });
 
   test("an eligible joiner gets it at once, without a request; someone else does not", async ({ request }) => {
+    // 2026-12-18: on the nightly machine (Washington, two cores) a two-row import
+    // takes about 33 s, every database call crossing to Singapore. Same 90 s
+    // allowance per run as identity-sources.spec.
+    test.setTimeout(240_000);
     const src = await request.post("/api/v1/integrations/identity-sources", {
       data: {
         name: `E2E Birthright HR ${stamp}`,

@@ -14,16 +14,16 @@ const row = (checked: number, first: number | null, last: number | null, broken:
 describe("walkChain (audit chain verified in ranges, migration 0212)", () => {
   it("continues each range from the last row checked and adds them up", async () => {
     const calls: (number | null)[] = [];
-    const parts = [row(20_000, 1, 20_000), row(20_000, 20_001, 40_000), row(5, 40_001, 40_005)];
+    const parts = [row(5_000, 1, 5_000), row(5_000, 5_001, 10_000), row(5, 10_001, 10_005)];
     const out = await walkChain(async (after) => (calls.push(after), parts.shift()!));
-    expect(calls).toEqual([null, 20_000, 40_000]);
-    expect(out).toEqual({ checked: 40_005, first_seq: 1, last_seq: 40_005, broken_at_seq: null, reason: null });
+    expect(calls).toEqual([null, 5_000, 10_000]);
+    expect(out).toEqual({ checked: 10_005, first_seq: 1, last_seq: 10_005, broken_at_seq: null, reason: null });
   });
 
   it("stops at the first break and reports it", async () => {
-    const parts = [row(20_000, 1, 20_000), row(7, 20_001, 20_007, 20_007, "row content does not match its hash")];
+    const parts = [row(5_000, 1, 5_000), row(7, 5_001, 5_007, 5_007, "row content does not match its hash")];
     const out = await walkChain(async () => parts.shift()!);
-    expect(out).toMatchObject({ checked: 20_007, broken_at_seq: 20_007, reason: "row content does not match its hash" });
+    expect(out).toMatchObject({ checked: 5_007, broken_at_seq: 5_007, reason: "row content does not match its hash" });
   });
 
   it("an empty trail is one call with nothing checked", async () => {
@@ -33,7 +33,7 @@ describe("walkChain (audit chain verified in ranges, migration 0212)", () => {
   });
 
   it("a failed range fails the whole verification, never reports intact", async () => {
-    const parts = [row(20_000, 1, 20_000), { data: null, error: { message: "canceling statement due to statement timeout" } }];
+    const parts = [row(5_000, 1, 5_000), { data: null, error: { message: "canceling statement due to statement timeout" } }];
     await expect(walkChain(async () => parts.shift()!)).rejects.toMatchObject({ code: "VERIFY_FAILED" });
   });
 });

@@ -28,8 +28,12 @@ export type AuditChainReport = {
 
 type RangeRow = { checked: number; first_seq: number | null; last_seq: number | null; broken_at_seq: number | null; reason: string | null };
 
-/** Rows per database call: each call stays well inside the Data API's 8-second statement limit (about 9,000 rows a second). */
-const RANGE_ROWS = 20_000;
+/**
+ * Rows per database call. About 9,000 rows a second when idle; 20,000 still
+ * hit the Data API's 8-second statement limit under load (18 Dec nightly),
+ * so a range takes about half a second.
+ */
+const RANGE_ROWS = 5_000;
 
 export async function verifyAuditChain(tenantId: string, actorId: string): Promise<AuditChainReport> {
   const supabase = supabaseServiceRole();
