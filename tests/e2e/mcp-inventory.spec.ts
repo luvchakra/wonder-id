@@ -68,13 +68,16 @@ test.describe.serial("MCP inventory", () => {
   });
 
   test("discovering a server lists its tools, classified, and its resources, without calling any tool", async ({ page }) => {
+    test.setTimeout(150_000);
     await page.goto("/integrations/types/builtin/mcp-server/connect");
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("MCP endpoint").fill(stubUrl);
     // Connecting with a token tests it against the server first.
     await page.getByLabel("Bearer token").fill("e2e-inventory-secret");
     await page.getByRole("button", { name: "Connect" }).click();
-    await expect(page).toHaveURL(/\/integrations\/\d+$/);
+    // Testing the token, storing the encrypted credential and the connection
+    // is a chain of database calls; on the nightly machine it passed 20 s (18 Dec).
+    await expect(page).toHaveURL(/\/integrations\/\d+$/, { timeout: 60_000 });
     await expect(page.getByText(/Has credentials: yes/)).toBeVisible();
 
     await page.goto("/integrations/mcp");

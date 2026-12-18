@@ -211,6 +211,9 @@ test.describe("ID roles on a person's page", () => {
   test.describe.configure({ timeout: 90_000 });
 
   test("an administrator adds an ID role and removes it; a read-only member cannot", async ({ browser }) => {
+    // Two sessions and four 30 s waits: past the 90 s default on the nightly
+    // machine, where each database call crosses from Washington to Singapore (18 Dec).
+    test.setTimeout(180_000);
     const admin = await browser.newContext({ storageState: authFile("adminOne") });
     const page = await admin.newPage();
     const personId = await findPerson(page.request, TEST_USERS.requester.email);

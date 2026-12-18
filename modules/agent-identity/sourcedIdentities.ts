@@ -124,6 +124,7 @@ const COLUMN: Record<SourcedIdentityField, string> = {
 };
 
 const PERSON_TYPES = new Set<IdentityType>(["HUMAN", "EXTERNAL"]);
+const OP_CONCURRENCY = 4;
 
 /** A person's lifecycle state that matches a sourced status. */
 function lifecycleFor(status: IdentityStatus, startDate: string | null, today: string): string {
@@ -329,7 +330,13 @@ export async function applySourcedIdentities(
   // IDENTITY-P0-21: attribute rules run on each created or changed identity once the batch is written.
   const ruleEvents: { result: SourcedResult; event: RuleEvent; before: Record<string, unknown> | null }[] = [];
 
-  for (const op of ops) {
+  // One identity per op, so ops run a few at a time (2026-12-18): each is
+  // several sequential database calls, and a small import spent most of its
+  // time waiting on them one after another. The audit chain serialises its
+  // own inserts; results are put back in op order below. With unique
+  // attributes in play they stay one at a time, so the first record in the
+  // file keeps a contested value, as before.
+  const applyOne = async (op: SourcedOp): Promise<void> => {
     try {
       if (op.op === "create") {
         if (!SOURCED_TYPES.includes(op.identityType)) throw new Error(`a source cannot create ${op.identityType} identities`);
@@ -369,7 +376,7 @@ export async function applySourcedIdentities(
             detectLifecycleEvents(null, { ...op.fields, lifecycleState: state }),
           );
         }
-        continue;
+        return;
       }
 
       const row = existing.get(op.identityId);
@@ -378,7 +385,7 @@ export async function applySourcedIdentities(
       if (op.op === "leaver") {
         if (row.status === "inactive" || row.status === "terminated" || row.status === "archived") {
           results.push({ ref: op.ref, identityId: op.identityId, action: "unchanged", changed: [], skipped: [] });
-          continue;
+          return;
         }
         const person = PERSON_TYPES.has(row.identity_type as IdentityType);
         await recordHistory(op.identityId, op.ref, [{ field: "status", oldValue: row.status, newValue: "inactive", oldProvenance: ((row.field_provenance as FieldProvenance) ?? {}).status }]);
@@ -399,7 +406,7 @@ export async function applySourcedIdentities(
             detectLifecycleEvents(before, { lifecycleState: "LEAVE_PENDING" }),
           );
         }
-        continue;
+        return;
       }
 
       const current: SourcedFields = {};
@@ -424,7 +431,7 @@ export async function applySourcedIdentities(
       const conflictsError = await disagreementsFor(op.identityId, disagreementPlan, new Map(open.map((o) => [o.id, o.field])));
       if (!changed.length && !attributesChanged.length && !provenanceChanged) {
         results.push({ ref: op.ref, identityId: op.identityId, action: "unchanged", changed: [], skipped: merge.skipped.map((s) => s.field), ...(conflictsError ? { conflictsError } : {}) });
-        continue;
+        return;
       }
       const update: Record<string, unknown> = { ...toRow(merge.changes), field_provenance: attributeMerge.provenance };
       if (attributesChanged.length) {
@@ -507,7 +514,11 @@ export async function applySourcedIdentities(
         error: err instanceof Error ? err.message.slice(0, 300) : "unknown error",
       });
     }
-  }
+  };
+  const refOrder = new Map(ops.map((op, i) => [op.ref, i]));
+  const width = unique.size ? 1 : OP_CONCURRENCY;
+  for (let i = 0; i < ops.length; i += width) await Promise.all(ops.slice(i, i + width).map(applyOne));
+  results.sort((a, b) => (refOrder.get(a.ref) ?? 0) - (refOrder.get(b.ref) ?? 0));
 
   if (ruleEvents.length) {
     let rules: Record<string, unknown>[] | null = null;

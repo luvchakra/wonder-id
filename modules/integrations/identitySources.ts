@@ -560,18 +560,30 @@ export async function executeReconciliation(
     // reported, never fatal: the identity itself was imported.
     if (source.defaultIdRole && source.defaultIdRoleSetBy && source.identityType === "HUMAN") {
       const created = new Map(ops.filter((o) => o.op === "create").map((o) => [o.ref, o.fields]));
-      for (const r of results) {
-        if (r.action !== "created") continue;
+      const invite = async (r: SourcedResult) => {
         const f = created.get(r.ref);
-        const email = f?.email?.trim();
-        if (!email) continue;
+        const email = f!.email!.trim();
         const sent = await inviteFromIdentitySource(
           tenantId,
-          { id: source.id, defaultIdRole: source.defaultIdRole, defaultIdRoleSetBy: source.defaultIdRoleSetBy },
+          { id: source.id, defaultIdRole: source.defaultIdRole!, defaultIdRoleSetBy: source.defaultIdRoleSetBy! },
           { email, displayName: f?.displayName?.trim() || email, jobTitle: f?.title ?? null, department: f?.department ?? null },
         ).catch((err: unknown) => ({ outcome: "refused" as const, message: err instanceof Error ? err.message : "failed" }));
         if (sent.outcome === "refused" && errors.length < 200) errors.push({ ref: r.ref, message: `WonderID invitation: ${sent.message ?? "refused"}` });
+      };
+      // A few at a time (2026-12-18): an invitation is about ten sequential
+      // calls. A repeated e-mail waits until its first is done, as before.
+      const seenEmails = new Set<string>();
+      const firsts: SourcedResult[] = [];
+      const repeats: SourcedResult[] = [];
+      for (const r of results) {
+        if (r.action !== "created") continue;
+        const email = created.get(r.ref)?.email?.trim().toLowerCase();
+        if (!email) continue;
+        (seenEmails.has(email) ? repeats : firsts).push(r);
+        seenEmails.add(email);
       }
+      for (let i = 0; i < firsts.length; i += 4) await Promise.all(firsts.slice(i, i + 4).map(invite));
+      for (const r of repeats) await invite(r);
     }
 
     // 8. Leavers: only after a full run with every record handled.
