@@ -2839,3 +2839,10 @@ VERIFY_FAILED, as before. No migration.
 Checks: typecheck clean; eslint 0 errors on changed files; integrity unit tests 6 passed.
 Left for the next nightly: the other four timeouts (each is a single request or
 page that took longer than its wait; no round-trip loop found yet).
+
+Also: the nightly's build logs carried the E2E admin's session cookie
+(Playwright call logs print request headers). `scripts/e2e-on-vercel.sh` now
+passes Playwright's output, the failure summary, the server's errors and the
+page-at-failure snapshots through `redact()`, which keeps cookie,
+authorization and API-key header names and drops their values. Checked by
+feeding it sample call-log lines; `bash -n` clean.

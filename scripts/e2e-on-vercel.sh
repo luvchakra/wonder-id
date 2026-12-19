@@ -19,6 +19,9 @@
 set -uo pipefail
 
 log() { echo "[e2e] $*"; }
+# Playwright's call logs print request headers, session cookies included.
+# Keep the header name and drop its value before anything reaches the log.
+redact() { sed -E 's/((cookie|authorization|x-api-key)["]?[:=] *).*/\1[redacted]/I; s/sb-[a-z0-9]+-auth-token[^ ;"]*/sb-auth-token=[redacted]/g'; }
 if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || [ -z "${NEXT_PUBLIC_SUPABASE_URL:-}" ]; then
   log "This project does not provide the suite's variables; nothing to run."
   exit 1
@@ -133,8 +136,8 @@ touch "$REPORT.start"
 E2E_INGRESS_URL="${E2E_INGRESS_URL:-https://id.wonderapps.biz}" \
   E2E_BASE_URL="http://localhost:$PORT" E2E_SLOW_MACHINE=1 \
   PLAYWRIGHT_JSON_OUTPUT_FILE="$REPORT" PLAYWRIGHT_JSON_OUTPUT_NAME="$REPORT" \
-  timeout -s INT -k 60 2100 npx playwright test $SPECS $RECORD --reporter=line,json
-status=$?
+  timeout -s INT -k 60 2100 npx playwright test $SPECS $RECORD --reporter=line,json 2>&1 | redact
+status=${PIPESTATUS[0]}
 kill "$server" 2>/dev/null
 
 if [ -n "$RECORD" ]; then
@@ -176,7 +179,7 @@ node -e '
     for (const c of suite.suites || []) walk(c, [...path, c.title]);
   };
   for (const s2 of r.suites || []) walk(s2, []);
-' "$REPORT"
+' "$REPORT" | redact
 
 if [ "$status" = "124" ]; then
   log "The suite did not finish within 35 minutes"
@@ -185,12 +188,12 @@ elif [ "$status" != "0" ]; then
   # that moves on closes the page while it still streams), so a failed
   # server action shows its cause.
   log "The suite failed (exit $status); the server's errors:"
-  grep -v -e "destination stream closed early" -e "^\[perf\]" /tmp/e2e-server.log | grep -A 4 "⨯" | grep -v -e "^--$" | tail -80
+  grep -v -e "destination stream closed early" -e "^\[perf\]" /tmp/e2e-server.log | grep -A 4 "⨯" | grep -v -e "^--$" | tail -80 | redact
   # What each failed test's page showed when it failed (its accessibility
   # snapshot), so a missing element can be told from an error page.
   find test-results -name error-context.md -path '*retry*' 2>/dev/null | head -5 | while IFS= read -r f; do
     log "Page at failure: $f"
-    grep -v "^\s*$" "$f" | head -60
+    grep -v "^\s*$" "$f" | head -60 | redact
   done
 fi
 [ "$status" = "0" ] && log "The suite passed"
