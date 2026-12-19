@@ -37,11 +37,17 @@ const RANGE_ROWS = 5_000;
 
 export async function verifyAuditChain(tenantId: string, actorId: string): Promise<AuditChainReport> {
   const supabase = supabaseServiceRole();
-  const purgesRead = supabase.from("audit_log_purges").select("up_to_seq, purged_count, purged_before, purged_at").eq("tenant_id", tenantId).order("up_to_seq", { ascending: false }).limit(50);
-  // Migration 0212: the chain is walked in ranges, each continuing from the
-  // last row the previous one checked, so a long trail verifies end to end.
-  const row = await walkChain((afterSeq) => supabase.rpc("verify_audit_chain_range", { p_tenant: tenantId, p_after_seq: afterSeq, p_limit: RANGE_ROWS }));
-  const { data: purges } = await purgesRead;
+  const [{ data: purges }, { data: newest, error: newestError }] = await Promise.all([
+    supabase.from("audit_log_purges").select("up_to_seq, purged_count, purged_before, purged_at").eq("tenant_id", tenantId).order("up_to_seq", { ascending: false }).limit(50),
+    supabase.from("audit_logs").select("chain_seq").eq("tenant_id", tenantId).order("chain_seq", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (newestError) throw new ApiError(500, "VERIFY_FAILED", "The audit trail could not be verified; nothing is reported as intact.");
+  const startSeq = purges?.length ? Number(purges[0].up_to_seq) : 0;
+  const lastSeq = newest ? Number(newest.chain_seq) : startSeq;
+  // Migrations 0212: the chain is checked in ranges, several at once; each
+  // range starts from the stored hash of the row before it, which the range
+  // before checks, so the whole trail is verified end to end.
+  const row = await walkChain((afterSeq) => supabase.rpc("verify_audit_chain_range", { p_tenant: tenantId, p_after_seq: afterSeq, p_limit: RANGE_ROWS }), startSeq, lastSeq);
   const report: AuditChainReport = {
     verifiedAt: new Date().toISOString(),
     checked: Number(row.checked),
@@ -67,21 +73,44 @@ export async function verifyAuditChain(tenantId: string, actorId: string): Promi
 
 type RangeCall = (afterSeq: number | null) => PromiseLike<{ data: unknown; error: unknown }>;
 
-/** Combines range results into one report row; any failed call fails the whole verification. Exported for tests. */
-export async function walkChain(call: RangeCall): Promise<RangeRow> {
+/** Ranges checked at once: a long trail took 30 sequential calls (18 Dec nightly: past 90 s). */
+const PARALLEL_RANGES = 6;
+
+/**
+ * Checks the chain from `startSeq` (the last purge, or 0) to `lastSeq` in
+ * ranges of RANGE_ROWS, several at a time, and combines them in order into
+ * one report row: the first break wins, and a range that ends short of the
+ * next one is a gap. Any failed call fails the whole verification. Exported for tests.
+ */
+export async function walkChain(call: RangeCall, startSeq: number, lastSeq: number): Promise<RangeRow> {
+  const count = Math.max(1, Math.ceil((lastSeq - startSeq) / RANGE_ROWS));
+  const afters = Array.from({ length: count }, (_, k) => (k === 0 ? null : startSeq + k * RANGE_ROWS));
+  const parts: RangeRow[] = [];
+  for (let i = 0; i < afters.length; i += PARALLEL_RANGES) {
+    const batch = await Promise.all(
+      afters.slice(i, i + PARALLEL_RANGES).map(async (after) => {
+        const { data, error } = await call(after);
+        if (error) throw new ApiError(500, "VERIFY_FAILED", "The audit trail could not be verified; nothing is reported as intact.");
+        const part = (Array.isArray(data) ? data[0] : data) as RangeRow | undefined;
+        if (!part) throw new ApiError(500, "VERIFY_FAILED", "The audit trail verification returned no result.");
+        return part;
+      }),
+    );
+    parts.push(...batch);
+  }
   const total: RangeRow = { checked: 0, first_seq: null, last_seq: null, broken_at_seq: null, reason: null };
-  let after: number | null = null;
-  for (;;) {
-    const { data, error } = await call(after);
-    if (error) throw new ApiError(500, "VERIFY_FAILED", "The audit trail could not be verified; nothing is reported as intact.");
-    const part = (Array.isArray(data) ? data[0] : data) as RangeRow | undefined;
-    if (!part) throw new ApiError(500, "VERIFY_FAILED", "The audit trail verification returned no result.");
+  for (let k = 0; k < parts.length; k++) {
+    const part = parts[k];
     const checked = Number(part.checked);
     total.checked += checked;
     total.first_seq ??= part.first_seq === null ? null : Number(part.first_seq);
     if (part.last_seq !== null) total.last_seq = Number(part.last_seq);
     if (part.broken_at_seq !== null) return { ...total, broken_at_seq: Number(part.broken_at_seq), reason: part.reason };
-    if (checked < RANGE_ROWS || total.last_seq === null) return total;
-    after = total.last_seq;
+    const isLast = k === parts.length - 1;
+    if (!isLast && checked < RANGE_ROWS) {
+      const at = (total.last_seq ?? startSeq) + 1;
+      return { ...total, broken_at_seq: at, reason: `sequence gap: expected ${at}` };
+    }
   }
+  return total;
 }
