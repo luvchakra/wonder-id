@@ -2820,3 +2820,22 @@ of sandbox CPU a month; one nightly uses about 3).
 
 Checks: typecheck clean; eslint 0 errors on changed files; vitest
 modules/agent-identity 123 passed, modules/integrations 655 passed; `next build` passed.
+
+## 2026-12-19 — Audit-chain check runs its ranges in parallel
+
+19 Dec nightly: every 18 Dec target passed. New failures were timeouts again
+(policy-publish :38, sod :29, onboarding-templates :131, platform-admin :68,
+trust-compliance :144). trust-compliance :144 is `/audit/integrity`: E2E Tenant
+One now has about 30 ranges of 5,000 rows, and checking them one after another
+from Washington took over 90 s.
+
+**Changed:** `verifyAuditChain()` reads the newest sequence number first, works
+out every range's start, and checks six ranges at a time. Each range still
+starts from the stored hash of the row before it, so results are the same: the
+first break wins, rows before it are counted, and a range that ends short of
+its size before the last one is reported as a sequence gap. A failed range is
+VERIFY_FAILED, as before. No migration.
+
+Checks: typecheck clean; eslint 0 errors on changed files; integrity unit tests 6 passed.
+Left for the next nightly: the other four timeouts (each is a single request or
+page that took longer than its wait; no round-trip loop found yet).
