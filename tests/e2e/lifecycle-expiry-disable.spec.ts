@@ -89,7 +89,9 @@ test.describe.serial("manager's disable all access", () => {
 
     const life = await getLifecycle(request, report);
     expect(life.events[0]).toMatchObject({ eventType: "disabled", fromState: "ACTIVE", toState: "DISABLED", origin: "manual", note: "Contract terminated today" });
-    const { data: audit } = await db().from("audit_logs").select("metadata").eq("object_id", report).eq("action", "identity.access_disabled");
+    // Filter by tenant too, so the lookup uses the (tenant_id, object_id) index rather than scanning every tenant's trail.
+    const reportTenant = (await db().from("identities").select("tenant_id").eq("id", report).single()).data!.tenant_id;
+    const { data: audit } = await db().from("audit_logs").select("metadata").eq("tenant_id", reportTenant).eq("object_id", report).eq("action", "identity.access_disabled");
     expect(audit?.[0]?.metadata).toMatchObject({ fromState: "ACTIVE", as: "manager" });
     // Once disabled there is nothing left to stop.
     const again = await request.post(`/api/v1/identities/${report}/disable-access`, { data: { reason: "again" } });
