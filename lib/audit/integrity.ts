@@ -29,11 +29,11 @@ export type AuditChainReport = {
 type RangeRow = { checked: number; first_seq: number | null; last_seq: number | null; broken_at_seq: number | null; reason: string | null };
 
 /**
- * Rows per database call. About 9,000 rows a second when idle; 20,000 still
- * hit the Data API's 8-second statement limit under load (18 Dec nightly),
- * so a range takes about half a second.
+ * Rows per database call. A warm range of 5,000 takes about 0.1 s, but rows
+ * read from disk under the nightly's load took up to 7 s, and one passed the
+ * Data API's 8-second statement limit (20 Dec nightly). Exported for tests.
  */
-const RANGE_ROWS = 5_000;
+export const RANGE_ROWS = 2_500;
 
 export async function verifyAuditChain(tenantId: string, actorId: string): Promise<AuditChainReport> {
   const supabase = supabaseServiceRole();
@@ -73,14 +73,18 @@ export async function verifyAuditChain(tenantId: string, actorId: string): Promi
 
 type RangeCall = (afterSeq: number | null) => PromiseLike<{ data: unknown; error: unknown }>;
 
-/** Ranges checked at once: a long trail took 30 sequential calls (18 Dec nightly: past 90 s). */
-const PARALLEL_RANGES = 6;
+/**
+ * Ranges checked at once. One after another took past 90 s (19 Dec nightly);
+ * six at once competed for the same disk and one range timed out (20 Dec).
+ */
+const PARALLEL_RANGES = 3;
 
 /**
  * Checks the chain from `startSeq` (the last purge, or 0) to `lastSeq` in
  * ranges of RANGE_ROWS, several at a time, and combines them in order into
  * one report row: the first break wins, and a range that ends short of the
- * next one is a gap. Any failed call fails the whole verification. Exported for tests.
+ * next one is a gap. A failed call is tried once more (it only reads); a
+ * second failure fails the whole verification. Exported for tests.
  */
 export async function walkChain(call: RangeCall, startSeq: number, lastSeq: number): Promise<RangeRow> {
   const count = Math.max(1, Math.ceil((lastSeq - startSeq) / RANGE_ROWS));
@@ -89,7 +93,8 @@ export async function walkChain(call: RangeCall, startSeq: number, lastSeq: numb
   for (let i = 0; i < afters.length; i += PARALLEL_RANGES) {
     const batch = await Promise.all(
       afters.slice(i, i + PARALLEL_RANGES).map(async (after) => {
-        const { data, error } = await call(after);
+        let { data, error } = await call(after);
+        if (error) ({ data, error } = await call(after));
         if (error) throw new ApiError(500, "VERIFY_FAILED", "The audit trail could not be verified; nothing is reported as intact.");
         const part = (Array.isArray(data) ? data[0] : data) as RangeRow | undefined;
         if (!part) throw new ApiError(500, "VERIFY_FAILED", "The audit trail verification returned no result.");

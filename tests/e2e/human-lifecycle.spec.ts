@@ -30,7 +30,7 @@ async function run(request: APIRequestContext, sourceId: string, text: string, m
   expect(res.status(), await res.text()).toBe(202);
   const runId = (await res.json()).data.id as string;
   await expect
-    .poll(async () => ((await (await request.get(`/api/v1/integrations/identity-sources/runs/${runId}`)).json()).data as { status: string }).status, { timeout: 30_000 })
+    .poll(async () => ((await (await request.get(`/api/v1/integrations/identity-sources/runs/${runId}`)).json()).data as { status: string }).status, { timeout: 90_000 })
     .toMatch(/succeeded|partial|failed/);
 }
 
@@ -51,6 +51,8 @@ let serviceAccountId = "";
 
 test.describe.serial("human lifecycle", () => {
   test.use({ storageState: authFile("adminOne") });
+  // An import can take most of a minute on the nightly's server, far from the database.
+  test.describe.configure({ timeout: 180_000 });
 
   test("a source's new person is a joiner with work for their manager", async ({ request }) => {
     const src = await request.post("/api/v1/integrations/identity-sources", {
