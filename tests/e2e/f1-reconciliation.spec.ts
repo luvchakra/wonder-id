@@ -333,7 +333,7 @@ test.describe.serial("F1 reconciliation chain", () => {
   });
 
   test("ACCESS-P0-31: an owner requests for their service account and, within its contract, for their agent; anyone else is refused", async ({ request, browser }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: me } = await db.from("identities").select("id, user_id").eq("tenant_id", tenantId).eq("identity_type", "HUMAN").eq("email", TEST_USERS.requester.email).limit(1).single();
     expect(me?.user_id).toBeTruthy();

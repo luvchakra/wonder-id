@@ -2846,3 +2846,23 @@ passes Playwright's output, the failure summary, the server's errors and the
 page-at-failure snapshots through `redact()`, which keeps cookie,
 authorization and API-key header names and drops their values. Checked by
 feeding it sample call-log lines; `bash -n` clean.
+
+## 2026-12-20 — Audit-chain ranges smaller, three at a time, one retry
+
+20 Dec nightly: parts 1 and 4 green; policy-publish :38, sod :29,
+onboarding-templates :131 and platform-admin :68 passed. Left: trust-compliance
+:144 (`/api/v1/audit/integrity` returned 500: one of six parallel ranges passed
+the 8 s statement limit), human-lifecycle :79 (an identity-source run still
+"running" after the 30 s poll; :55 passed on retry the same way) and
+f1-reconciliation :335 (150 s test limit).
+
+Measured: a warm 5,000-row range takes about 0.1 s; under the nightly the same
+ranges averaged 2 s and peaked at 7 s (pg_stat_statements), so the cost is
+reading rows from disk, and six at once made it worse.
+
+**Changed:** ranges 5,000 → 2,500 rows, three at a time, and a failed range is
+tried once more (a read, so safe to repeat); a second failure is still
+VERIFY_FAILED. human-lifecycle polls a run for up to 90 s (tests 180 s), as
+birthright does; f1-reconciliation :335 test limit 240 s.
+
+Checks: typecheck clean; eslint clean on changed files; `lib/audit` vitest 17 passed.
