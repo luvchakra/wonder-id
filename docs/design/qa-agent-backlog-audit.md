@@ -2866,3 +2866,25 @@ VERIFY_FAILED. human-lifecycle polls a run for up to 90 s (tests 180 s), as
 birthright does; f1-reconciliation :335 test limit 240 s.
 
 Checks: typecheck clean; eslint clean on changed files; `lib/audit` vitest 17 passed.
+
+## 2026-12-21 — Newest policies first; three times the waits on the nightly's machine
+
+21 Dec nightly: parts 1 and 3 green; trust-compliance :144 (audit check),
+human-lifecycle :79 and f1-reconciliation :335 all passed.
+
+- policy-publish :38 failed twice: `GET /api/v1/policies` did not include the
+  policy just created. `listPolicies()` took 200 rows with no order and E2E
+  Tenant One has 204 policies, so a new one could fall outside the page. A
+  real bug for any organization past 200. Now newest first, with index
+  `policies_tenant_created_idx` (migration 0213, applied to the project).
+  Owner: Access Agent's module; a one-line ordering fix, also recorded in
+  `access-agent-backlog-audit.md`.
+- Part 4: emergency-controls :107, request-catalog :153 and users :102 failed
+  and six tests were flaky, each a single page or action past its 20 s wait
+  or 60 s limit. Parts build one at a time, so this is the machine and its
+  distance from the database, not load between parts. The slow-machine limits
+  go from twice to three times the local ones (tests 90 s, expectations 30 s)
+  instead of raising tests one by one.
+
+Checks: typecheck clean; eslint clean on changed files; vitest
+modules/access-governance 386 passed; `next build` passed.

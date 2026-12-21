@@ -4870,3 +4870,12 @@ run live with the new cases: proposer deciding 23514, self-marked rejection
 allowed, X sees 1, another organization 0 (all as expected, rolled back).
 `governance-changes.spec.ts` updated (own approval without a note 400, own
 rejection 409, the note field shown); E2E runs in the nightly.
+
+## 2026-12-21 — Policies listed newest first (QA Agent, nightly fix)
+
+`listPolicies()` returned 200 policies in no order, so an organization with
+more than 200 could miss the one it had just created (policy-publish.spec :38
+on the 21 Dec nightly; E2E Tenant One has 204). It now orders by `created_at`
+descending, with index `policies_tenant_created_idx` (migration 0213, applied).
+Used by `/policies`, SoD, controls, search and `GET /api/v1/policies`.
+Checks: vitest modules/access-governance 386 passed; typecheck and eslint clean.
