@@ -136,7 +136,13 @@ export async function publishPolicy(tenantId: string, actorId: string, policyId:
 
 export async function listPolicies(tenantId: string): Promise<Policy[]> {
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.from("policies").select().eq("tenant_id", tenantId).limit(DEFAULT_LIST_LIMIT);
+  const { data, error } = await supabase
+    .from("policies")
+    .select()
+    .eq("tenant_id", tenantId)
+    // Newest first: without an order, an organization past the limit could miss the policy it just created.
+    .order("created_at", { ascending: false })
+    .limit(DEFAULT_LIST_LIMIT);
   if (error) throw new ApiError(500, "QUERY_FAILED", error.message);
   return (data ?? []).map(toPolicy);
 }
