@@ -2888,3 +2888,12 @@ human-lifecycle :79 and f1-reconciliation :335 all passed.
 
 Checks: typecheck clean; eslint clean on changed files; vitest
 modules/access-governance 386 passed; `next build` passed.
+
+## 2026-12-22 — mysql2 advisory (Checks and security red on main)
+
+The scheduled security run on 22 Dec failed `npm audit --omit=dev
+--audit-level=high`: mysql2 ≤3.24.6, SQL injection under the server's
+NO_BACKSLASH_ESCAPES mode (GHSA-f763-mv98-7rv9). mysql2 is pinned for the
+connector framework's SQL driver (`modules/integrations/framework/drivers/sql.ts`).
+Pinned to 3.27.0. Checks: `npm audit --omit=dev --audit-level=high` 0
+vulnerabilities; typecheck clean; vitest modules/integrations/framework 438 passed.
