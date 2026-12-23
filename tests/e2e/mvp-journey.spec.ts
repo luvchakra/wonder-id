@@ -233,12 +233,14 @@ test.describe.serial("MVP journey: Meridian Supply Co. on WonderID", () => {
   test.use({ storageState: authFile("adminOne") });
   let iam: APIRequestContext;
   let ro: APIRequestContext;
+  let requester: APIRequestContext;
   const contexts: { close: () => Promise<void> }[] = [];
 
   test.beforeAll(async ({ browser }) => {
     for (const [key, set] of [
       ["iamAdminOne", (c: APIRequestContext) => (iam = c)],
       ["readOnly", (c: APIRequestContext) => (ro = c)],
+      ["requester", (c: APIRequestContext) => (requester = c)],
     ] as const) {
       const ctx = await browser.newContext({ storageState: authFile(key) });
       contexts.push(ctx);
@@ -425,8 +427,9 @@ test.describe.serial("MVP journey: Meridian Supply Co. on WonderID", () => {
 
   test("4 fulfil and verify: the task is done by a person, and the request is verified only once Ledgerline shows the access", async ({ request }) => {
     const [task] = (await requestView(request, id.request)).tasks;
-    expect((await ro.post(`/api/v1/access/fulfilment-tasks/${task.id}`, { data: { action: "complete" } })).status()).toBe(403);
-    expect((await request.post(`/api/v1/access/fulfilment-tasks/${task.id}`, { data: { action: "complete", note: "Added in Ledgerline, change CHG-4471" } })).status()).toBe(200);
+    // The task belongs to Ledgerline's owner (the read-only test user); a member who cannot read access cannot touch it.
+    expect((await requester.post(`/api/v1/access/fulfilment-tasks/${task.id}`, { data: { action: "complete" } })).status()).toBe(403);
+    expect((await ro.post(`/api/v1/access/fulfilment-tasks/${task.id}`, { data: { action: "complete", note: "Added in Ledgerline, change CHG-4471" } })).status()).toBe(200);
     expect((await requestView(request, id.request)).fulfilment).toBe("fulfilled_unverified");
 
     // A read before the ERP shows it verifies nothing.
