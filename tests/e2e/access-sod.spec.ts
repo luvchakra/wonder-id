@@ -134,7 +134,8 @@ test.describe.serial("separation of duties over access", () => {
     await row.getByLabel("Why it is needed").fill("Month-end close needs both this quarter");
     await row.getByLabel("Compensating control").fill("The controller reviews every payment R approves, weekly");
     await row.getByRole("button", { name: "Ask for approval" }).click();
-    await expect(row).toContainText("Exception requested");
+    // The page refreshes with the new state once the request is saved.
+    await expect(row).toContainText("Exception waiting");
     await page.reload();
     await expect(rowOf(page)).toContainText("Exception waiting");
     // Four-eyes: the requester is offered no decision.
@@ -147,12 +148,12 @@ test.describe.serial("separation of duties over access", () => {
     await row2.getByText("Decide…").click();
     await expect(row2).toContainText("The controller reviews every payment R approves, weekly");
     await row2.getByRole("button", { name: "Approve" }).click();
-    await expect(row2).toContainText("Approved");
+    await expect(row2).toContainText("Mitigated until");
     await p2.reload();
     await expect(rowOf(p2)).toContainText("Mitigated until");
 
     await rowOf(p2).getByRole("button", { name: "Revoke" }).click();
-    await expect(rowOf(p2)).toContainText("Revoked");
+    await expect(rowOf(p2)).toContainText("Violation");
     await p2.reload();
     await expect(rowOf(p2)).toContainText("Violation");
     await iam.close();
