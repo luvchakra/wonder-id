@@ -312,7 +312,10 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
     expect(configured.status(), await configured.text()).toBe(200);
     expect((await (await onb({ action: "validate" })).json()).data.validation.blockingFailures).toEqual([]);
     expect((await (await onb({ action: "simulate" })).json()).data.status).toBe("WAITING_FOR_APPROVAL");
-    expect((await onb({ action: "approve" })).status()).toBe(403);
+    // An administrator may approve their own submission only with a note saying why (owner decision 2026-10-14).
+    const selfNoNote = await onb({ action: "approve" });
+    expect(selfNoNote.status()).toBe(400);
+    expect((await selfNoNote.json()).error.message).toContain("note");
     expect((await onb({ action: "approve" }, ro)).status()).toBe(403);
     expect((await onb({ action: "approve" }, requester)).status()).toBe(403);
     expect((await onb({ action: "approve" }, two)).status()).toBeGreaterThanOrEqual(400);
