@@ -427,7 +427,8 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
     expect(forged.status()).toBe(403);
     expect(await codeOf(forged)).toBe("CROSS_SITE_REQUEST");
     const anon = await playwrightRequest.newContext({ baseURL });
-    expect((await anon.post(`/api/v1/access/requests/${id.ravisRequest}/decision`, { data: { decision: "approved" } })).status()).toBe(401);
+    const noSession = await anon.post(`/api/v1/access/requests/${id.ravisRequest}/decision`, { data: { decision: "approved" } });
+    expect.soft(noSession.status(), await noSession.text()).toBe(401);
     await anon.dispose();
     expect((await decide(two, id.ravisRequest, "approved")).status()).toBe(404);
     // A malformed request id is simply not found.
@@ -734,7 +735,8 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
     const anon = await playwrightRequest.newContext({ baseURL });
     try {
       for (const path of ["/api/v1/identities", "/api/v1/access/requests?view=all", "/api/v1/access/applications", "/api/v1/audit/integrity", `/api/v1/agents/${id.agent}`]) {
-        expect((await anon.get(path)).status(), path).toBe(401);
+        const res = await anon.get(path);
+        expect(res.status(), `${path}: ${await res.text()}`).toBe(401);
       }
       expect((await anon.post("/api/v1/access/requests", { data: { subjectIdentityId: id.people.ravi, applicationId: id.app, entitlementId: id.ents.view, justification: "No session at all here" } })).status()).toBe(401);
       for (const bearer of ["wa_ac_forged_credential_value", "eyJhbGciOiJub25lIn0.eyJzdWIiOiJhZG1pbiJ9."]) {
