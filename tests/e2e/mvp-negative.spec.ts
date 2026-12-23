@@ -113,6 +113,8 @@ const grant = (account: string, entitlement: string): SeedAccount => ({ external
 const LEGACY = [grant("scosta", ENT.invoice), grant("scosta", ENT.view), grant("rmenon", ENT.view), grant("opark", ENT.view), grant("hsato", ENT.view), grant("fkhan", ENT.rates), grant("fkhan", ENT.invoice)];
 
 const started = new Date(stamp).toISOString();
+// Inside a test, a new request context inherits the suite's signed-in session unless told otherwise.
+const NO_SESSION = { cookies: [], origins: [] };
 let tenantId = "";
 let tenantTwoId = "";
 const id = {
@@ -426,9 +428,9 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
     const forged = await iam.post(`/api/v1/access/requests/${id.ravisRequest}/decision`, { headers: { Origin: "https://evil.example" }, data: { decision: "approved" } });
     expect(forged.status()).toBe(403);
     expect(await codeOf(forged)).toBe("CROSS_SITE_REQUEST");
-    const anon = await playwrightRequest.newContext({ baseURL });
+    const anon = await playwrightRequest.newContext({ baseURL, storageState: NO_SESSION });
     const noSession = await anon.post(`/api/v1/access/requests/${id.ravisRequest}/decision`, { data: { decision: "approved" } });
-    expect.soft(noSession.status(), await noSession.text()).toBe(401);
+    expect(noSession.status(), await noSession.text()).toBe(401);
     await anon.dispose();
     expect((await decide(two, id.ravisRequest, "approved")).status()).toBe(404);
     // A malformed request id is simply not found.
@@ -664,7 +666,7 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
     const key = await request.post(`/api/v1/agents/${id.agent}/api-keys`, { data: { name: "auditor runtime" } });
     expect(key.status()).toBe(201);
     const secret = (await key.json()).data.secret as string;
-    const anon = await playwrightRequest.newContext({ baseURL });
+    const anon = await playwrightRequest.newContext({ baseURL, storageState: NO_SESSION });
     try {
       const authorize = (body: Record<string, unknown>, bearer = secret) => anon.post(conn.authorize, { headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" }, data: { requestId: `${tag}-${Math.random().toString(36).slice(2)}`, ...body } });
       const decision = async (body: Record<string, unknown>) => {
@@ -732,7 +734,7 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
   });
 
   test("13 no session, forged credentials and customer administrators are kept out", async ({ request, baseURL }) => {
-    const anon = await playwrightRequest.newContext({ baseURL });
+    const anon = await playwrightRequest.newContext({ baseURL, storageState: NO_SESSION });
     try {
       for (const path of ["/api/v1/identities", "/api/v1/access/requests?view=all", "/api/v1/access/applications", "/api/v1/audit/integrity", `/api/v1/agents/${id.agent}`]) {
         const res = await anon.get(path);
