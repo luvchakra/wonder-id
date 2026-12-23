@@ -2911,3 +2911,41 @@ Checks: `scripts/e2e-result.sh` run against the live branches during the
 23 Dec nightly: parts 1 to 3 passed, part 4 reported as still running, `idle`
 refused a second run. The workflow's `status` trigger can only be seen working
 after merge: check the 24 Dec nightly.
+
+## 2026-12-23 — MVP journey: one realistic organization, end to end
+
+Owner asked for deep tests with real-looking data proving the MVP works end
+to end. New `tests/e2e/mvp-journey.spec.ts` runs the 12 MVP scenarios as one
+story for a fictional company, Meridian Supply Co., in E2E Tenant One: an HR
+export of six people (one invalid row) creates identities with a manager;
+the "Ledgerline ERP" application is onboarded through a seeded connector with
+8 accounts (orphan, dormant, privileged, service) and 5 entitlements; a
+birthright AP starter kit (four eyes); a two-step request (manager, then
+application owner) with self-approval and out-of-turn refusals; fulfilment
+verified only when the source shows the grant; mover review; leaver removals
+with the removal-SLA report; an SoD block (Create vendor vs Approve payment)
+with the 409 reason and audit; an SoD exception asked, approved by a second
+administrator and revoked; rogue ERP-admin access found, removed and the
+finding resolved; a manager campaign whose revoke becomes an approved
+removal; an AI agent owned, contracted, taken live and governed through the
+Runtime Gateway (allow, three denials, bypass suspends it); audit actors and
+the hash chain; the identity and request pages; and Tenant Two sees none of
+it. Every permission check is tested allowed and denied.
+
+What the runs taught (tests corrected, no app change): the application owner
+may complete a fulfilment task by design; leavers also have account-level
+ledger entries; the access-combination audit action is
+`access.sod_access_conflict`, not `access.sod_conflict` (agent SoD).
+
+Runs on the Vercel test builder (`e2e/nightly`, chosen specs; no production
+deploy): mvp-journey 22/22 passed (13 min). With the other scenario specs,
+part A (mvp-journey, financebot, access-sod, birthright, leaver-removals,
+application-reviews, compliance, approval-workflows, request-catalog) 66/66
+passed (21 min). Part B (brownfield, identity-sources, application-onboarding,
+account-inventory, runtime-gateway, trust-compliance, access-packages) 76
+passed, 1 flaky (16 min): access-packages :159 hit its 90 s limit on the first
+try waiting on a package's assignments, then passed. That is the slow-machine
+timeout recorded on 22 Dec, in a spec this change does not touch; if it repeats
+in the nightly, look at the assignments read. Total 164 tests, 0 failed.
+connector-provisioning was left out (it is nightly part 1 on its own and
+passed on 23 Dec). Checks: typecheck clean; eslint clean.
