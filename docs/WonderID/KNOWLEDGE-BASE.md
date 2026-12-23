@@ -491,7 +491,8 @@ Findings are raised for:
   - A blocking rule refuses with the reason. A warning rule lets it go ahead, but always to a person, never approved automatically, and the conflict is recorded on the request.
   - **Already held:** SoD Violations lists identities that hold a forbidden combination now.
   - **Roles:** the role simulation shows any conflict adding a role would create.
-  - **Not yet provided:** exceptions with an owner, an expiry and a compensating control; a rule that asks for an extra approver instead of refusing.
+  - **Exceptions:** on SoD Violations, someone with risk management can accept a combination someone holds, with the reason, a compensating control and an end date at most a year away; they own the control. A different person with risk management approves or rejects it; nobody decides their own request or an exception to their own access. While approved, the row shows "Mitigated until" the date, and a blocking rule lets that identity's access through, recorded. When it ends or is revoked, the combination is a violation again.
+  - **Not yet provided:** a rule that asks for an extra approver instead of refusing.
 
 **Compliance**
 - **Control frameworks:** controls are mapped to SOX ITGC, SOC 1, PCI DSS, GLBA, DORA, RBI, SEBI CSCRF, CERT-In, GDPR and DPDP.
@@ -709,6 +710,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 23 Dec 2026 | Separation of duties exceptions: a combination someone holds can be accepted until a date, with a reason and a compensating control, approved by a second person; SoD Violations shows each combination as a violation, waiting, or mitigated until its end date. |
 | 21 Oct 2026 | Entitlements lists one column per attribute (type, application, risk, privilege, requestable, SOX, status, data); each name opens its application's Entitlements tab, where it is edited. Waiting request-policy changes show as one row each, in plain words, and a Tenant Administrator may approve their own with a reason. An identity's Audit history is its last tab. |
 | 21 Oct 2026 | An identity's page has an Audit history tab: the latest 100 changes to the identity, its sign-in, its accounts and the access requests for it, in plain words, with who made each change and when. |
 | 21 Oct 2026 | Careers: open positions on the home page and at `/careers`, with an application form. Jobs, applications and every email are run by WonderJobs; the vendor console has a Careers page. |

@@ -15,7 +15,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 5 | [AI agents](#5-ai-agents) | `██████████` 100% |
 | 6 | [Risk, reviews and compliance](#6-risk-reviews-and-compliance) | `██████████` 100% |
 | 7 | [Lifecycle and reviews for everyone](#7-lifecycle-and-reviews-for-everyone) | `██████████` 100% |
-| 8 | [Roles, separation of duties and delegation](#8-roles-separation-of-duties-and-delegation) | `███████░░░` 70% |
+| 8 | [Roles, separation of duties and delegation](#8-roles-separation-of-duties-and-delegation) | `████████░░` 83% |
 | 9 | [Agent ID and trusted credentials](#9-agent-id-and-trusted-credentials) | `░░░░░░░░░░` 0% |
 | 10 | [Workflow, forms and configuration](#10-workflow-forms-and-configuration) | `██████░░░░` 59% |
 | 11 | [Advanced governance](#11-advanced-governance) | `░░░░░░░░░░` 0% |
@@ -116,13 +116,14 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Merging duplicate people
 - ✅ Field-level audit detail
 
-## 8. Roles, separation of duties and delegation — 70%
+## 8. Roles, separation of duties and delegation — 83%
 
 - ✅ Business and IT roles
 - 🔶 Access-combination SoD
+- ✅ SoD exceptions with owner, compensating control and expiry, approved by a second person
 - ✅ Delegations
 - ✅ Approved changes to governance objects
-- ⬜ SoD violation workflow
+- 🔶 SoD violation workflow
 
 ## 9. Agent ID and trusted credentials — 0%
 

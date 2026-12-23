@@ -14,6 +14,8 @@ import {
   type AccessConflict,
   type AccessConflictRule,
 } from "./accessSodRules";
+import { isCovered } from "./accessSodExceptionRules";
+import { exceptionKeysInForce } from "./accessSodExceptions";
 
 /**
  * ACCESS-P0-22 part 1 — separation of duties over access combinations
@@ -107,8 +109,26 @@ export async function checkAccessCombination(
   const held = await heldEntitlements(tenantId, subject);
   // At approval the request's own access may already be pending; it is what is being decided, so it counts as adding, not held.
   for (const e of toAdd) held.delete(e);
-  const outcome = conflictOutcome(findAccessConflicts(rules, held, toAdd));
-  if (outcome.kind === "none") return outcome;
+  const found = findAccessConflicts(rules, held, toAdd);
+  if (!found.length) return { kind: "none" };
+  // ACCESS-P0-22 part 2: a combination accepted by an exception in force for
+  // this identity and rule goes through, recorded; everything else as before.
+  const covered = await exceptionKeysInForce(tenantId, subject.identityId);
+  const mitigated = found.filter((c) => isCovered(covered, subject.identityId, c.rule.ruleId));
+  const outcome = conflictOutcome(found.filter((c) => !isCovered(covered, subject.identityId, c.rule.ruleId)));
+  if (outcome.kind === "none") {
+    await writeAudit({
+      tenantId,
+      actorId,
+      actorType: actorId ? "user" : "system",
+      action: ACCESS_CONFLICT_ACTION,
+      objectType: context.objectType,
+      objectId: context.objectId,
+      outcome: "success",
+      metadata: { identityId: subject.identityId, at: context.kind, adding: toAdd, mitigated: mitigated.map((c) => ({ policyId: c.rule.policyId, ruleId: c.rule.ruleId })) },
+    });
+    return outcome;
+  }
   const conflicts: AccessConflict[] = outcome.kind === "block" ? [outcome.conflict] : outcome.conflicts;
   const summary = conflicts.map((c) => ({ policyId: c.rule.policyId, policyName: c.rule.policyName, ruleId: c.rule.ruleId, left: c.leftHeld, right: c.rightHeld, blocking: c.rule.blocking }));
   await writeAudit({
@@ -119,7 +139,7 @@ export async function checkAccessCombination(
     objectType: context.objectType,
     objectId: context.objectId,
     outcome: outcome.kind === "block" ? "failure" : "success",
-    metadata: { identityId: subject.identityId, at: context.kind, adding: toAdd, conflicts: summary },
+    metadata: { identityId: subject.identityId, at: context.kind, adding: toAdd, conflicts: summary, ...(mitigated.length ? { mitigated: mitigated.map((c) => ({ policyId: c.rule.policyId, ruleId: c.rule.ruleId })) } : {}) },
   });
   if (outcome.kind === "block") {
     const c = outcome.conflict;
@@ -167,6 +187,7 @@ export type HeldAccessConflict = {
   identityId: string;
   identityName: string;
   identityType: string;
+  ruleId: string;
   policyId: string;
   policyName: string;
   blocking: boolean;
@@ -225,7 +246,7 @@ export async function listHeldAccessConflicts(tenantId: string): Promise<{ confl
   const found: Omit<HeldAccessConflict, "identityName" | "identityType">[] = [];
   for (const [identityId, held] of byIdentity) {
     if (identityId.startsWith("agent:")) continue;
-    for (const c of heldConflicts(rules, held)) found.push({ identityId, policyId: c.rule.policyId, policyName: c.rule.policyName, blocking: c.rule.blocking, left: c.leftHeld, right: c.rightHeld });
+    for (const c of heldConflicts(rules, held)) found.push({ identityId, ruleId: c.rule.ruleId, policyId: c.rule.policyId, policyName: c.rule.policyName, blocking: c.rule.blocking, left: c.leftHeld, right: c.rightHeld });
   }
   const identityIds = [...new Set(found.map((f) => f.identityId))];
   const people = new Map<string, { name: string; type: string }>();

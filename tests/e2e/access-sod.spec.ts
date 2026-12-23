@@ -9,7 +9,11 @@ import { authFile } from "./support/testUsers";
  * - a blocking rule refuses the request, and refuses an approval that would
  *   now complete the combination;
  * - the detective view lists identities that already hold both;
- * - another organization sees none of it.
+ * - another organization sees none of it;
+ * - part 2: a held combination is accepted for a limited time with a
+ *   compensating control: one administrator asks, cannot decide their own
+ *   request, a second one approves; it shows as mitigated, and revoking it
+ *   makes it a violation again.
  * The rule sits on an identity policy that is disabled at the end, so it
  * never affects other specs (it names only this spec's entitlements).
  */
@@ -119,6 +123,39 @@ test.describe.serial("separation of duties over access", () => {
     await p2.goto("/sod");
     await expect(p2.getByText(`E2E SoD Access App ${stamp}`)).toHaveCount(0);
     await two.close();
+  });
+
+  test("part 2: an exception asked by one administrator, approved by another, then revoked", async ({ page, browser }) => {
+    const rowOf = (p: typeof page) => p.getByTestId("held-access-conflicts").getByRole("row").filter({ hasText: `E2E SoD R ${stamp}` });
+    await page.goto("/sod/conflicts");
+    const row = rowOf(page);
+    await expect(row).toContainText("Violation");
+    await row.getByText("Accept with a control…").click();
+    await row.getByLabel("Why it is needed").fill("Month-end close needs both this quarter");
+    await row.getByLabel("Compensating control").fill("The controller reviews every payment R approves, weekly");
+    await row.getByRole("button", { name: "Ask for approval" }).click();
+    await expect(row).toContainText("Exception requested");
+    await page.reload();
+    await expect(rowOf(page)).toContainText("Exception waiting");
+    // Four-eyes: the requester is offered no decision.
+    await expect(rowOf(page).getByText("Decide…")).toHaveCount(0);
+
+    const iam = await browser.newContext({ storageState: authFile("iamAdminOne") });
+    const p2 = await iam.newPage();
+    await p2.goto("/sod/conflicts");
+    const row2 = rowOf(p2);
+    await row2.getByText("Decide…").click();
+    await expect(row2).toContainText("The controller reviews every payment R approves, weekly");
+    await row2.getByRole("button", { name: "Approve" }).click();
+    await expect(row2).toContainText("Approved");
+    await p2.reload();
+    await expect(rowOf(p2)).toContainText("Mitigated until");
+
+    await rowOf(p2).getByRole("button", { name: "Revoke" }).click();
+    await expect(rowOf(p2)).toContainText("Revoked");
+    await p2.reload();
+    await expect(rowOf(p2)).toContainText("Violation");
+    await iam.close();
   });
 
   test.afterAll(async ({ browser }) => {

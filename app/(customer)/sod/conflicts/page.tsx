@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { listAuditLogs } from "@/modules/operations/service";
-import { SOD_CONFLICT_ACTION, listHeldAccessConflicts, listSoDRules, toSoDConflict } from "@/modules/access-governance/service";
+import { MAX_EXCEPTION_DAYS, SOD_CONFLICT_ACTION, listHeldAccessConflicts, listSoDRules, listSodExceptions, toSoDConflict, violationState } from "@/modules/access-governance/service";
 import { listAgents } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Card, EmptyState, LinkButton, TableContainer, Td, Th, Thead, Tr } from "@/modules/ui";
+import { DecideSodException, RequestSodException, RevokeSodException } from "./SodExceptionControls";
 
 // SOD › SoD Conflicts (owner request, 2026-10-10): every conflict an SoD
 // rule caught, refused or allowed and recorded, read from the audit trail
@@ -14,8 +15,12 @@ import { Badge, Card, EmptyState, LinkButton, TableContainer, Td, Th, Thead, Tr 
 // time (keyset on the audit time, §15).
 // ACCESS-P0-22: above them, the identities that hold access an active rule
 // says must not be combined, read from their current access.
+// ACCESS-P0-22 part 2: each such combination is open, waiting on an
+// exception, or mitigated by one until a date; someone with risk.manage asks
+// or decides (never their own request or access).
 
 const PAGE_SIZE = 50;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 
 export default async function SoDConflictsPage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
@@ -30,13 +35,20 @@ export default async function SoDConflictsPage({ searchParams }: { searchParams:
   const { before } = await searchParams;
   const cursor = before && !Number.isNaN(Date.parse(before)) ? before : null;
   const canReadPolicies = ctx.permissions.includes("policy.read");
-  const [page, members, agents, rules, held] = await Promise.all([
+  const canManageRisk = ctx.permissions.includes("risk.manage");
+  const [page, members, agents, rules, held, exceptions] = await Promise.all([
     listAuditLogs(tenantId, { action: SOD_CONFLICT_ACTION }, cursor, PAGE_SIZE),
     listTenantMembersWithRoles(tenantId),
     listAgents(tenantId),
     canReadPolicies ? listSoDRules(tenantId) : Promise.resolve([]),
     canReadPolicies && !cursor ? listHeldAccessConflicts(tenantId) : Promise.resolve(null),
+    canReadPolicies && !cursor ? listSodExceptions(tenantId) : Promise.resolve([]),
   ]);
+  const now = new Date();
+  const byId = new Map(exceptions.map((e) => [e.id, e]));
+  const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const maxDate = isoDay(now.getTime() + (MAX_EXCEPTION_DAYS - 1) * 86_400_000);
+  const defaultDate = isoDay(now.getTime() + 90 * 86_400_000);
   const conflicts = page.entries.map(toSoDConflict);
   const person = new Map(members.map((m) => [m.userId, m.displayName || m.email]));
   const agent = new Map(agents.map((a) => [a.id, a.displayName ?? a.agentName]));
@@ -65,6 +77,7 @@ export default async function SoDConflictsPage({ searchParams }: { searchParams:
                     <Th>Holds</Th>
                     <Th>Together with</Th>
                     <Th hideBelow="lg">Rule</Th>
+                    <Th>Status</Th>
                   </tr>
                 </Thead>
                 <tbody>
@@ -81,6 +94,33 @@ export default async function SoDConflictsPage({ searchParams }: { searchParams:
                         <Link href={`/policies/${c.policyId}`} className="text-primary hover:underline">
                           {c.policyName}
                         </Link>
+                      </Td>
+                      <Td>
+                        {(() => {
+                          const state = violationState(exceptions, c.identityId, c.ruleId, now);
+                          if (state.kind === "mitigated")
+                            return (
+                              <div className="space-y-1">
+                                <Badge tone="info">Mitigated until {day(state.expiresAt)}</Badge>
+                                {canManageRisk ? <RevokeSodException exceptionId={state.exceptionId} /> : null}
+                              </div>
+                            );
+                          if (state.kind === "pending") {
+                            const e = byId.get(state.exceptionId);
+                            return (
+                              <div className="space-y-1">
+                                <Badge tone="warning">Exception waiting</Badge>
+                                {canManageRisk && e && state.requestedBy !== ctx.userId ? <DecideSodException exceptionId={e.id} reason={e.reason} control={e.compensatingControl} until={day(e.expiresAt)} /> : null}
+                              </div>
+                            );
+                          }
+                          return (
+                            <div className="space-y-1">
+                              <Badge tone={c.blocking ? "danger" : "warning"}>Violation</Badge>
+                              {canManageRisk ? <RequestSodException identityId={c.identityId} ruleId={c.ruleId} maxDate={maxDate} defaultDate={defaultDate} /> : null}
+                            </div>
+                          );
+                        })()}
                       </Td>
                     </Tr>
                   ))}
