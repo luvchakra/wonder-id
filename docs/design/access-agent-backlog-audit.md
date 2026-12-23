@@ -4889,7 +4889,7 @@ remove one side, or accept the combination for a limited time with an
 owner and a compensating control. The open register findings (WID-H06,
 H10, H11) are fixed pending the register, so nothing ranked above it.
 
-**Migration 0214 (not yet applied; needs the owner's go-ahead):** no new
+**Migration 0214 (applied 23 Dec to `ekgyjwoenteadaaqakmd`, the one WonderID database, so every organization and environment, after the owner approved; advisors show nothing new):** no new
 table. `policy_exceptions` is the canonical exception model (ACCESS-P0-07),
 so an SoD exception is a row with scope `access_combination`: `policy_id`
 the identity policy, `scope_id` the rule, new `identity_id` (same-tenant
@@ -4934,5 +4934,4 @@ not run here, because migration 0214 is not on the dev database yet.
 
 **Left:** REQUIRE_ADDITIONAL_APPROVAL; ACCESS-P0-36's saved group-by views
 and import guardrail; exceptions requested before access is held (the UI
-offers them on held combinations only); the §14 SQL isolation script for
-the new columns follows once 0214 is applied.
+offers them on held combinations only).

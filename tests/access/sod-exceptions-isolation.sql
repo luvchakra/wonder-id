@@ -10,7 +10,9 @@
 -- exceptions and can neither insert nor change one directly.
 -- Expected: 23503, 23503, 23514, 23514, 23514, 23514, 23505; as a member
 -- own rows 1, B's rows 0, insert denied 42501, approve directly 0 rows.
--- Not yet run: waiting for the owner to apply 0214 to the dev project.
+-- Run 2026-12-23 against project ekgyjwoenteadaaqakmd after the owner
+-- approved applying 0214: every check as expected (13 rows), and a different
+-- person approving is allowed. Fixtures deleted afterwards (0 left).
 
 insert into tenants (id, name, slug) values
   ('aaaaaaaa-2140-0000-0000-000000000001', 'Fixture Tenant A214', 'fixture-tenant-a214-test'),
@@ -33,6 +35,7 @@ insert into policy_exceptions (id, tenant_id, scope_type, policy_id, scope_id, i
   ('b2140000-0000-0000-0000-0000000000f1', 'bbbbbbbb-2140-0000-0000-000000000002', 'access_combination', 'b2140000-0000-0000-0000-0000000000e1', 'b2140000-0000-0000-0000-0000000000c1', 'b2140000-0000-0000-0000-0000000000d1', 'Month-end close', 'Controller reviews payments', now() + interval '90 days', 'pending', '11111111-2140-0000-0000-000000000002', '11111111-2140-0000-0000-000000000002');
 
 create temporary table check_results (check_name text, result text);
+grant all on check_results to authenticated;
 create or replace function pg_temp.try(label text, stmt text) returns void language plpgsql as $$
 begin
   execute stmt;
@@ -64,9 +67,12 @@ select pg_temp.try('X: insert an SoD exception directly (expect 42501)',
 with u as (update policy_exceptions set status = 'active', approved_by = '11111111-2140-0000-0000-000000000002' where id = 'a2140000-0000-0000-0000-0000000000f1' returning 1)
 insert into check_results select 'X: approve an exception directly (expect 0)', count(*)::text from u;
 reset role;
+select pg_temp.try('a different person approves (expect ALLOWED)',
+  $q$update policy_exceptions set status = 'active', approved_by = '11111111-2140-0000-0000-000000000002', decided_by = '11111111-2140-0000-0000-000000000002' where id = 'a2140000-0000-0000-0000-0000000000f1'$q$);
 select * from check_results;
 
 -- Cleanup (second call):
+-- delete from policy_exceptions where tenant_id in ('aaaaaaaa-2140-0000-0000-000000000001', 'bbbbbbbb-2140-0000-0000-000000000002');
 -- delete from tenants where id in ('aaaaaaaa-2140-0000-0000-000000000001', 'bbbbbbbb-2140-0000-0000-000000000002');
 -- delete from users where id in ('11111111-2140-0000-0000-000000000001', '11111111-2140-0000-0000-000000000002');
 -- delete from auth.users where id in ('11111111-2140-0000-0000-000000000001', '11111111-2140-0000-0000-000000000002');
