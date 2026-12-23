@@ -4935,3 +4935,13 @@ not run here, because migration 0214 is not on the dev database yet.
 **Left:** REQUIRE_ADDITIONAL_APPROVAL; ACCESS-P0-36's saved group-by views
 and import guardrail; exceptions requested before access is held (the UI
 offers them on held combinations only).
+
+## 2026-12-23 — ACCESS-P0-22 part 2: end-to-end run after merge
+
+Hand-started `e2e.yml` run #176 on main @ `3393dde` (`access-sod.spec.ts`):
+part 1 passed; part 2 failed at its first check. The request was saved and the row
+already showed "Exception waiting", but the test expected the transient
+"Exception requested" message. The server action refreshes the page, so the row
+shows the new state instead of that message. The test now waits for each state
+(Exception waiting, Mitigated until, Violation) instead of the messages. No
+product change.
