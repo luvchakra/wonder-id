@@ -363,7 +363,7 @@ test.describe.serial("MVP under misuse: Harbor Freight Lines on WonderID", () =>
       { label: "another organization's identity", who: request, data: { ...valid, subjectIdentityId: id.foreignIdentity }, status: 404, code: "NOT_FOUND" },
       { label: "a made-up identity", who: request, data: { ...valid, subjectIdentityId: "00000000-0000-4000-8000-000000000000" }, status: 404, code: "NOT_FOUND" },
       { label: "SQL in the application id", who: request, data: { ...valid, applicationId: "1' OR '1'='1" }, status: 400, code: "VALIDATION_FAILED" },
-      { label: "no subject", who: request, data: { ...valid, subjectIdentityId: "" }, status: 400, code: "VALIDATION_FAILED" },
+      { label: "a subject that is not an id", who: request, data: { ...valid, subjectIdentityId: "ravi.menon" }, status: 400, code: "VALIDATION_FAILED" },
       { label: "an entitlement of another application", who: request, data: { ...valid, applicationId: id.sandbox }, status: 404, code: "NOT_FOUND" },
       { label: "an application that is not live", who: request, data: { subjectIdentityId: id.people.ravi, applicationId: id.sandbox, justification: valid.justification }, status: 409, code: "NOT_REQUESTABLE" },
       { label: "zero days", who: request, data: { ...valid, durationDays: 0 }, status: 400, code: "VALIDATION_FAILED" },
