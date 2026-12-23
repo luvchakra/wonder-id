@@ -2897,3 +2897,17 @@ NO_BACKSLASH_ESCAPES mode (GHSA-f763-mv98-7rv9). mysql2 is pinned for the
 connector framework's SQL driver (`modules/integrations/framework/drivers/sql.ts`).
 Pinned to 3.27.0. Checks: `npm audit --omit=dev --audit-level=high` 0
 vulnerabilities; typecheck clean; vitest modules/integrations/framework 438 passed.
+
+## 2026-12-23 — The nightly no longer holds a runner while Vercel tests
+
+`e2e.yml` kept a GitHub runner for up to 3 h 40 min only to poll Vercel (about
+3,470 runner minutes in the last 30 days). It now moves the test branches and
+ends. The new `e2e-result.yml` goes red as soon as Vercel reports a failed part,
+and at 12:47 IST checks that all four parts of the last nightly reported and
+passed (missing, stuck and not-started are failures). `e2e.yml` refuses to start
+while an earlier run has no result, as the old job's queue did. No test changed.
+
+Checks: `scripts/e2e-result.sh` run against the live branches during the
+23 Dec nightly: parts 1 to 3 passed, part 4 reported as still running, `idle`
+refused a second run. The workflow's `status` trigger can only be seen working
+after merge: check the 24 Dec nightly.
