@@ -229,6 +229,8 @@ export { entitlementRequestability, approvalChoiceOf, parseApprovalChoice } from
 // ACCESS-P0-22 part 1: separation of duties over access combinations.
 export { addAccessConflictRule, listAccessConflictRules, listHeldAccessConflicts, checkAccessCombination, ACCESS_CONFLICT_ACTION, type HeldAccessConflict } from "./accessSod";
 export type { AccessConflictRule } from "./accessSodRules";
+export { requestSodException, decideSodException, revokeSodException, listSodExceptions, type SodException } from "./accessSodExceptions";
+export { violationState, MAX_EXCEPTION_DAYS, type ViolationState } from "./accessSodExceptionRules";
 
 // Approval workflows (owner request 2026-10-18): reusable approval patterns used by request policies.
 export { listApprovalWorkflows, getApprovalWorkflow, createApprovalWorkflow, updateApprovalWorkflow, type ApprovalWorkflow, type ApprovalWorkflowListItem } from "./approvalWorkflows";

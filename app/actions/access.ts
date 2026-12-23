@@ -10,6 +10,9 @@ import {
   addPolicyException,
   addPolicyRule,
   addAccessConflictRule,
+  decideSodException,
+  requestSodException,
+  revokeSodException,
   createDataSource,
   createEntitlement,
   createManualAccessGrant,
@@ -209,5 +212,56 @@ export async function addAccessConflictRuleAction(_prev: AccessRuleState, formDa
   } catch (err) {
     const e = err as { message?: string; code?: string };
     return { status: "error", message: e?.message || e?.code || "The rule could not be added." };
+  }
+}
+
+// ACCESS-P0-22 part 2: exceptions to access that must not be combined. One
+// person with risk management asks (owning the compensating control); a
+// different one decides. The service refuses self-decisions; the database
+// repeats the four-eyes rule.
+export type SodExceptionState = { status: "idle" } | { status: "saved"; message: string } | { status: "error"; message: string };
+
+const failed = (err: unknown, fallback: string): SodExceptionState => {
+  const e = err as { message?: string; code?: string };
+  return { status: "error", message: e?.message || e?.code || fallback };
+};
+
+export async function requestSodExceptionAction(_prev: SodExceptionState, formData: FormData): Promise<SodExceptionState> {
+  const ctx = await requirePermission("risk.manage");
+  try {
+    await requestSodException(ctx.tenantId!, ctx.userId, {
+      identityId: formData.get("identityId"),
+      ruleId: formData.get("ruleId"),
+      reason: formData.get("reason"),
+      compensatingControl: formData.get("compensatingControl"),
+      expiresOn: formData.get("expiresOn"),
+    });
+    revalidatePath("/sod/conflicts");
+    return { status: "saved", message: "Exception requested. Another person with risk management decides it." };
+  } catch (err) {
+    return failed(err, "The exception could not be requested.");
+  }
+}
+
+export async function decideSodExceptionAction(_prev: SodExceptionState, formData: FormData): Promise<SodExceptionState> {
+  const ctx = await requirePermission("risk.manage");
+  const decision = formData.get("decision") === "approve" ? "approve" : "reject";
+  try {
+    await decideSodException(ctx.tenantId!, ctx.userId, String(formData.get("exceptionId") ?? ""), decision, String(formData.get("note") ?? ""));
+    revalidatePath("/sod/conflicts");
+    return { status: "saved", message: decision === "approve" ? "Approved. The combination is mitigated until the end date." : "Rejected. The combination stays a violation." };
+  } catch (err) {
+    return failed(err, "The decision could not be saved.");
+  }
+}
+
+export async function revokeSodExceptionAction(_prev: SodExceptionState, formData: FormData): Promise<SodExceptionState> {
+  const ctx = await requirePermission("risk.manage");
+  try {
+    await revokeSodException(ctx.tenantId!, ctx.userId, String(formData.get("exceptionId") ?? ""));
+    revalidatePath("/sod/conflicts");
+    return { status: "saved", message: "Revoked. The combination is a violation again." };
+  } catch (err) {
+    return failed(err, "The exception could not be revoked.");
   }
 }
