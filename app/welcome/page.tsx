@@ -227,7 +227,7 @@ const SECURITY = [
   {
     icon: Lock,
     title: "Tenant isolation in the database",
-    body: "Every customer table carries a tenant id protected by PostgreSQL row-level security. Your organization is identified from your signed-in session, never from anything the browser sends.",
+    body: "Every customer record belongs to one organization, and the database itself checks that on every read and write. Your organization is identified from your signed-in session, never from anything the browser sends.",
   },
   {
     icon: Cpu,
