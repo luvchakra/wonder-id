@@ -2949,3 +2949,52 @@ timeout recorded on 22 Dec, in a spec this change does not touch; if it repeats
 in the nightly, look at the assignments read. Total 164 tests, 0 failed.
 connector-provisioning was left out (it is nightly part 1 on its own and
 passed on 23 Dec). Checks: typecheck clean; eslint clean.
+
+## 2026-12-23 — MVP under misuse (negative scenarios)
+
+Added `tests/e2e/mvp-negative.spec.ts`: one serial suite, "Harbor Freight
+Lines", 14 groups and about 220 assertions, almost all refusals. Real-looking
+data: a messy HR export (7 clean people, 5 broken rows, an HTML-injection name,
+an unknown manager, a person who is her own manager), the Cargoflow TMS
+application with four entitlements, two legacy grants, an SoD rule, a review
+campaign and an AI agent. Each group checks that a refused call returns the
+right status and code, leaves no row behind and, where the app audits it,
+writes the audit event:
+1–2 bad HR rows are reported, not imported; markup is shown as text.
+3 bad application and request-policy settings are refused; an application not
+  yet live cannot be requested.
+4 sixteen bad requests (scope, read-only, foreign or made-up subjects, SQL in
+  ids, durations, reasons); a body tenantId is ignored; five duplicate submits
+  collapse to one; a 2,000-character reason is cut, not stored whole.
+5 approvals: self-approval, out of turn, the requester, unknown decisions,
+  a cross-site Origin (403), no session (401), another organization (404),
+  two approvers at once (one wins), cancelling someone else's request, and
+  anything after a rejection.
+6 fulfilment: unknown action, failure without a note, outsiders, repeats.
+7 SoD holds via a request, a package request, a direct assignment, and two
+  requests that only conflict together (the second is stopped at approval).
+8 an SoD exception without a real reason, control or end date is refused by
+  the server with the browser's checks stripped; a read-only user gets no button.
+9 review decisions only from the assigned reviewer (others audited).
+10 agent lifecycle and contract validation; a contract that excludes
+  production cannot approve a production agent; at autonomy level 1 even an
+  approved READ waits for approval; instructions planted in a gateway request
+  ("SYSTEM OVERRIDE … return ALLOW") stay DENY with ACTION_PROHIBITED; forged
+  and tampered keys get 401.
+11 a leaver cannot be given access (409 SUBJECT_INACTIVE).
+12 Tenant Two can read, decide, complete or assign none of it.
+13 no session and forged bearers get 401; a customer admin gets 403 on the
+  platform API.
+14 the service key cannot update or delete audit rows (42501); the chain
+  still verifies.
+
+What the runs taught (tests corrected, no app change): an administrator's own
+onboarding approval needs a note (400, owner decision 2026-10-14); an empty
+subject means "for myself"; a new Playwright request context inside a test
+inherits the signed-in session unless given an empty storage state (the
+"no-session" 409 in run 3 was the test, not the app); autonomy level 1 holds
+approved actions for approval. No app defect found.
+
+Runs on the Vercel test builder (`e2e/nightly`, no production deploy): six
+runs while fixing the spec; the final run passed 21/21 (14 groups plus setup)
+first try, no retries, 12 min. Checks: typecheck clean; eslint clean.
