@@ -493,7 +493,7 @@ test.describe.serial("MVP journey: Meridian Supply Co. on WonderID", () => {
   });
 
   test("8 SoD block: Create vendor must not be held with Approve payment; the request is refused with the reason, audited, and unrelated access still goes through", async ({ request }) => {
-    const policy = await request.post("/api/v1/policies", { data: { name: SOD_POLICY, policyCategory: "identity", action: "block", severity: "critical" } });
+    const policy = await request.post("/api/v1/policies", { data: { name: SOD_POLICY, policyCategory: "identity", action: "block", severity: "high" } });
     expect(policy.status(), await policy.text()).toBe(201);
     id.sodPolicy = (await policy.json()).data.id as string;
     const rule = await request.post(`/api/v1/policies/${id.sodPolicy}/rules`, { data: { ruleType: "rbac", condition: { conflictingAccess: { left: [id.ents.vendor], right: [id.ents.pay] } } } });
@@ -511,7 +511,7 @@ test.describe.serial("MVP journey: Meridian Supply Co. on WonderID", () => {
     // The other way round, too: Tomasz approves payments and may not create vendors.
     const reverse = await request.post("/api/v1/access/requests", { data: { subjectIdentityId: id.people.tomasz, applicationId: id.app, entitlementId: id.ents.vendor, justification: "Onboarding a new bank as a vendor" } });
     expect((await reverse.json()).error?.code).toBe("SOD_CONFLICT");
-    const { data: audit } = await db().from("audit_logs").select("outcome, metadata").eq("tenant_id", tenantId).eq("action", "access.sod_conflict").eq("metadata->>identityId", id.people.priya).gte("created_at", started);
+    const { data: audit } = await db().from("audit_logs").select("outcome, metadata").eq("tenant_id", tenantId).eq("action", "access.sod_access_conflict").eq("metadata->>identityId", id.people.priya).gte("created_at", started);
     expect((audit ?? []).some((a) => a.outcome === "failure")).toBe(true);
     // Nothing was created for the refused request.
     const { data: none } = await db().from("access_requests").select("id").eq("tenant_id", tenantId).eq("subject_identity_id", id.people.priya).eq("entitlement_id", id.ents.pay);
