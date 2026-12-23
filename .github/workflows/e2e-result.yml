@@ -1,0 +1,55 @@
+name: E2E result
+
+# Reports the Playwright runs that e2e.yml starts on Vercel, without a runner
+# waiting for them:
+#   - when Vercel reports a finished build of a test-branch marker commit, this
+#     goes red if that part failed, with a link to its build log. Every other
+#     commit status is skipped before a runner starts;
+#   - once a day it checks that the last nightly really ran: all four parts
+#     reported, and none is missing, stuck or failed.
+# A red run here is a red nightly (CLAUDE.md §17.8).
+on:
+  status:
+  schedule:
+    # 12:47 IST, well after the last part: the nightly starts at 02:47 IST, or
+    # up to about four hours later when GitHub is busy, and needs up to 3 h 40.
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  part:
+    if: >-
+      github.event_name == 'status' && github.event.state != 'pending'
+      && startsWith(github.event.context, 'Vercel')
+      && contains(github.event.target_url, '/luvchakras-projects/wonder-id/')
+      && (startsWith(github.event.commit.commit.message, 'Nightly E2E run on Vercel')
+      || startsWith(github.event.commit.commit.message, 'E2E run on Vercel'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Result from Vercel
+        env:
+          STATE: ${{ github.event.state }}
+          URL: ${{ github.event.target_url }}
+          SHA: ${{ github.event.sha }}
+          MESSAGE: ${{ github.event.commit.commit.message }}
+        run: |
+          title=$(printf '%s' "$MESSAGE" | head -n 1)
+          if [ "$STATE" = "success" ]; then echo "Passed (${SHA:0:7}): $title $URL"; exit 0; fi
+          echo "::error::Failed (${SHA:0:7}): $title. Build log: $URL"
+          exit 1
+
+  nightly:
+    if: github.event_name != 'status'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every part of the last nightly reported and passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/e2e-result.sh nightly

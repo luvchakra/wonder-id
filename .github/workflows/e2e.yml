@@ -14,9 +14,10 @@ name: E2E (Playwright on Vercel)
 #        needs about 70 minutes there; four parts since 15 Oct 2026, owner
 #        decision);
 #      - chosen specs: `e2e/nightly`;
-#   2. waits for Vercel's status on each marker commit. Each build runs its
-#      part (scripts/vercel-build.sh → scripts/e2e-on-vercel.sh) and fails
-#      when a test fails, so this job goes red with it.
+#   2. ends. It does not wait: a waiting runner is billed by the minute. Each
+#      build runs its part (scripts/vercel-build.sh → scripts/e2e-on-vercel.sh)
+#      and fails when a test fails; e2e-result.yml turns red when that happens,
+#      and checks once a day that every part reported.
 # No secrets are needed here; GITHUB_TOKEN pushes the branches and reads the
 # statuses.
 on:
@@ -47,19 +48,24 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 230
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
 
+      # Two runs at once would share the E2E organizations and spoil each other.
+      - name: Refuse to start while a run is still going
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/e2e-result.sh idle
+
       # Marker commits are attributed to the repository owner so Vercel
       # builds them like the owner's own pushes. The input goes through an
       # environment variable, never straight into the script; the build
       # accepts only tests/e2e/*.spec.ts paths from it.
       - name: Move the test branches to main
-        id: push
         env:
           SPECS: ${{ inputs.specs }}
           RECORD: ${{ inputs.record_baselines }}
@@ -68,12 +74,10 @@ jobs:
           git config user.email "luvchakra@gmail.com"
           base=$(git rev-parse HEAD)
           stamp=$(date -u +%Y-%m-%dT%H:%MZ)
-          shas=""
           mark() { # <branch> <title> [body]
             git reset -q --soft "$base"
             if [ -n "${3:-}" ]; then git commit -q --allow-empty -m "$2" -m "$3"; else git commit -q --allow-empty -m "$2"; fi
             git push -q --force origin "HEAD:refs/heads/$1"
-            shas="$shas $(git rev-parse HEAD)"
           }
           if [ -n "$SPECS" ]; then
             body="specs: $SPECS"
@@ -85,39 +89,3 @@ jobs:
             mark e2e/nightly-3 "Nightly E2E run on Vercel, part 3 of 4 ($stamp)"
             mark e2e/nightly-4 "Nightly E2E run on Vercel, part 4 of 4 ($stamp)"
           fi
-          echo "shas=${shas# }" >> "$GITHUB_OUTPUT"
-
-      - name: Wait for the suite on Vercel
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHAS: ${{ steps.push.outputs.shas }}
-        run: |
-          # Vercel reports each build as a commit status. The parts build one
-          # after the other (one build at a time on the free plan); up to 220
-          # minutes in all for four parts.
-          failed=0
-          start=$(date +%s)
-          deadline=$(( start + 13200 ))
-          first=${SHAS%% *}
-          for sha in $SHAS; do
-            seen=0
-            while :; do
-              state=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/statuses" \
-                --jq '[.[] | select((.context | startswith("Vercel")) and ((.target_url // "") | contains("/luvchakras-projects/wonder-id/")))][0] // empty | "\(.state) \(.target_url)"' 2>/dev/null || true)
-              case "$state" in
-                success*) echo "Passed on Vercel (${sha:0:7}): ${state#success }"; break ;;
-                failure*|error*) echo "::error::Failed on Vercel (${sha:0:7}). Build log: ${state#* }"; failed=1; break ;;
-              esac
-              [ -n "$state" ] && seen=1
-              if [ "$seen" = "0" ] && [ "$sha" = "$first" ] && [ "$(date +%s)" -gt $(( start + 360 )) ]; then
-                echo "::error::Vercel did not start a build for ${sha:0:7} within 6 minutes."
-                exit 1
-              fi
-              if [ "$(date +%s)" -gt "$deadline" ]; then
-                echo "::error::No result from Vercel for ${sha:0:7} within 220 minutes."
-                exit 1
-              fi
-              sleep 30
-            done
-          done
-          exit "$failed"
