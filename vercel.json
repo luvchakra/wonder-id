@@ -30,10 +30,13 @@
     {
       "path": "/api/cron/privacy",
       "schedule": "30 4 * * *"
-    },
-    {
-      "path": "/api/cron/connector-syncs",
-      "schedule": "45 20 * * *"
     }
-  ]
+  ],
+  "schedules": {
+    "connector-syncs": {
+      "schedule": "0 * * * *",
+      "path": "/api/cron/connector-syncs",
+      "requestMethod": "GET"
+    }
+  }
 }

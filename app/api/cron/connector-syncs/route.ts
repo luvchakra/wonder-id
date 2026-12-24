@@ -3,13 +3,13 @@ import { timingSafeEqual } from "node:crypto";
 import { runScheduledSyncs } from "@/modules/integrations/service";
 
 /**
- * Scheduled connector syncs, wired to Vercel Cron in vercel.json (daily on
- * this plan), behind the same bearer-secret boundary as the other cron
- * routes. Runs every connection whose schedule is due, each as an ordinary
+ * Scheduled connector syncs, run every hour by a Vercel Schedule
+ * (`schedules` in vercel.json; free on this plan, at most every 15 minutes,
+ * started up to 15 minutes late), behind the same bearer-secret boundary as
+ * the other cron routes: Vercel sends `Bearer CRON_SECRET` to path schedules. Runs every connection whose schedule is due, each as an ordinary
  * sync job for its own tenant (idempotent per connection and window), then
  * purges received files that are read and no longer among a connection's
- * newest five. An hourly schedule runs at each cron run until the cron runs
- * more often (modules/integrations/connectorScheduleRules.ts).
+ * newest five (modules/integrations/connectorScheduleRules.ts).
  */
 function isAuthorized(request: NextRequest): boolean {
   const configuredSecret = process.env.CRON_SECRET;

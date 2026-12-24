@@ -12,7 +12,7 @@ export function ConnectionScheduleForm({ integrationId, schedule, canEdit }: { i
   if (!canEdit) return <p className="mb-3 text-sm text-muted-foreground">Sync schedule: {LABEL[schedule]}</p>;
   return (
     <form action={setConnectionScheduleAction.bind(null, integrationId)} className="mb-3 flex flex-wrap items-end gap-2">
-      <SelectField label="Sync schedule" name="schedule" defaultValue={schedule} hint="Scheduled syncs run once a day on the current plan.">
+      <SelectField label="Sync schedule" name="schedule" defaultValue={schedule} hint="Hourly syncs start within 15 minutes of each hour; daily ones soon after 05:30 IST.">
         <option value="manual">Manual</option>
         <option value="daily">Daily</option>
         <option value="hourly">Hourly</option>

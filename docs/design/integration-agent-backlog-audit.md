@@ -3281,3 +3281,26 @@ kind `credential` (a PAM vault's account metadata, never a secret) in
 `connector_files`. New definition `cyberark-privilege-cloud` (read only);
 the CSV connector reads `credential` files. Framework tests: 665 passed. No
 allowlist of the connector-boundary test was widened.
+
+## 2026-12-24 — Hourly scheduled syncs run hourly
+
+Gap from the 24 Dec review: the connection page offered "Hourly", but
+`/api/cron/connector-syncs` ran from a Vercel Cron Job, which the free plan
+limits to once a day (20:45 UTC), so every schedule ran daily. Vercel
+Schedules (beta, Hobby: every 15 minutes at most, 15-minute jitter, 5,000
+runs a billing period, no cost) replace it: `vercel.json` `schedules.connector-syncs`
+calls the same route every hour (`0 * * * *`, `GET`; Vercel sends
+`Bearer CRON_SECRET` to path schedules), and the cron entry is removed so one
+trigger runs it. About 744 runs a month. No code path changed: windows and the
+(connection, window) unique index already handled hourly. The schedule hint
+now says when runs start. Daily connections now run soon after 00:00 UTC
+instead of 20:45 UTC.
+
+Verified: `npx vitest run modules/integrations/connectorScheduleRules.test.ts
+tests/architecture`: 35 passed (new: vercel.json declares the hourly GET
+schedule and no cron for the route; hourly vs daily due across two runs).
+eslint on changed files clean; typecheck clean apart from the existing
+`@/assets/product/*.png` errors of an unbuilt checkout. No migration, no
+allowlist widened, no connection's schedule changed (all 43 stay manual).
+To check after deploy: the schedule appears under the project's Schedules and
+its first runs return 200.

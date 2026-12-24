@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { dueConnections, effectiveSchedule, filesToPurge, isConnectionSchedule, scheduleWindow, windowStart, type ScheduledConnection } from "./connectorScheduleRules";
 
@@ -70,5 +71,23 @@ describe("identity-source schedules (INTEGRATION-P0-19)", () => {
     expect(effectiveSchedule("daily", ["hourly", "manual"])).toBe("hourly");
     expect(effectiveSchedule("hourly", ["daily"])).toBe("hourly");
     expect(effectiveSchedule("weekly", ["sometimes"])).toBe("manual");
+  });
+});
+
+describe("the scheduler that runs them", () => {
+  it("calls the sync route every hour, as the screen offers, with the GET the route handles", () => {
+    const config = JSON.parse(readFileSync("vercel.json", "utf8"));
+    expect(config.schedules["connector-syncs"]).toEqual({ schedule: "0 * * * *", path: "/api/cron/connector-syncs", requestMethod: "GET" });
+    // Exactly one trigger: the free plan's Cron Jobs run at most daily, so the route is not also a cron.
+    expect((config.crons ?? []).map((c: { path: string }) => c.path)).not.toContain("/api/cron/connector-syncs");
+  });
+
+  it("runs an hourly connection at each hourly run and a daily one once a day", () => {
+    const c = [conn("h", "hourly"), conn("d", "daily")];
+    const first = new Date("2026-12-25T00:07:00Z");
+    const ran = new Map(dueConnections(c, new Map(), first).map((d) => [d.connection.id, first.toISOString()]));
+    expect([...ran.keys()]).toEqual(["h", "d"]);
+    const next = new Date("2026-12-25T01:09:00Z");
+    expect(dueConnections(c, ran, next).map((d) => d.connection.id)).toEqual(["h"]);
   });
 });

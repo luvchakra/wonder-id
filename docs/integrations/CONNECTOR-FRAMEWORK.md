@@ -380,17 +380,19 @@ A connection's `schedule` (`integrations.schedule`) is `manual` (the
 default), `daily` or `hourly`, set on every connection that reads, on its
 page (the Sync jobs card) or with `GET`/`PUT /api/v1/integrations/<id>/schedule`
 (`{ "schedule": "daily" }`; reading needs `integration.read`, changing it
-`integration.update`; audited as `integration.schedule_changed`). `GET /api/cron/connector-syncs` (Vercel Cron, bearer
+`integration.update`; audited as `integration.schedule_changed`). `GET /api/cron/connector-syncs` (a Vercel Schedule, bearer
 `CRON_SECRET`) runs every due connection as an ordinary sync job of trigger
 `scheduled`, for the connection's own tenant, audited as the system
 (`integration.scheduled_sync_started`, then `integration.sync_completed`).
 Each run is idempotent per connection and window (`d:2026-10-10` or
 `h:2026-10-10T05`): a unique index refuses a second job for the same window.
 
-The current Vercel plan allows daily crons only, so the cron runs once a day
-(20:45 UTC). A daily connection runs once per day; an hourly one runs at
-every cron run, which today is also daily. `hourly` is kept as chosen and
-takes effect when the cron runs more often. A run that does not start within
+Vercel Cron Jobs on the free plan run at most daily, so this route runs from
+a Vercel Schedule instead (`schedules` in `vercel.json`, added 2026-12-24),
+which the free plan allows every 15 minutes, with 5,000 runs a month. It runs
+every hour (`0 * * * *`) and Vercel starts it up to 15 minutes late. An
+hourly connection runs once each UTC hour; a daily one at the first run of
+each UTC day (about 00:00–00:15 UTC, 05:30–05:45 IST). A run that does not start within
 the cron's time budget waits for the next run.
 
 The same cron keeps each connection's newest five received files and
