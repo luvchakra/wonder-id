@@ -101,3 +101,24 @@ export function getOptionalSupabaseUrl(): string | null {
 export function getOptionalSupabasePublishableKey(): string | null {
   return process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || null;
 }
+
+/**
+ * WonderID's own outgoing mail server (owner decision 2026-12-24: GoDaddy
+ * email), used for an organization that has not set up its own. Host, user
+ * name, password and From are required; port and security default to SSL on
+ * 465. Server-only: the password never leaves the server.
+ */
+export function getPlatformSmtp(): { host: string; port: number; security: "ssl" | "starttls"; username: string; password: string; from: string } | null {
+  if (typeof window !== "undefined") {
+    throw new Error("PLATFORM_SMTP_* must never be read from client code.");
+  }
+  const host = process.env.PLATFORM_SMTP_HOST?.trim();
+  const username = process.env.PLATFORM_SMTP_USERNAME?.trim();
+  const password = process.env.PLATFORM_SMTP_PASSWORD;
+  const from = process.env.PLATFORM_SMTP_FROM?.trim();
+  if (!host || !username || !password || !from) return null;
+  const security = process.env.PLATFORM_SMTP_SECURITY?.trim().toLowerCase() === "starttls" ? "starttls" : "ssl";
+  const port = Number(process.env.PLATFORM_SMTP_PORT) || (security === "ssl" ? 465 : 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return { host, port, security, username, password, from };
+}
