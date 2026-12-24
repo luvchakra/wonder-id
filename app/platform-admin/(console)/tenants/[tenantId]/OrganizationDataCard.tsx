@@ -1,0 +1,44 @@
+import { getSessionUser } from "@/lib/tenant/session";
+import { getOpenPurgeRequest, getPurgePlan } from "@/modules/platform-admin/organizationData";
+import { blockerText, purgeEnabled } from "@/modules/platform-admin/organizationDataRules";
+import { Card, CardBody, CardHeader } from "@/modules/ui";
+import { DecidePurgeForms, RequestPurgeForm } from "./OrganizationDataForms";
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+
+/**
+ * ID-26: a closed organization's data. Download it to hand back, or delete
+ * it once nothing requires keeping it: one platform administrator asks, a
+ * second approves. Deletion stays switched off until the owner turns it on.
+ */
+export async function OrganizationDataCard({ tenantId }: { tenantId: string }) {
+  const [plans, request, user] = await Promise.all([getPurgePlan(tenantId), getOpenPurgeRequest(tenantId), getSessionUser()]);
+  const plan = plans[0];
+  if (!plan) return null;
+  const enabled = purgeEnabled();
+  const why = blockerText(plan.blocker);
+  return (
+    <Card>
+      <CardHeader title="Data" description={`${plan.dataRows.toLocaleString("en-US")} rows kept since it was closed on ${day(plan.closedSince)}.`} />
+      <CardBody className="space-y-3 text-sm">
+        <a href={`/api/platform/v1/tenants/${tenantId}/export`} download className="font-medium text-primary hover:underline">
+          Download all data (JSON)
+        </a>
+        <p className="text-muted-foreground">
+          {why ? `Can't be deleted yet: ${why} Earliest ${day(plan.deletableFrom)}.` : "Nothing requires keeping it; it can be deleted."}
+          {enabled ? "" : " Deleting is switched off."}
+        </p>
+        {request ? (
+          <div className="space-y-2">
+            <p>
+              Deletion asked for on {day(request.requestedAt)}: “{request.reason}”
+            </p>
+            <DecidePurgeForms tenantId={tenantId} mine={request.requestedBy === user?.id} enabled={enabled && !plan.blocker} />
+          </div>
+        ) : (
+          <RequestPurgeForm tenantId={tenantId} />
+        )}
+      </CardBody>
+    </Card>
+  );
+}

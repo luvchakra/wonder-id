@@ -1506,3 +1506,42 @@ knowledge base updated. Verified: `npx vitest run lib/ai modules/billing
 modules/ui` (all passed after updating one assertion in
 AiSummaryPanel.test.tsx; new test that the message names no deployment
 setting), eslint on changed files, typecheck (no new errors).
+
+## 2026-12-24 — ID-26: export and deletion of closed organizations (switched off)
+
+Gap found on 24 Dec: 555 decommissioned organizations kept all their data,
+and there was no export. Added migration `0219_platform_organization_purge.sql`
+(not yet applied to the live database; owner's go-ahead needed):
+`organization_data_tables()` (every table with `tenant_id`, from the
+catalogue), `export_organization_rows()` (one page, secrets, ciphertext and
+key hashes removed), `organization_purge_plan()` (the dry run: rows held and
+the blocker, if any: legal hold, invoices, open environment, audit younger
+than retention (at least 365 days), closed under 30 days) and
+`purge_organization()` (four-eyes request in `organization_purge_requests`,
+re-checks the plan, clears `identity_merges` (NO ACTION FK) then deletes the
+tenant row, writes `platform.organization_purged`). Found while building it:
+the append-only triggers on audit_logs, invoices, ledger and config versions
+let rows go once the tenant is gone, so a bare tenant delete would skip the
+365-day rule; the purge refuses unless the plan allows it. Service:
+`modules/platform-admin/organizationData.ts` (+ pure rules). Routes:
+`GET /api/platform/v1/tenants/[id]/export` (streamed JSON, audited
+`platform.organization_exported`), `GET|POST /api/platform/v1/tenants/[id]/purge`,
+`GET /api/platform/v1/organization-purge` (whole dry run). UI: a Data card on
+a decommissioned organization's console page. Deletion refused while
+`ORGANIZATION_PURGE_ENABLED` is not `true` (owner instruction).
+
+Dry run against live data (read-only query, same rules), 24 Dec: 560 closed
+organizations, 5,661 rows in all (1,111 audit rows). 25 deletable now, 526
+held by audit retention (earliest 9 Oct 2027), 8 closed under 30 days, 1 with
+an open environment. Not done: help guide (vendor console only), applying
+the migration, any deletion.
+
+Verified: migrations 0001–0219 applied to a local Postgres 16 with a stub
+`auth` schema; `tests/platform/organization-purge.sql` passes every case
+(plan, secret column absent, bad table refused, same admin refused, too
+young refused, legal hold, open environment, purge leaves 0 rows in every
+table including audit and merges, other organization untouched, member
+refused). `npx vitest run tests/architecture modules/platform-admin` (15
+files, 73 passed; `tenant-rls.test.ts` lists the new vendor-only table),
+new `organizationDataRules.test.ts` 9 passed; eslint clean; typecheck no
+new errors.

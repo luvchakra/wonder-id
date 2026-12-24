@@ -20,7 +20,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 10 | [Workflow, forms and configuration](#10-workflow-forms-and-configuration) | `██████░░░░` 59% |
 | 11 | [Advanced governance](#11-advanced-governance) | `░░░░░░░░░░` 0% |
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
-| 13 | [Release readiness](#13-release-readiness) | `██████████` 100% |
+| 13 | [Release readiness](#13-release-readiness) | `█████████░` 92% |
 
 ## 1. Foundation, sign-in and identity — 85%
 
@@ -188,13 +188,14 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ⬜ Owner queues
 - ⬜ Governed AI assistant
 
-## 13. Release readiness — 100%
+## 13. Release readiness — 92%
 
 - ✅ Security hardening pass
 - ✅ Protection against AI-assisted copying (robots.txt, noindex, per-person limits, client-bundle guard)
 - ✅ Brownfield customer rehearsal
 - ✅ Careers page with applications, run by WonderJobs
 - ✅ Terms of Service and Privacy Policy pages
+- 🔶 Closed organizations: full data export, and four-eyes deletion after retention (built, switched off)
 
 ---
 Updated with every merge: change an item's mark, run `npm run roadmap` to recompute the percentages, and commit both in the same pull request.
