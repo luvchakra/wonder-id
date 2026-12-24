@@ -3811,3 +3811,32 @@ in the QA entry). Not done here, owner actions: making the GitHub repository
 private, the Vercel firewall and bot protection, legal review of
 `docs/legal/TERMS-DRAFT.md`, and the sign-up decision. The terms checkbox at
 sign-up waits for the reviewed terms.
+
+## 2026-12-24 — Sign-up confirmation and password-reset emails
+
+Gap found by the 24 Dec review: Supabase Auth has no custom SMTP (built-in
+test mailer, `rate_limit_email_sent` 2 an hour, delivers only to Supabase team
+addresses), so most sign-up confirmations and reset emails never arrive. The
+delivery fix is configuration, not code: the owner's existing GoDaddy mailbox
+on wonderapps.biz (owner decision, 24 Dec) as Supabase Auth's SMTP
+(smtpout.secureserver.net:465). The domain's DMARC is p=reject with GoDaddy
+SPF and DKIM, so the sender must be an @wonderapps.biz mailbox. The app's own
+emails use the same mailbox (invitation-emails work). Owner steps are in the PR.
+
+Code changes (`app/actions/auth.ts`, `app/sign-up/page.tsx`):
+- `signUpAction` passes `emailRedirectTo: <origin>/auth/callback`. Before, the
+  confirmation link went to the site URL's home page with a `code` nothing
+  exchanged; now the shared callback exchanges it and sends a new account to
+  `/onboarding/start`.
+- `signUpAction` returns `needsConfirmation` (no session). The page then says
+  "Check your email" with the address, instead of pushing to onboarding,
+  which bounced to sign-in with no explanation. An already-registered address
+  gets the same answer (enumeration protection unchanged).
+- Sign-up and forgot-password map `over_email_send_rate_limit` to "We couldn't
+  send the email just now…" (§17.5); other errors pass through unchanged.
+
+Verified: `npx vitest run app/actions/auth.test.ts` 14/14 (6 new sign-up
+tests, 1 new reset test); eslint clean on changed files; typecheck clean apart
+from the pre-existing image-module errors of an unbuilt checkout. E2E
+`tests/e2e/auth.spec.ts` sign-up tests updated for the new screen; not run
+here (no Supabase environment in this container), left to the nightly run.
