@@ -18,7 +18,7 @@ vi.mock("@/lib/db/supabaseServer", () => ({
 }));
 vi.mock("./email", () => ({ sendPlatformEmail: (...args: unknown[]) => mockSend(...args) }));
 
-import { claimInMemory, crashAlertEmail, crashFingerprint, reportCrash, topFrame } from "./crashAlerts";
+import { claimInMemory, crashAlertEmail, crashFingerprint, jobFailureEmail, reportCrash, reportJobFailures, topFrame } from "./crashAlerts";
 
 function crash(message: string, name = "TypeError"): Error {
   const err = new Error(message);
@@ -120,5 +120,69 @@ describe("crash alerts by email", () => {
   it("reads only the file and line of the first stack frame", () => {
     expect(topFrame("Error: x\n    at fn (/var/task/.next/server/app/page.js:12:34)")).toBe(".next/server/app/page.js:12");
     expect(topFrame("Error: x")).toBeNull();
+  });
+});
+
+describe("scheduled job failure alerts", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    admins = [{ user_id: "u1" }];
+    users = [{ email: "owner@example.com" }];
+    mockRpc.mockReset().mockResolvedValue({ data: [{ alert: true, occurrences: 1 }], error: null });
+    mockSend.mockReset().mockResolvedValue({ ok: true });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("emails the platform administrators the job's name and failure counts", async () => {
+    await reportJobFailures("connector-syncs", { "syncs that failed": 2, "syncs that could not start": 0 });
+    expect(mockRpc).toHaveBeenCalledWith("claim_crash_alert", expect.objectContaining({ p_error_name: "JobFailure", p_route_path: "/api/cron/connector-syncs" }));
+    const message = mockSend.mock.calls[0][0];
+    expect(message.to).toBe("owner@example.com");
+    expect(message.subject).toBe("WonderID job failed: connector-syncs");
+    expect(message.text).toContain("syncs that failed: 2 failed");
+    expect(message.text).not.toContain("could not start");
+  });
+
+  it("sends nothing when the job had no failures", async () => {
+    await reportJobFailures("privacy", { "organizations not processed": 0 });
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for a job already reported in the last day", async () => {
+    mockRpc.mockResolvedValue({ data: [{ alert: false, occurrences: 3 }], error: null });
+    await reportJobFailures("privacy", { "organizations not processed": 1 });
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("uses one record per job, whatever the counts", async () => {
+    await reportJobFailures("privacy", { a: 1 });
+    await reportJobFailures("privacy", { a: 5, b: 2 });
+    await reportJobFailures("identity-lifecycle", { a: 1 });
+    const [first, second, third] = mockRpc.mock.calls.map((c) => (c[1] as { p_fingerprint: string }).p_fingerprint);
+    expect(first).toBe(second);
+    expect(first).not.toBe(third);
+  });
+
+  it("only alerts in production, and never throws", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await reportJobFailures("privacy", { a: 1 });
+    expect(mockRpc).not.toHaveBeenCalled();
+    vi.stubEnv("VERCEL_ENV", "production");
+    mockSend.mockRejectedValue(new Error("smtp down"));
+    await expect(reportJobFailures("privacy", { a: 1 })).resolves.toBeUndefined();
+  });
+
+  it("names a crashed job as a failed job", () => {
+    expect(crashAlertEmail(crash("boom"), { routePath: "/api/cron/privacy" }, 1).subject).toBe("WonderID job failed: privacy (TypeError)");
+  });
+
+  it("holds only counts", () => {
+    const { text } = jobFailureEmail("privacy", { "organizations not processed": 1 }, 1);
+    expect(text).toContain("organizations not processed: 1 failed");
   });
 });

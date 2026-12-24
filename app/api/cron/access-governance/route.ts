@@ -9,6 +9,7 @@ import {
   sweepApprovalTimeouts,
   sweepPackageExpiry,
 } from "@/modules/access-governance/service";
+import { reportJobFailures } from "@/modules/operations/service";
 
 /**
  * Access governance's daily sweep, wired to Vercel Cron via `vercel.json`;
@@ -46,5 +47,6 @@ export async function GET(request: NextRequest) {
   const [fulfilment, lostConnectorRuns] = await Promise.all([remindOverdueFulfilmentTasks(null), releaseLostConnectorRuns(null)]);
   // After the sweeps, so expiries they recorded are reflected.
   const ledger = await refreshAccessLedgerForAllTenants();
+  await reportJobFailures("access-governance", { "organizations whose access ledger was not refreshed": ledger.failed });
   return NextResponse.json({ ok: true, data: { approvals, packages, expiry, expiring, fulfilment, lostConnectorRuns, ledger } });
 }

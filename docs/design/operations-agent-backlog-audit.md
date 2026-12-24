@@ -1212,3 +1212,31 @@ email, which needs a mailbox saved on Platform admin › Email. Migration
 `0219` applied 2026-12-24 with the owner's OK (version 20261224160331): RLS
 on, execute for service_role only (anon and authenticated refused); the only
 advisor note is the expected INFO "RLS enabled, no policy".
+
+## 2026-12-24 — Failure alerts for scheduled jobs (ticket ID-23)
+
+Owner request (medium-priority tickets, via the WonderApps project): nobody
+was told when a nightly job or a connector sync failed. Builds on the crash
+alerts above.
+
+- `reportJobFailures(job, counts)` in `modules/operations/crashAlerts.ts`:
+  production only; emails the platform administrators at most once per job
+  per day while it keeps failing, reusing `claim_crash_alert()` (fingerprint
+  of the job name, `error_name` "JobFailure"), so no new migration. The email
+  holds the job name and failure counts only, never a tenant, connection,
+  record or message.
+- Every cron route calls it with its own failure counts: connector-syncs
+  (syncs that could not start, syncs that finished failed), identity-lifecycle
+  (leavers not processed), access-governance (ledger refresh failures),
+  compliance-escalate-overdue and access-exception-expiry-reminders
+  (organizations not swept), privacy (organizations not processed, failed
+  traffic purge). A job that throws is still reported by `reportCrash()`,
+  whose subject now reads "WonderID job failed: <job>" for `/api/cron/*`.
+- Integration change, recorded in its audit log: `ScheduledRunSummary` gains
+  `syncsFailed`.
+
+Verified: `npx vitest run modules/operations app/api/cron modules/integrations
+tests/architecture` (64 files, 829 passed, including 7 new job-alert tests
+and 4 new cron route tests, one refusing a caller without the cron secret),
+eslint clean, typecheck clean apart from the known `app/welcome` image
+errors. Not done: a live email (needs the Platform admin › Email mailbox).

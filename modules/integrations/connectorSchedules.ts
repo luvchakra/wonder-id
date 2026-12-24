@@ -50,7 +50,8 @@ export async function getConnectionSchedule(tenantId: string, integrationId: str
   return isConnectionSchedule(data?.schedule) ? data.schedule : "manual";
 }
 
-export type ScheduledRunSummary = { due: number; started: number; skipped: number; failed: number; deferred: number; filesPurged: number };
+/** failed: could not start; syncsFailed: started, then finished as failed. */
+export type ScheduledRunSummary = { due: number; started: number; skipped: number; failed: number; syncsFailed: number; deferred: number; filesPurged: number };
 
 /**
  * Runs every due connection, across tenants, with the service role (there
@@ -121,7 +122,8 @@ export async function runScheduledSyncs(now = new Date(), opts: { budgetMs?: num
   }
 
   const due = dueConnections(connections, lastScheduled, now);
-  const summary: ScheduledRunSummary = { due: due.length, started: 0, skipped: 0, failed: 0, deferred: 0, filesPurged: 0 };
+  const summary: ScheduledRunSummary = { due: due.length, started: 0, skipped: 0, failed: 0, syncsFailed: 0, deferred: 0, filesPurged: 0 };
+  const startedJobs: string[] = [];
   const queue = [...due];
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
@@ -138,6 +140,7 @@ export async function runScheduledSyncs(now = new Date(), opts: { budgetMs?: num
           continue;
         }
         summary.started++;
+        startedJobs.push(job.id);
         await writeAudit({
           tenantId: connection.tenantId,
           actorType: "system",
@@ -157,8 +160,27 @@ export async function runScheduledSyncs(now = new Date(), opts: { budgetMs?: num
   };
   await Promise.all(Array.from({ length: Math.max(1, opts.concurrency ?? 3) }, worker));
 
+  summary.syncsFailed = await countFailedJobs(startedJobs);
   summary.filesPurged = await purgeReadFiles();
   return summary;
+}
+
+/** How many of this run's jobs finished as failed (for the platform's failure alert). Unreadable counts as 0, logged. */
+async function countFailedJobs(jobIds: string[]): Promise<number> {
+  let failed = 0;
+  for (let i = 0; i < jobIds.length; i += 200) {
+    const { count, error } = await supabaseServiceRole()
+      .from("integration_sync_jobs")
+      .select("id", { count: "exact", head: true })
+      .in("id", jobIds.slice(i, i + 200))
+      .eq("status", "failed");
+    if (error) {
+      console.error("scheduled sync outcomes could not be counted");
+      continue;
+    }
+    failed += count ?? 0;
+  }
+  return failed;
 }
 
 /** Keeps each connection's newest received files; older files a sync has read are deleted. */

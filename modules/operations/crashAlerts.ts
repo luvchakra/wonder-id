@@ -71,7 +71,8 @@ export function crashAlertEmail(err: unknown, context: CrashContext, occurrences
     "",
     "You get one email per distinct error per day.",
   ];
-  return { subject: `WonderID error: ${name} on ${route}`, text: lines.join("\n") };
+  const subject = route.startsWith("/api/cron/") ? `WonderID job failed: ${route.slice("/api/cron/".length)} (${name})` : `WonderID error: ${name} on ${route}`;
+  return { subject, text: lines.join("\n") };
 }
 
 /** Called from instrumentation.ts's onRequestError for every crashed request. */
@@ -94,6 +95,53 @@ export async function reportCrash(err: unknown, context: CrashContext = {}): Pro
   } catch (err2) {
     console.error("reportCrash threw", { err: safeErrorMessage(err2) });
   }
+}
+
+/**
+ * A scheduled job (nightly sweeps, hourly connector syncs) that finished but
+ * had failures: `failures` counts them by part, e.g. { syncs: 2 }. Emails
+ * the platform administrators at most once per job per day while it keeps
+ * failing. Only the job's name and the counts: never a tenant, connection,
+ * record or error message. A job that throws is reported by reportCrash().
+ * Never throws.
+ */
+export async function reportJobFailures(job: string, failures: Record<string, number>, now = new Date()): Promise<void> {
+  try {
+    if (process.env.VERCEL_ENV !== "production") return;
+    const parts = Object.entries(failures).filter(([, n]) => Number.isFinite(n) && n > 0);
+    if (parts.length === 0) return;
+    const fingerprint = createHash("sha256").update(`job\n${job}`).digest("hex");
+    const claim = await claimCrashAlert(fingerprint, "JobFailure", `/api/cron/${job}`);
+    if (!claim.alert) return;
+    const recipients = await platformAdminEmails();
+    if (recipients.length === 0) {
+      console.error("job failure alert not sent: no platform administrator email");
+      return;
+    }
+    const message = jobFailureEmail(job, Object.fromEntries(parts), claim.occurrences, now);
+    const results = await Promise.all(recipients.map((to) => sendPlatformEmail({ to, ...message })));
+    if (results.some((r) => !r.ok)) console.error("job failure alert not sent", { job });
+  } catch (err) {
+    console.error("reportJobFailures threw", { err: safeErrorMessage(err) });
+  }
+}
+
+export function jobFailureEmail(job: string, failures: Record<string, number>, runs: number, now = new Date()): { subject: string; text: string } {
+  const total = Object.values(failures).reduce((sum, n) => sum + n, 0);
+  const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
+  const lines = [
+    `WonderID's scheduled job "${job}" finished with ${total} failure${total === 1 ? "" : "s"}.`,
+    "",
+    ...Object.entries(failures).map(([part, n]) => `${part}: ${n} failed`),
+    `Time: ${now.toISOString()}`,
+    ...(commit ? [`Deployment commit: ${commit}`] : []),
+    `Runs with failures so far: ${runs}`,
+    "",
+    `Which organizations or connections failed is left out because that is customer data. Open the wonder-id project's logs in Vercel and search for /api/cron/${job} to see them.`,
+    "",
+    "You get one email per job per day while it keeps failing.",
+  ];
+  return { subject: `WonderID job failed: ${job}`, text: lines.join("\n") };
 }
 
 // Used only when the database can't be reached or its record is missing:
