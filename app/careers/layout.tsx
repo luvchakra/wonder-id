@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 
 /** WonderID's careers pages: public, signed out, in the landing page's frame. */
 export default function CareersLayout({ children }: { children: React.ReactNode }) {
-  return <MarketingChrome onCareers>{children}</MarketingChrome>;
+  return <MarketingChrome page="careers">{children}</MarketingChrome>;
 }

@@ -53,6 +53,14 @@ export function AuthShell({
             <a href="mailto:connect@wonderapps.biz" className="hover:text-foreground hover:underline">
               Need help? Email us
             </a>
+            {" · "}
+            <Link href="/terms" className="hover:text-foreground hover:underline">
+              Terms
+            </Link>
+            {" · "}
+            <Link href="/privacy" className="hover:text-foreground hover:underline">
+              Privacy
+            </Link>
           </div>
         </div>
       </main>

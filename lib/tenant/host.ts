@@ -82,7 +82,7 @@ export function orgAddressRequired(env: Record<string, string | undefined> = pro
 
 /**
  * What the main address still serves when the product is on organization
- * addresses: the landing page, signing in and up, password recovery, help,
+ * addresses: the landing page, careers, the Terms and Privacy pages, signing in and up, password recovery, help,
  * the vendor console, the organization list and creation, the error pages.
  * (The API is never affected: connector receivers, webhooks and cron run on
  * the main address.)
@@ -90,6 +90,8 @@ export function orgAddressRequired(env: Record<string, string | undefined> = pro
 export const MAIN_ADDRESS_PATHS = [
   "/welcome",
   "/careers",
+  "/terms",
+  "/privacy",
   "/sign-in",
   "/sign-up",
   "/auth/",

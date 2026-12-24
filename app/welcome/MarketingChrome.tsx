@@ -13,13 +13,21 @@ const NAV = [
 ] as const;
 
 /**
- * The marketing header and frame, shared by the landing page and the careers
- * pages (`app/careers`). On the careers pages the section links point back to
- * the landing page (`/#…`) and Careers points at `/careers`. It renders for
+ * The marketing header and frame, shared by the landing page, the careers
+ * pages (`app/careers`) and the Terms and Privacy pages (`app/(legal)`). Off
+ * the landing page the section links point back to it (`/#…`) and Careers
+ * points at `/careers`. It renders for
  * signed-out visitors, so it must never call getTenantContext() or anything
  * that assumes a user.
  */
-export function MarketingChrome({ children, onCareers = false }: { children: React.ReactNode; onCareers?: boolean }) {
+export function MarketingChrome({
+  children,
+  page = "landing",
+}: {
+  children: React.ReactNode;
+  page?: "landing" | "careers" | "legal";
+}) {
+  const offLanding = page !== "landing";
   return (
     <div className="min-h-screen bg-background">
       <a
@@ -39,8 +47,8 @@ export function MarketingChrome({ children, onCareers = false }: { children: Rea
             {NAV.map((item) => (
               <a
                 key={item.href}
-                href={onCareers ? (item.href === "#careers" ? "/careers" : `/${item.href}`) : item.href}
-                aria-current={onCareers && item.href === "#careers" ? "page" : undefined}
+                href={offLanding ? (item.href === "#careers" ? "/careers" : `/${item.href}`) : item.href}
+                aria-current={page === "careers" && item.href === "#careers" ? "page" : undefined}
                 className={`whitespace-nowrap text-sm text-muted-foreground transition-colors hover:text-foreground ${"wide" in item && item.wide ? "hidden xl:inline" : ""}`}
               >
                 {item.label}

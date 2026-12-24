@@ -618,6 +618,8 @@ runs inside your organization and respects the viewer's permissions.
 - **Retention:** applied daily. Legal holds always win.
 - **Breaches:** records with their notification deadlines.
 
+**Terms and Privacy Policy:** the Terms of Service (`/terms`) and the Privacy Policy (`/privacy`) are public. Sign-in, sign-up and the home page footer link to both, and sign-up says that creating an account accepts them. The Privacy Policy lists the providers WonderID uses, the cookies it sets (only the ones it needs) and how to use your rights.
+
 ---
 
 ## 14. Billing
@@ -710,6 +712,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | Terms of Service and Privacy Policy pages at `/terms` and `/privacy`, linked from sign-in, sign-up and the home page footer. |
 | 23 Dec 2026 | Separation of duties exceptions: a combination someone holds can be accepted until a date, with a reason and a compensating control, approved by a second person; SoD Violations shows each combination as a violation, waiting, or mitigated until its end date. |
 | 21 Oct 2026 | Entitlements lists one column per attribute (type, application, risk, privilege, requestable, SOX, status, data); each name opens its application's Entitlements tab, where it is edited. Waiting request-policy changes show as one row each, in plain words, and a Tenant Administrator may approve their own with a reason. An identity's Audit history is its last tab. |
 | 21 Oct 2026 | An identity's page has an Audit history tab: the latest 100 changes to the identity, its sign-in, its accounts and the access requests for it, in plain words, with who made each change and when. |

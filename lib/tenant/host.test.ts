@@ -63,7 +63,7 @@ describe("organization addresses required (owner request 2026-10-13)", () => {
   it("the main address keeps the landing page, sign-in, the vendor console and the API; product pages go to the organization list", () => {
     expect(mainAddressRedirect("/", false)).toBeNull();
     expect(mainAddressRedirect("/", true)).toBe("/organizations");
-    for (const p of ["/welcome", "/sign-in", "/sign-up", "/auth/callback", "/platform-admin/tenants", "/organizations", "/onboarding/start", "/api/v1/identities", "/api/connect/v1/x/events"]) {
+    for (const p of ["/welcome", "/terms", "/privacy", "/sign-in", "/sign-up", "/auth/callback", "/platform-admin/tenants", "/organizations", "/onboarding/start", "/api/v1/identities", "/api/connect/v1/x/events"]) {
       expect(mainAddressRedirect(p, true)).toBeNull();
     }
     expect(mainAddressRedirect("/identities", true)).toBe("/organizations");
@@ -71,5 +71,6 @@ describe("organization addresses required (owner request 2026-10-13)", () => {
     // A prefix match is a whole path segment, never a look-alike.
     expect(mainAddressRedirect("/sign-inx", true)).toBe("/organizations");
     expect(mainAddressRedirect("/platform-administration", true)).toBe("/organizations");
+    expect(mainAddressRedirect("/privacy-centre", false)).toBe("/sign-in");
   });
 });
