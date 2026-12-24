@@ -44,9 +44,16 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    # The full suite took 7.5 minutes on 4 cores (24 Dec 2026), against about
-    # 2 hours in four Vercel builds.
+    # Four jobs, each with its own throwaway database and one worker: specs
+    # change shared E2E users (roles granted to the read-only member, for
+    # one), so two tests at once on one database can see each other's state.
+    # The suite took 7.5 minutes with 3 workers on one database (24 Dec 2026);
+    # against about 2 hours in four Vercel builds.
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -74,6 +81,7 @@ jobs:
         env:
           SPECS_INPUT: ${{ inputs.specs }}
           RECORD: ${{ inputs.record_baselines }}
+          SHARD: ${{ matrix.shard }}
           E2E_BASE_URL: http://localhost:3100
           # Screenshot baselines for this machine are `*-github.png`
           # (playwright.config.ts), recorded here, never on another machine.
@@ -85,7 +93,12 @@ jobs:
           done
           record=""
           if [ "$RECORD" = "true" ]; then record="--update-snapshots=missing"; fi
-          npx playwright test $specs $record --workers=3 --reporter=line,html
+          if [ -n "$specs" ]; then
+            [ "$SHARD" = "1" ] || { echo "Chosen specs run in the first job only"; exit 0; }
+            npx playwright test $specs $record --workers=1 --reporter=line,html
+          else
+            npx playwright test --shard="$SHARD/4" $record --workers=1 --reporter=line,html
+          fi
 
       - name: Server errors
         if: failure()
@@ -95,7 +108,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
@@ -103,7 +116,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: recorded-baselines
+          name: recorded-baselines-${{ matrix.shard }}
           path: tests/e2e/**/*-github.png
           if-no-files-found: ignore
           retention-days: 7

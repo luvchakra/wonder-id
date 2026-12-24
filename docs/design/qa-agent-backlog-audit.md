@@ -3119,3 +3119,12 @@ Second GitHub run, after merging main (#310, #313): 598 passed, 3 failed:
   land on its own agent. It now opens the agent's UUID, which must be not
   found. Not a leak.
 - branding: the recording run, as planned.
+
+Third GitHub run: 593 passed, 1 failed, 2 flaky. approval-engine :96 saw the
+read-only member allowed to set an entitlement owner (200, then 403 on
+retry) while custom-roles.spec.ts had lent that member a role; lifecycle
+:73 timed out beside it. Specs share the seeded users, so parallel tests on
+one database see each other's changes (the Vercel run, four parts on one
+database, has the same exposure). The workflow now runs four jobs, each
+with its own throwaway database and one worker, so no two tests share a
+database at the same moment.
