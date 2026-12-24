@@ -1,0 +1,8 @@
+{
+  "updated": "2026-12-24",
+  "minutes": {
+    "access-packages.spec.ts": 6,
+    "connector-provisioning.spec.ts": 22,
+    "mvp-negative.spec.ts": 10.7
+  }
+}

@@ -67,8 +67,8 @@ done
 # four, so each part keeps a margin as the suite grows). A run of chosen specs uses e2e/nightly and is not
 # split. Playwright's --shard split by test order, which put every slow spec
 # (they sort early) in half 1: on 15 Oct half 1 hit the 35-minute budget
-# with 65 tests unrun while half 2 finished in about 20. So the slow specs
-# take turns between the parts first, then every other spec file does.
+# with 65 tests unrun while half 2 finished in about 20. So the parts are
+# filled by measured time, below.
 HALF=""
 case "${VERCEL_GIT_COMMIT_REF:-}" in
   e2e/nightly-1) HALF=1 ;;
@@ -77,29 +77,13 @@ case "${VERCEL_GIT_COMMIT_REF:-}" in
   e2e/nightly-4) HALF=4 ;;
 esac
 if [ -z "$SPECS" ] && [ -n "$HALF" ]; then
-  # The slow specs have fixed parts; every other spec takes turns between
-  # parts 2, 3 and 4. On 15 Oct a plain round robin gave part 1 three slow
-  # specs: 35 minutes and cut off. On 16 Oct, with connector-provisioning
-  # plus a quarter of the rest, part 1 was cut off again at 35 minutes,
-  # against 22, 16 and 17 for parts 2 to 4. Then connector-provisioning had
-  # part 1 to itself, about 22 minutes; on 21 Oct part 2 was cut off at
-  # 35, so access-packages (6 minutes) moved from part 2 to part 1.
-  # mvp-negative (about 11 minutes) joined part 1 on 24 Dec, when part 2 was
-  # cut off at 35 minutes; part 1 had taken about 16.
-  SLOW="connector-provisioning:1 access-packages:1 mvp-negative:1 f1-reconciliation:2 design-review:3 bulk-invitations:4 account-inventory:3 automation-credentials:4"
-  slow=""
-  for entry in $SLOW; do
-    f="tests/e2e/${entry%%:*}.spec.ts"
-    [ -f "$f" ] || continue
-    slow="$slow $f"
-    [ "${entry##*:}" = "$HALF" ] && SPECS="$SPECS $f"
-  done
-  i=0
-  for f in $(ls tests/e2e/*.spec.ts | sort); do
-    case " $slow " in *" $f "*) continue ;; esac
-    [ $((i % 3 + 2)) = "$HALF" ] && SPECS="$SPECS $f"
-    i=$((i + 1))
-  done
+  # Each file weighs its minutes from tests/e2e/timings.json (the last
+  # measured nightly) and the heaviest goes to the lightest part
+  # (scripts/e2e-parts.mjs). Until 24 Dec slow files were pinned by hand
+  # and the rest dealt out in turn; each new spec file moved its neighbours,
+  # and a part went over 35 minutes every few weeks.
+  SPECS=$(node scripts/e2e-parts.mjs "$HALF" | tr '\n' ' ')
+  [ -n "$SPECS" ] || { log "No spec files for part $HALF"; exit 1; }
 fi
 
 # Screenshot baselines for this machine are `*-vercel.png` (playwright.config.ts).
@@ -181,8 +165,7 @@ node -e '
     for (const c of suite.suites || []) walk(c, [...path, c.title]);
   };
   for (const s2 of r.suites || []) walk(s2, []);
-  // Minutes per spec file (every attempt, retries included), slowest first,
-  // so the next rebalance of the parts starts from numbers, not guesses.
+  // Minutes per spec file (every attempt, retries included), slowest first.
   const perFile = {};
   const time = (suite) => {
     for (const sp of suite.specs || []) for (const t of sp.tests || []) for (const x of t.results || []) perFile[sp.file] = (perFile[sp.file] || 0) + (x.duration || 0);
@@ -190,7 +173,8 @@ node -e '
   };
   for (const s2 of r.suites || []) time(s2);
   const files = Object.entries(perFile).sort((a, b) => b[1] - a[1]);
-  console.log("[e2e] Minutes per file, slowest first: " + files.map(([f, ms]) => `${f.replace(/\.spec\.ts$/, "")} ${(ms / 60000).toFixed(1)}`).join(", "));
+  // Read back by `node scripts/e2e-parts.mjs --update` into tests/e2e/timings.json.
+  console.log("[e2e] Timings " + JSON.stringify(Object.fromEntries(files.map(([f, ms]) => [f, Math.round(ms / 6000) / 10]))));
 ' "$REPORT" | redact
 
 if [ "$status" = "124" ]; then
