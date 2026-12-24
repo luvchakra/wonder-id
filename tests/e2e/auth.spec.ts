@@ -51,7 +51,11 @@ test.describe("unauthenticated", () => {
     await page.getByLabel("Email").fill(TEST_USERS.adminOne.email);
     await page.getByRole("textbox", { name: "Password" }).fill(E2E_PASSWORD);
     await page.getByRole("button", { name: "Sign up", exact: true }).click();
-    await expect(page).not.toHaveURL(/\/sign-up/, { timeout: 10_000 });
+    // Same answer as a fresh address: "Check your email", or the provider's
+    // email-quota refusal. Never "already registered".
+    await expect(
+      page.getByRole("heading", { name: "Check your email" }).or(page.getByRole("alert").filter({ hasText: /couldn't send the email/i })),
+    ).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/already registered|already exists|user already registered/i)).toHaveCount(0);
   });
 
@@ -261,32 +265,21 @@ test.describe("unauthenticated", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByRole("textbox", { name: "Password" }).fill(E2E_PASSWORD);
     await page.getByRole("button", { name: "Sign up", exact: true }).click();
-    // Whether this Supabase project requires email confirmation determines
-    // the exact landing page (an immediate session -> /onboarding; no
-    // session yet -> /onboarding's own redirect to /sign-in) — both are a
-    // successful, error-free signup.
-    //
-    // A genuinely fresh signup sends a confirmation email, and the project's
-    // built-in SMTP allows only a couple of those per hour, so on a repeated
-    // run the provider answers "email rate limit exceeded" instead. That is
-    // the provider throttling us, not a defect, and it is not something the
-    // app can route around. So the assertion is: the app must either
-    // complete the signup, or surface the provider's own message — never
-    // fail silently or throw. Configure custom SMTP (or enable auto-confirm)
-    // on the project and this tightens back up to the strict form on the
-    // first branch alone.
-    const left = await page
+    // With email confirmation required (this project), a fresh signup has
+    // no session yet, so the page stays put and says "Check your email".
+    // Without confirmation it moves on to onboarding. Either is success.
+    // Otherwise the provider refused: its email quota is spent (shown as
+    // "we couldn't send the email"), or GoTrue rejects example.com as
+    // invalid on this project (QA audit log, 2026-09-25). Never silent.
+    const outcome = page
+      .getByRole("heading", { name: "Check your email" })
+      .or(page.getByRole("alert").filter({ hasText: /couldn't send the email|email address .* is invalid/i }));
+    const movedOn = page
       .waitForURL((u) => !/\/sign-up/.test(u.pathname), { timeout: 10_000 })
       .then(() => true)
       .catch(() => false);
-    if (!left) {
-      // The provider's two throttling/validation answers, surfaced verbatim.
-      // GoTrue also validates the address's domain on this project and now
-      // rejects example.com ("Email address … is invalid") on most runs —
-      // same category as the rate limit: the provider refusing, shown to
-      // the user, not an app defect (QA audit log, 2026-09-25).
-      await expect(page.getByRole("alert").filter({ hasText: /email rate limit exceeded|email address .* is invalid/i })).toBeVisible();
-    }
+    const shown = outcome.waitFor({ timeout: 10_000 }).then(() => true).catch(() => false);
+    expect((await Promise.all([movedOn, shown])).some(Boolean)).toBe(true);
   });
 });
 

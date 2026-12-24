@@ -4,11 +4,11 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 
 ✅ done · 🔶 partly done · ⬜ not started · progress counts partly done as half
 
-**Overall: 69%** `███████░░░`
+**Overall: 68%** `███████░░░`
 
 | # | Phase | Progress |
 |---|---|---|
-| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `█████████░` 88% |
+| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `█████████░` 86% |
 | 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
 | 4 | [Provisioning](#4-provisioning) | `██████░░░░` 59% |
@@ -22,12 +22,13 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
 | 13 | [Release readiness](#13-release-readiness) | `██████████` 100% |
 
-## 1. Foundation, sign-in and identity — 88%
+## 1. Foundation, sign-in and identity — 86%
 
 - ✅ Organizations, own web addresses and branding
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
 - ✅ Organization addresses and environments (dev, test, staging)
 - ✅ Sign-in: password, Google, Microsoft, LinkedIn
+- 🔶 Sign-up confirmation and password-reset emails delivered by a real mail provider (app ready; provider setup pending)
 - 🔶 Single sign-on (SAML / OIDC)
 - ✅ Two-step verification, and requiring it for everyone
 - ✅ Roles, permissions, scoped assignments and policies

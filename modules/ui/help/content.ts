@@ -768,13 +768,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "sso-security",
     title: "Sign-in, SSO and security settings",
     category: "Settings",
-    updated: "2026-10-16",
+    updated: "2026-12-24",
     summary:
       "Sign in with your email and password, with single sign-on, or with Google, Microsoft or LinkedIn where WonderID has switched that provider on; add an authenticator app for MFA. Sessions expire, and signing out ends your sessions everywhere.",
     body: [
       "The sign-in and sign-up pages offer email and password, “Sign in with SSO”, and Google, Microsoft and LinkedIn buttons. A Google, Microsoft or LinkedIn button works only once that provider has been enabled for WonderID. If it hasn't, the page says so (“Google sign-in is not enabled for WonderID yet”) and you can use your email and password or ask your administrator; if a sign-in is cancelled or doesn't finish, you are returned to the sign-in page with a message. On an organization's own address only email and password and SSO are offered.",
       "For SSO, type your work email first, then choose Sign in with SSO. It works for email domains that have an active connection and otherwise says “No SSO connection configured” for the domain. Only an SSO sign-in joins you to your organization automatically; Google, Microsoft and LinkedIn sign in your own account, and an administrator invites you to an organization.",
-      "Forgot your password? Use “Forgot password?” on the sign-in screen; the emailed link lets you set a new one. Repeated reset requests are rate-limited.",
+      "When you sign up with an email and password, the page says “Check your email”: open the confirmation link we sent to finish creating your account and set up your organization. Forgot your password? Use “Forgot password?” on the sign-in screen; the emailed link lets you set a new one. Repeated requests are rate-limited, and if too many emails were sent recently the page says the email couldn't be sent, so try again later.",
       "My Workspace › Sign-in Security lets you set up an authenticator app (TOTP) for multi-factor authentication, and remove it again. Your organization can require it for everyone in Governance Settings, and an administrator can require an MFA session for one role assignment (see “Scoped and time-limited role assignments”).",
       "Sessions end after inactivity (30 minutes) and after an absolute lifetime (12 hours), or sooner if your organization set shorter limits; you are told “Your session expired” and asked to sign in again. Signing out ends your other sessions too. Administration › Users & Roles › Single Sign-On is where administrators add a SAML or OIDC connection for an email domain; a new connection does not grant access by itself.",
     ],

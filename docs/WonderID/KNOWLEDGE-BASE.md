@@ -64,6 +64,7 @@ The everyday cycle looks like this:
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
 - **Forgotten password:** use "Forgot password" on the sign-in page.
+- **Signing up:** after you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
 - **Methods not set up:** a sign-in method your organization hasn't set up shows as unavailable.
 
 **Organizations**
@@ -718,6 +719,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
 | 24 Dec 2026 | Privileged credentials: a vault for privileged passwords with checkout approved by a second person and shown once, then due for rotation; a Privileged Credentials page showing which privileged accounts are vaulted and rotated, from WonderID's vault, CyberArk Privilege Cloud or a CSV export from another vault. |
 | 24 Dec 2026 | Terms of Service and Privacy Policy pages at `/terms` and `/privacy`, linked from sign-in, sign-up and the home page footer. |
 | 23 Dec 2026 | Separation of duties exceptions: a combination someone holds can be accepted until a date, with a reason and a compensating control, approved by a second person; SoD Violations shows each combination as a violation, waiting, or mitigated until its end date. |

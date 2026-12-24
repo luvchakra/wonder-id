@@ -8,6 +8,22 @@ import { checkAndRecordAttempt, isDistinguishingClientIp, type RateLimitResult }
 import { SESSION_STARTED_COOKIE, SESSION_LAST_SEEN_COOKIE } from "@/lib/tenant/sessionSecurity";
 
 type AuthActionResult = { ok: true } | { ok: false; error: string };
+type SignUpResult = { ok: true; needsConfirmation: boolean } | { ok: false; error: string };
+
+/**
+ * Supabase Auth refuses to send when its email quota is spent (code
+ * over_email_send_rate_limit, "email rate limit exceeded"). Say plainly
+ * that the email was not sent, instead of the provider's wording.
+ */
+const EMAIL_NOT_SENT_MESSAGE =
+  "We couldn't send the email just now because too many were sent recently. Please try again later.";
+
+function authEmailError(error: { message: string; code?: string }): string {
+  if (error.code === "over_email_send_rate_limit" || /email rate limit exceeded/i.test(error.message)) {
+    return EMAIL_NOT_SENT_MESSAGE;
+  }
+  return error.message;
+}
 
 async function clientIp(): Promise<string> {
   const h = await headers();
@@ -100,7 +116,17 @@ async function stampSessionCookies() {
   cookieStore.set(SESSION_LAST_SEEN_COOKIE, now, cookieOpts);
 }
 
-export async function signUpAction(email: string, password: string): Promise<AuthActionResult> {
+/**
+ * The confirmation link returns through the shared callback, which
+ * exchanges its code for a session and sends a new account on to
+ * /onboarding/start. Without emailRedirectTo the link would land on the
+ * site's home page with a code nothing exchanges. When the project
+ * requires confirmation, signUp returns no session: needsConfirmation
+ * tells the page to say "check your email" rather than move on. An
+ * address that is already registered answers the same way (no session,
+ * no error), so the form still reveals nothing about who has an account.
+ */
+export async function signUpAction(email: string, password: string): Promise<SignUpResult> {
   const ip = await clientIp();
   const checks: Promise<RateLimitResult>[] = [checkAndRecordAttempt("signup:email", email.toLowerCase(), SIGNUP_LIMIT)];
   if (isDistinguishingClientIp(ip)) checks.push(checkAndRecordAttempt("signup:ip", ip, SIGNUP_LIMIT));
@@ -109,10 +135,15 @@ export async function signUpAction(email: string, password: string): Promise<Aut
     return { ok: false, error: "Too many sign-up attempts from this location. Please try again later." };
   }
 
+  const origin = await siteOrigin();
   const supabase = await supabaseServer();
-  const { error } = await supabase.auth.signUp({ email, password });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${origin}/auth/callback` },
+  });
+  if (error) return { ok: false, error: authEmailError(error) };
+  return { ok: true, needsConfirmation: !data.session };
 }
 
 /**
@@ -146,7 +177,7 @@ export async function requestPasswordResetAction(email: string): Promise<AuthAct
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/callback?next=/update-password`,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: authEmailError(error) };
   return { ok: true };
 }
 
