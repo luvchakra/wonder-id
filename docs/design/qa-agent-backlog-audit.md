@@ -3023,3 +3023,31 @@ so files met new neighbours.
   /settings/configuration predates it; left for its owner.
 
 Checks: typecheck clean; eslint clean on changed files; `bash -n` on the script.
+
+## 2026-12-24 (later) — Nightly: slow agent registration; minutes per file in the log
+
+Follow-up to #293, for the one 24 Dec failure it left: mcp-bridge :91 stayed
+on the discovery page for 30 s after "Register Agent".
+
+- Not a permission or product bug. The audit trail shows the registration
+  went through, slowly: `agent.registered` at 02:52:28 UTC, then
+  `agent.identity_linked` 15 s later, the lifecycle step after that, all
+  after the test's 30-second wait. The nightly's app server runs about 220 ms
+  from the database, and the action makes several round trips. The
+  "Missing permission: agent.create" line in the server log came from
+  another spec's deliberate refusal (that refusal is not audited).
+- mcp-bridge and shadow-ai (the same action) now wait up to 80 s for the
+  redirect to the new agent.
+- `scripts/e2e-on-vercel.sh` prints "Minutes per file, slowest first" after
+  each part's summary (every attempt, retries included), so the next
+  rebalance of the four parts uses measured times. Last night's parts took
+  about 27 (part 1, with mvp-negative moved in), 35 (cut off), 28.5 and 30
+  minutes against the 35-minute limit.
+- Noted, not changed: e2e-tenant-one holds about 155,000 audit rows, so
+  every full chain verification (mvp-negative 14, trust-compliance,
+  /audit/integrity) grows slower each night. Rows leave only through
+  `purge_audit_logs()` and its 365-day floor.
+
+Checks: eslint clean on both specs; typecheck clean apart from the existing
+missing image types for `assets/product/*.png` (no local build); `bash -n`
+on the script; the new summary block run against a sample report.

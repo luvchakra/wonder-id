@@ -77,7 +77,10 @@ test.describe.serial("shadow AI discovery", () => {
     await page.getByLabel("Agent type").fill("automation");
     await page.getByLabel("Purpose").fill("E2E shadow AI registration");
     await page.getByRole("button", { name: "Register Agent" }).click();
-    await expect(page).toHaveURL(/\/agents\/\d+$/);
+    // Registering creates the agent, links the reference and registers it, each
+    // a round trip to the database; on the nightly machine (about 220 ms from
+    // the database) that took past 30 s on 24 Dec, so it gets the test's time.
+    await expect(page).toHaveURL(/\/agents\/\d+$/, { timeout: 80_000 });
     agentRef = refInUrl(page, "/agents/");
     agentId = await agentIdOnPage(page);
 
