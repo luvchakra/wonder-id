@@ -1134,3 +1134,21 @@ the Identity audit log). It wraps `listObjectActivity()` (as the user, under
 RLS, tenant-filtered, `audit_logs_tenant_object_idx`) and names the user
 actors those events carry, from the global users table, names only (the
 record-provenance pattern). No new writer; `writeAudit()` stays the only one.
+
+## 2026-12-24 — Notification settings say when email isn't set up
+
+Gap review (24 Dec): production has no `RESEND_API_KEY` and no organization
+has its own mail server, so notifications and invitations stay in the app,
+while Organization Settings › Notifications showed "Email: On (mandatory)".
+New `emailDeliveryConfigured(tenantId)` (`modules/operations/email.ts`,
+exported from `service.ts`) reports whether either channel exists, using the
+same `resolveChannel()` the senders use; it never throws and counts an
+unreadable setting as not set up. The Notifications page reads it beside the
+preferences (one `Promise.all`) and shows Email as "Not set up", with one
+line linking to Email (SMTP), when there is no channel. Help guide updated.
+Invitations already reported "No email was sent" honestly (unchanged).
+Sending itself starts once the owner saves the provider key and sender in
+Vercel; no code change needed for that. Verified: `npx vitest run
+modules/operations/email.test.ts modules/ui/help` (3 files, 30 passed),
+eslint on changed files clean, typecheck clean apart from the known
+`app/welcome` image errors.
