@@ -81,7 +81,7 @@ describe("navFor", () => {
     const nav = navFor(SHELL_NAV, ["access.read"]);
     expect(nav.map((s) => s.label)).toEqual(["Home", "My Workspace", "Access", "Administration"]);
     expect(sectionPages(nav[2]).map((p) => p.label)).toEqual(["Request Access", "All Requests", "Provisioning Tasks", "Access Packages"]);
-    expect(sectionPages(nav[3]).map((p) => p.label)).toEqual(["Accounts", "Application Catalog", "Onboarding Reviews", "Entitlements", "Data Sources"]);
+    expect(sectionPages(nav[3]).map((p) => p.label)).toEqual(["Accounts", "Privileged Credentials", "Application Catalog", "Onboarding Reviews", "Entitlements", "Data Sources"]);
     expect(nav[3].href).toBe("/access/accounts");
   });
 

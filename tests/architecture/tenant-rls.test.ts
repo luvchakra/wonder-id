@@ -42,6 +42,7 @@ const NO_CLIENT_POLICY: Record<string, string> = {
   connector_receivers: "receiver credentials (0109)",
   connector_files: "uploaded files, service role with a tenant filter (0111)",
   automation_credential_usage: "rate-limit counter, service role only (0126)",
+  vault_credential_versions: "the vault's encrypted passwords, read only to reveal an approved checkout (0216)",
 };
 
 type Table = { name: string; hasTenantId: boolean; rls: boolean; policies: number; createdIn: string };

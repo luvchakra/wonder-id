@@ -30,7 +30,7 @@ export const csvFile: ConnectorDefinition = {
   name: "CSV file",
   category: "other",
   description:
-    "Identities, accounts, entitlements, access and applications from CSV files: fetched from an HTTPS address on a schedule, or sent to WonderID. The header row names the columns; each column is read as the field of the same name.",
+    "Identities, accounts, entitlements, access, applications and vaulted credentials from CSV files: fetched from an HTTPS address on a schedule, or sent to WonderID. The header row names the columns; each column is read as the field of the same name.",
   driver: "file",
   settings: [
     { key: "identityUrl", label: "Identities CSV address", type: "url", help: addressHelp },
@@ -38,6 +38,7 @@ export const csvFile: ConnectorDefinition = {
     { key: "entitlementUrl", label: "Entitlements CSV address", type: "url", help: addressHelp },
     { key: "accessGrantUrl", label: "Access CSV address", type: "url", help: addressHelp },
     { key: "applicationUrl", label: "Applications CSV address", type: "url", help: addressHelp },
+    { key: "credentialUrl", label: "Vaulted credentials CSV address", type: "url", help: addressHelp },
     { key: "application", label: "Application name", type: "string", help: "Recorded on accounts and entitlements that have no application column" },
     {
       key: "columns",
@@ -111,6 +112,21 @@ export const csvFile: ConnectorDefinition = {
       name: text("name", "application", "displayname"),
       category: text("category"),
       description: text("description"),
+    }),
+    // ACCESS-P0-44: a PAM vault's export (Delinea, BeyondTrust, Keeper, 1Password…): which accounts it holds and
+    // when it rotated them. Metadata only; a password column, if the export has one, is never mapped.
+    credential: fileResource("credentialUrl", {
+      externalId: text("externalid", "id", "secretid", "accountid"),
+      username: text("username", "login", "accountname", "user"),
+      application: text("application", "app", "system", "target"),
+      address: text("address", "host", "hostname", "server", "domain"),
+      platform: text("platform", "template", "secrettemplate", "type"),
+      safe: text("safe", "folder", "vault", "collection"),
+      managed: { path: ["managed", "autochange", "autorotate", "rotationenabled", "automaticmanagement"], transform: [{ map: { true: true, yes: true, y: true, "1": true, false: false, no: false, n: false, "0": false }, default: null }] },
+      rotationStatus: lower("rotationstatus", "status", "lastchangestatus"),
+      lastRotatedAt: date("lastrotatedat", "lastrotated", "lastchanged", "lastpasswordchange", "passwordlastset"),
+      lastVerifiedAt: date("lastverifiedat", "lastverified", "lastheartbeat"),
+      lastUsedAt: date("lastusedat", "lastused", "lastcheckout", "lastaccessed"),
     }),
     // FOUNDATION-P0-32: people to invite, from the users page only (no address: never fetched on a schedule).
     member: {

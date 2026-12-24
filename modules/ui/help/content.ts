@@ -53,13 +53,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "what-is-wonderid",
     title: "What WonderID is",
     category: "Getting started",
-    updated: "2026-10-16",
+    updated: "2026-12-24",
     summary:
       "WonderID is an identity governance and security platform for people, external users, machine identities and AI agents: who holds access, why, who approved it, and whether it is still appropriate.",
     body: [
       "WonderID treats anything that can receive, use, delegate or lose access as an identity: employees, contractors, external users, service accounts, workloads, APIs and AI agents. For each one it answers who it is, what access it has, why it has it, who approved it, and whether it is still appropriate.",
       "WonderID was formerly called WonderAgent, when it governed AI agents only, and that remains its deepest area: every agent gets an owner, an approved purpose, a known set of permissions and an observable record of what it actually did. People, applications, access requests and administration are now governed with the same deterministic controls.",
-      "WonderID is not an identity provider, a PAM vault, a secrets vault or a SIEM. Your IdP still signs people in to your systems, and your HR and directory systems remain the source of truth for what they own. WonderID reads from them, keeps a vendor-neutral picture, and shows where approved access, actual capability and real behaviour disagree.",
+      "WonderID is not an identity provider or a SIEM. It has its own vault for privileged passwords, with approved checkout, and reads the PAM vault you already run. Your IdP still signs people in to your systems, and your HR and directory systems remain the source of truth for what they own. WonderID reads from them, keeps a vendor-neutral picture, and shows where approved access, actual capability and real behaviour disagree.",
     ],
     keywords: ["overview", "introduction", "what is", "purpose", "product", "about", "wonderagent"],
   },
@@ -322,6 +322,22 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     ],
     keywords: ["entitlement", "entitlements", "all entitlements", "account", "accounts", "orphan", "orphaned", "dormant", "unused", "privileged", "data source", "database", "sensitivity", "classification", "correlate", "reconciliation"],
     href: "/access/accounts",
+  },
+  {
+    id: "privileged-credentials",
+    title: "Privileged credentials and the vault",
+    category: "Applications",
+    updated: "2026-12-24",
+    summary:
+      "Store privileged passwords in WonderID's vault, check them out with a second person's approval, and see whether every privileged account is vaulted and rotated.",
+    body: [
+      "Administration › Identities › Vault holds privileged passwords, encrypted. A vault manager adds one from Actions › Add credential…, optionally naming the account it signs in as, how often it should be rotated and the longest checkout. The password is never shown on the page.",
+      "To use one, open it and choose Request checkout with the reason and how long you need it. Someone else with Approve checkouts approves or rejects it; you can never approve your own. Once approved, Show password shows it to you once, until the checkout's time ends. It is then due for rotation: change it on the system, then store the new one under Rotate or retire. Check in when you are done. Only one checkout of a credential is open at a time, and every step is in the audit log.",
+      "Administration › Identities › Privileged Credentials lists every privileged, shared and service account and whether a vault holds it: not vaulted, rotation failed, rotation overdue, rotated by hand, or vaulted and rotated. It counts WonderID's vault and the vault you already run: connect CyberArk Privilege Cloud, or send a CSV export from another vault (Delinea, BeyondTrust, Keeper and others) to a CSV file connection. Those connections read only which accounts are vaulted and when they were rotated, never a password. A credential is matched to an account by its login and its application or address; one that matches no account, or more than one, is listed under Not in inventory.",
+      "When a credential counts as overdue is set under Administration › Organization Settings › Governance Settings (Privileged credential overdue for rotation after, 90 days unless changed).",
+    ],
+    keywords: ["privileged", "pam", "vault", "password", "checkout", "check out", "check in", "rotation", "rotate", "cyberark", "delinea", "beyondtrust", "keeper", "secret", "shared account", "service account", "break glass"],
+    href: "/access/vault",
   },
   // --------------------------------------------------------------------- Access
   {
@@ -740,7 +756,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       "Administration › Organization Settings › Governance Settings holds the settings that change how WonderID behaves for your whole organization; every save is a version you can restore.",
     body: [
       "Sessions and sign-in: sign out after inactivity (5 to 30 minutes), the longest session (1 to 12 hours), and whether multi-factor authentication is required. Your organization can make sessions shorter than WonderID's own limits of 30 minutes and 12 hours, never longer, and if you belong to several organizations the strictest applies to you. With MFA required, every member verifies with an authenticator app before seeing anything; API clients are exempt.",
-      "Access: when an account counts as dormant (30, 60, 90, 180 or 365 days), how long an invitation stays usable, how long approved access has to be set up, and how long before time-bound access ends its holder is reminded. AI agents and runtime: how similar a new agent must be to wait in Duplicate Review, how far back unregistered agent activity is shown, and how often at most a runtime alert is raised for one agent. Risk: when an agent's gateway key is overdue for rotation and how many active keys it may have. Reviews: the risk score from which an agent counts as high-risk. Separation of duties: the period the Controls Dashboard's conflict count covers.",
+      "Access: when an account counts as dormant (30, 60, 90, 180 or 365 days), when a vaulted privileged credential is overdue for rotation, how long an invitation stays usable, how long approved access has to be set up, and how long before time-bound access ends its holder is reminded. AI agents and runtime: how similar a new agent must be to wait in Duplicate Review, how far back unregistered agent activity is shown, and how often at most a runtime alert is raised for one agent. Risk: when an agent's gateway key is overdue for rotation and how many active keys it may have. Reviews: the risk score from which an agent counts as high-risk. Separation of duties: the period the Controls Dashboard's conflict count covers.",
       "Connections: the share of a kind gone from a source above which a full sync waits for a person, the most changes a connection may make in an hour, and the only hosts connections may reach.",
       "Each setting shows its default, which is how WonderID behaved before the setting existed. A value outside a setting's range is refused, and one invalid value means nothing is saved. Change history lists every saved version, who saved it and what changed; Restore puts an earlier version back as a new version. If two people save at once, the second is told to reload rather than overwriting the first.",
       "Export and import moves these settings, and your identity attributes, between your environments, for example from Dev to production. Export these settings downloads a signed file. In the other environment, choose the file and Preview: it lists each setting the import would change, from and to, and each attribute it would add, restore or retire. Import applies the settings as a new version, which you can restore like any other. An attribute defined differently in the other environment is left as it is, and attributes the file doesn't mention are not touched. A file edited after export, or from another WonderID, is refused; each setting still needs its own permission, and attributes need permission to manage identities.",

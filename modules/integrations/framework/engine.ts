@@ -134,6 +134,7 @@ export function capabilitiesOf(def: ConnectorDefinition): ConnectorCapabilities 
     importPolicies: Boolean(r.policy),
     // MCP declarations and received runtime events are both activity sources.
     importActivity: Boolean(r.mcp_server || r.mcp_tool || r.mcp_resource || def.receive?.runtimeEvents),
+    importCredentials: Boolean(r.credential),
     provision: false,
     deprovision: false,
   };

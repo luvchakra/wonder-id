@@ -24,10 +24,10 @@ Never erode these. If a story seems to require breaking one, stop and report. Ci
 4. No cross-tenant leakage through data access, inference, caching, search, analytics, event processing, background jobs or object storage.
 5. Shared human/platform identity primitives (tenant, user, membership, role, permission) are owned by Foundation; other modules reference their contracts. The AI-agent domain (`agents`, `agent_identities`, `agent_contracts`, lifecycle) is owned by Identity. Neither duplicates the other.
 6. Modules communicate only through published contracts, services and types. Never import another module's internals.
-7. WonderID governs human, external, machine and AI-agent identities (amended 2026-09-26). It is not an identity provider, PAM vault, SIEM or SOC. Workforce authentication stays with the customer's IdP; authoritative HR and directory sources stay system of record. Where a connected system is the source of truth, record provenance and reconcile; never silently override it.
+7. WonderID governs human, external, machine and AI-agent identities (amended 2026-09-26). It is not an identity provider, SIEM or SOC. Since 2026-12-24 (owner decision) it includes a privileged credential vault (`modules/access-governance/vault.ts`) beside the customer's own PAM, which it can also read. Workforce authentication stays with the customer's IdP; authoritative HR and directory sources stay system of record. Where a connected system is the source of truth, record provenance and reconcile; never silently override it.
 8. SHOULD (approved purpose, policy, contract), CAN (effective technical capability) and DID (observed runtime behaviour) are separate concepts.
 9. Deterministic authorization, risk, policy, tenant-isolation and remediation decisions never depend solely on an LLM.
-10. Secrets, API credentials, OAuth tokens, private keys and integration credentials never reach browser code, logs or source control.
+10. Secrets, API credentials, OAuth tokens, private keys and integration credentials never reach browser code, logs or source control. One exception (owner decision, 2026-12-24): a vaulted privileged password is shown to the person whose checkout someone else approved, once, inside the approved window, audited and then due for rotation (`revealCheckout()`). Never logged, never in an audit event.
 11. Every security-sensitive action writes an immutable audit event: actor, tenant, target, action, timestamp, outcome, correlation.
 12. External integration capabilities are declared explicitly. A read-only connector never silently writes or remediates.
 13. Every schema change is a controlled migration, backward compatible with implemented contracts unless approved.
@@ -174,12 +174,12 @@ AI Agent → Ownership → Lifecycle → Purpose/Identity Contract → SHOULD
 ## 10. Product Boundaries: WonderID is NOT
 
 1. An identity provider, or a replacement for the customer's workforce IdP, directory or HR system of record. (IGA is in scope since 2026-09-26.)
-2. A replacement PAM platform.
+2. A full PAM platform. The vault (2026-12-24) stores, checks out and tracks rotation of privileged passwords; session proxying and recording stay with the customer's PAM.
 3. A replacement SIEM or SOC platform.
 4. A generic AI agent registry whose value is inventory alone.
 5. Another MCP server.
 6. An autonomous system that grants or revokes sensitive access without approved human or governance controls.
-7. A secrets vault. Machine and agent credentials are governed (ownership, rotation evidence, expiry) but never stored in plaintext or revealed. (NHI governance is in scope.)
+7. A general secrets manager. Machine and agent credentials are governed (ownership, rotation evidence, expiry). Privileged passwords may be kept in the vault (2026-12-24): encrypted, never stored in plaintext, revealed only through an approved checkout (#10).
 8. A custom LLM or model platform.
 9. A proprietary graph database platform.
 10. A basis for claiming an organization is "ISO compliant" because WonderID provides control mappings or evidence.

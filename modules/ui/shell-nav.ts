@@ -84,6 +84,8 @@ export const ADMIN_AREA: ShellNavItem = {
         page("External Identities", "/identities/external", "identity.read"),
         page("Non-Human Identities", "/identities/machines", "identity.read"),
         page("Accounts", "/access/accounts", "access.read"),
+        page("Privileged Credentials", "/access/privileged-credentials", "access.read"),
+        page("Vault", "/access/vault", "vault.read"),
         page("Groups", "/settings/groups", "groups.view"),
         page("Joiner-Mover-Leaver", "/identities/lifecycle", "identity.read"),
         page("Identity Matching", "/integrations/correlations", "integration.read"),

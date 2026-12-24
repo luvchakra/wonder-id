@@ -721,6 +721,7 @@ for (const def of HTTP_DEFS) {
         importApplications: Boolean(r.application),
         importPolicies: Boolean(r.policy),
         importActivity: false,
+        importCredentials: Boolean(r.credential),
         provision: false,
         deprovision: false,
       });

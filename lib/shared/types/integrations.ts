@@ -32,6 +32,8 @@ export type ConnectorCapabilities = {
   importAccess?: boolean;
   importPolicies?: boolean;
   importActivity?: boolean;
+  // ACCESS-P0-44: vaulted privileged credentials (metadata, never secrets).
+  importCredentials?: boolean;
   provision?: boolean;
   deprovision?: boolean;
   // INTEGRATION-P0-11: explicit write and ancillary capabilities. A write
@@ -157,7 +159,9 @@ export type IntegrationObjectType =
   // INTEGRATION-P0-06: MCP object families.
   | "mcp_server"
   | "mcp_tool"
-  | "mcp_resource";
+  | "mcp_resource"
+  // ACCESS-P0-44: a vaulted privileged credential's metadata.
+  | "credential";
 
 export type IntegrationObject = {
   id: string;

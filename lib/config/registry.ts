@@ -104,6 +104,19 @@ export const CONFIG_SETTINGS = [
     unit: "days",
   },
   {
+    // ACCESS-P0-44: read by getPrivilegedCredentialReport() (modules/access-governance/privilegedCredentials.ts).
+    // New with the page it drives; 90 days is the common PAM rotation policy.
+    key: "access.privilegedRotationDays",
+    section: "access",
+    label: "Privileged credential overdue for rotation after",
+    help: "A vaulted privileged credential not rotated for this long is overdue on the Privileged Credentials page.",
+    permission: SETTINGS,
+    type: "choice",
+    options: [7, 30, 60, 90, 180, 365],
+    default: 90,
+    unit: "days",
+  },
+  {
     // FOUNDATION-P0-32: read by acceptInvitation() and listMyInvitations() (lib/users/users.ts).
     // Before, an invitation never expired; 30 days is the longest a pending invitation now stays usable by default.
     key: "users.invitationExpiryDays",

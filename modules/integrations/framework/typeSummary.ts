@@ -50,6 +50,7 @@ export const RESOURCE_LABEL: Record<ResourceKind, string> = {
   mcp_tool: "MCP tools",
   mcp_resource: "MCP resources",
   member: "members to invite",
+  credential: "vaulted privileged credentials",
 };
 
 /** The receiving channels (ReceiveSpec keys), in words. */

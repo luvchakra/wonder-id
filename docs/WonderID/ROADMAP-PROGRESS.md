@@ -9,7 +9,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | # | Phase | Progress |
 |---|---|---|
 | 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `█████████░` 88% |
-| 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 100% |
+| 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
 | 4 | [Provisioning](#4-provisioning) | `██████░░░░` 59% |
 | 5 | [AI agents](#5-ai-agents) | `██████████` 100% |
@@ -38,7 +38,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Joiner, mover and leaver
 - ⬜ Passkeys
 
-## 2. Applications, accounts and connections — 100%
+## 2. Applications, accounts and connections — 97%
 
 - ✅ Application catalog and onboarding
 - ✅ Application discovery
@@ -49,6 +49,8 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Database connectors (PostgreSQL, SQL Server, Oracle, MySQL, your own queries)
 - ✅ CSV import and export
 - ✅ Accounts inventory: orphaned, dormant, privileged
+- ✅ Privileged credentials: which privileged accounts are vaulted and rotated (WonderID vault, CyberArk, CSV from any vault)
+- 🔶 Privileged credential vault: encrypted storage, four-eyes checkout, one-time reveal (rotation by a connector still to come)
 - ✅ Reconciliation of accounts, entitlements and grants
 - ✅ Non-human identities from accounts
 - ✅ Custom attributes

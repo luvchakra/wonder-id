@@ -53,7 +53,7 @@ The everyday cycle looks like this:
 - **People decide.** Access changes are approved by people. A request policy can approve low- and medium-risk requests automatically, recorded as such; high-risk access always needs a person. Automation credentials and AI never approve.
 
 **What WonderID is not:**
-- It is not your sign-in provider, HR system, password vault or security monitoring tool.
+- It is not your sign-in provider, HR system or security monitoring tool. It does have a vault for privileged passwords (see Privileged credentials and the vault).
 - It works alongside those systems and keeps a record of where each piece of information came from.
 
 ---
@@ -282,6 +282,12 @@ An AI assistant can **propose** an onboarding configuration; a person always rev
   - they match no one (*orphan*);
   - they match more than one identity (*ambiguous*);
   - they haven't been used for a set time (*dormant*).
+
+**Privileged credentials and the vault**
+- **The vault** (Administration › Identities › Vault) keeps privileged passwords encrypted. The password is never shown on a page.
+- **Checking one out:** ask with a reason and a time; someone else approves (never yourself); the password is then shown to you **once**, until the time ends. It is then due for rotation: change it on the system and store the new one. Check in when done. One checkout at a time per credential; every step is audited.
+- **Privileged Credentials** (same menu) lists every privileged, shared and service account and whether a vault holds it: not vaulted, rotation failed, rotation overdue, rotated by hand, or vaulted and rotated. It counts WonderID's vault and your own: a CyberArk Privilege Cloud connection, or a CSV export from any other vault. Those connections read which accounts are vaulted and when they were rotated, never a password.
+- When a credential is overdue is set under Governance Settings (90 days unless changed).
 
 **Entitlements and access**
 - Each system's permissions (groups, roles) and who holds them are imported.
@@ -712,6 +718,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | Privileged credentials: a vault for privileged passwords with checkout approved by a second person and shown once, then due for rotation; a Privileged Credentials page showing which privileged accounts are vaulted and rotated, from WonderID's vault, CyberArk Privilege Cloud or a CSV export from another vault. |
 | 24 Dec 2026 | Terms of Service and Privacy Policy pages at `/terms` and `/privacy`, linked from sign-in, sign-up and the home page footer. |
 | 23 Dec 2026 | Separation of duties exceptions: a combination someone holds can be accepted until a date, with a reason and a compensating control, approved by a second person; SoD Violations shows each combination as a violation, waiting, or mitigated until its end date. |
 | 21 Oct 2026 | Entitlements lists one column per attribute (type, application, risk, privilege, requestable, SOX, status, data); each name opens its application's Entitlements tab, where it is edited. Waiting request-policy changes show as one row each, in plain words, and a Tenant Administrator may approve their own with a reason. An identity's Audit history is its last tab. |
