@@ -4984,3 +4984,15 @@ not run: 0215 and 0216 are not on the database yet (owner's go-ahead).
 **Left:** rotation pushed to the target system by a connector; break-glass
 checkout; session launch and recording stay with the customer's PAM; risk
 findings for unvaulted privileged accounts (Risk Agent).
+
+## 2026-12-24 — ACCESS-P0-45: migrations applied, isolation verified
+
+Owner approved applying 0215 and 0216 (decision card, 14:35 UTC). Both
+applied through the Management API (recorded in `schema_migrations`); 4
+vault permissions and 10 system-role grants present.
+`tests/access/vault-isolation.sql` run live: 12 of 12 as expected (one check
+changed from "0 rows updated" to "denied 42501", because members hold no
+update grant at all); fixtures deleted, 0 left. Advisors: security flags
+only `vault_credential_versions` with no policy (by design); performance
+flagged a missing tenant index and a per-row `auth.uid()`, fixed in 0217
+(not applied yet). PR #298 merged and deployed (production `cd4621e` READY).

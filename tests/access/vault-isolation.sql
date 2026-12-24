@@ -10,8 +10,11 @@
 -- credentials and checkouts and never a stored password; Y (no vault
 -- permission) sees no credential and only their own checkouts; nobody
 -- inserts or changes a row directly.
+-- Run 2026-12-24 against project ekgyjwoenteadaaqakmd after the owner
+-- approved applying 0215 and 0216: all 12 checks as expected; fixtures
+-- deleted afterwards (0 left).
 -- Expected: 23503, 23514, 23514, 23505, 23514; X: 1, 0, 0 (versions),
--- insert denied 42501, update 0 rows; Y: 0, own checkouts 1.
+-- insert denied 42501, update denied 42501; Y: 0, own checkouts 1.
 
 insert into tenants (id, name, slug) values
   ('aaaaaaaa-2160-0000-0000-000000000001', 'Fixture Tenant A216', 'fixture-tenant-a216-test'),
@@ -69,8 +72,8 @@ insert into check_results select 'X: tenant B''s credentials (expect 0)', count(
 select pg_temp.try('X: read stored passwords (expect 42501)', $q$select count(*) from vault_credential_versions$q$);
 select pg_temp.try('X: insert a credential directly (expect 42501)',
   $q$insert into vault_credentials (tenant_id, name) values ('aaaaaaaa-2160-0000-0000-000000000001', 'Direct')$q$);
-with u as (update vault_checkouts set status = 'checked_in' where id = 'a2160000-0000-0000-0000-0000000000d1' returning 1)
-insert into check_results select 'X: change a checkout directly (expect 0)', count(*)::text from u;
+select pg_temp.try('X: change a checkout directly (expect 42501)',
+  $q$update vault_checkouts set status = 'checked_in' where id = 'a2160000-0000-0000-0000-0000000000d1'$q$);
 select set_config('request.jwt.claims', '{"sub":"11111111-2160-0000-0000-000000000002","role":"authenticated"}', true);
 insert into check_results select 'Y (no vault permission): credentials (expect 0)', count(*)::text from vault_credentials;
 insert into check_results select 'Y: own checkouts in tenant A (expect 1)', count(*)::text from vault_checkouts;
