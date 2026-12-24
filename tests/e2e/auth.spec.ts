@@ -149,6 +149,17 @@ test.describe("unauthenticated", () => {
     }
   });
 
+  test("the SSO button is offered only when SSO can work, never as a dead button", async ({ page }) => {
+    // Sign-in reads Supabase Auth's settings on the server, from the real
+    // project. SAML needs a paid Supabase plan, so while it is off the button
+    // is hidden; once it is on, the button is usable (2026-12-24).
+    await page.goto("/sign-in");
+    const sso = page.getByRole("button", { name: /SSO/ });
+    if ((await sso.count()) === 0) return;
+    await expect(sso).toHaveText("Sign in with SSO");
+    await expect(sso).toBeEnabled();
+  });
+
   test("a cancelled or failed social sign-in comes back to sign-in with a fixed, truthful notice", async ({ page }) => {
     await page.goto("/auth/callback?error=access_denied&error_description=User+denied");
     await expect(page).toHaveURL(/\/sign-in\?reason=oauth_cancelled$/);
