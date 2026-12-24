@@ -8,12 +8,11 @@ name: E2E result
 #   - once a day it checks that the last nightly really ran: all four parts
 #     reported, and none is missing, stuck or failed.
 # A red run here is a red nightly (CLAUDE.md §17.8).
+# The daily check stopped on 24 Dec 2026 with the scheduled Vercel run: the
+# nightly now runs in e2e-local.yml, which is red or green by itself. Run the
+# check by hand after a hand-started full run.
 on:
   status:
-  schedule:
-    # 12:47 IST, well after the last part: the nightly starts at 02:47 IST, or
-    # up to about four hours later when GitHub is busy, and needs up to 3 h 40.
-    - cron: "17 7 * * *"
   workflow_dispatch:
 
 permissions:

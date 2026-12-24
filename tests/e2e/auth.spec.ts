@@ -367,8 +367,12 @@ test.describe("rate limiting — FOUNDATION-P0-05.3", () => {
       // has now recorded 5 attempts for this email within the hour. But
       // the attempt must be allowed to COMPLETE before navigating away, or
       // it is aborted in flight and never recorded — see the same fix in
-      // the password-reset rate-limit test below.
-      await expect(page.getByRole("button", { name: "Sign up", exact: true })).toBeEnabled();
+      // the password-reset rate-limit test below. Where Supabase can send the
+      // email (the throwaway E2E database's mail catcher), the form gives way
+      // to "Check your email"; where its email quota is spent, the form stays.
+      await expect(
+        page.getByRole("button", { name: "Sign up", exact: true }).and(page.locator(":enabled")).or(page.getByRole("heading", { name: "Check your email" })),
+      ).toBeVisible();
       await page.goto("/sign-up");
     }
     await page.getByLabel("Email").fill(email);
