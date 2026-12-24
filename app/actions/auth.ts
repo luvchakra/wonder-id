@@ -1,7 +1,9 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { supabaseServer } from "@/lib/db/supabaseServer";
+import { supabaseServer, supabaseServiceRole, supabaseSignInClient } from "@/lib/db/supabaseServer";
+import { writeAudit } from "@/lib/audit/writeAudit";
+import { MIN_PASSWORD_LENGTH, isFreshRecoverySession } from "@/lib/auth/passwordChange";
 import { getHostTenant } from "@/lib/tenant/hostTenant";
 import { refuseNonMemberOnTenantAddress } from "@/lib/auth/tenantAddressGate";
 import { checkAndRecordAttempt, isDistinguishingClientIp, type RateLimitResult } from "@/lib/security/rateLimiter";
@@ -181,15 +183,49 @@ export async function requestPasswordResetAction(email: string): Promise<AuthAct
   return { ok: true };
 }
 
+const PASSWORD_CHANGE_LIMIT = { maxAttempts: 5, windowSeconds: 15 * 60 };
+
 /**
- * Completes the forgot-password flow. Requires an active session — the one
- * established by exchanging the recovery link's code in
- * app/auth/callback/route.ts — rather than accepting a token directly, so
- * this action has nothing token-shaped to validate itself; Supabase Auth
- * already refused to issue that session for an invalid/expired/already-used
- * link.
+ * Checks the current password on a separate, in-memory client, so the
+ * browser's session is untouched, then ends the session that check opened.
  */
-export async function updatePasswordAction(newPassword: string): Promise<AuthActionResult> {
+async function currentPasswordMatches(email: string, password: string): Promise<boolean> {
+  const client = supabaseSignInClient();
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error || !data.session) return false;
+  await client.auth.signOut({ scope: "local" });
+  return true;
+}
+
+/** One audit event in each organization the person is an active member of (#11). */
+async function auditPasswordChange(userId: string, via: "recovery_link" | "current_password", otherSessionsEnded: boolean): Promise<void> {
+  const { data } = await supabaseServiceRole().from("tenant_memberships").select("tenant_id").eq("user_id", userId).eq("status", "active");
+  const tenantIds = [...new Set(((data ?? []) as { tenant_id: string }[]).map((m) => m.tenant_id))];
+  await Promise.all(
+    tenantIds.map((tenantId) =>
+      writeAudit({
+        tenantId,
+        actorId: userId,
+        actorType: "user",
+        action: "auth.password_changed",
+        objectType: "user",
+        objectId: userId,
+        outcome: "success",
+        metadata: { via, other_sessions_signed_out: otherSessionsEnded },
+      }),
+    ),
+  );
+}
+
+/**
+ * Sets a new password (ID-25). Allowed with a fresh recovery session (the
+ * forgot-password link, exchanged in app/auth/callback/route.ts) or, for
+ * any other session, only with the correct current password. The new
+ * password must be at least MIN_PASSWORD_LENGTH characters. On success
+ * every other session of the account is signed out and the change is
+ * audited; this browser stays signed in.
+ */
+export async function updatePasswordAction(newPassword: string, currentPassword?: string): Promise<AuthActionResult> {
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -197,7 +233,26 @@ export async function updatePasswordAction(newPassword: string): Promise<AuthAct
   if (!user) {
     return { ok: false, error: "This password reset link has expired or already been used. Request a new one." };
   }
+  if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD_LENGTH) {
+    return { ok: false, error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+  }
+
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const recovery = isFreshRecoverySession(claimsData?.claims?.amr);
+  if (!recovery) {
+    if (!currentPassword || !user.email) return { ok: false, error: "Enter your current password." };
+    const limit = await checkAndRecordAttempt("password-change:user", user.id, PASSWORD_CHANGE_LIMIT);
+    if (!limit.allowed) return { ok: false, error: "Too many attempts. Please try again later." };
+    if (!(await currentPasswordMatches(user.email, currentPassword))) {
+      return { ok: false, error: "Your current password is not correct." };
+    }
+  }
+
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) return { ok: false, error: error.message };
+
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+  if (signOutError) console.error("updatePasswordAction: other sessions not signed out", { error: signOutError.message });
+  await auditPasswordChange(user.id, recovery ? "recovery_link" : "current_password", !signOutError);
   return { ok: true };
 }

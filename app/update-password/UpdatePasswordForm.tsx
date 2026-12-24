@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updatePasswordAction } from "@/app/actions/auth";
 import { Button, TextField } from "@/modules/ui";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/passwordChange";
 
-export function UpdatePasswordForm() {
+export function UpdatePasswordForm({ needsCurrentPassword }: { needsCurrentPassword: boolean }) {
   const router = useRouter();
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,20 +22,31 @@ export function UpdatePasswordForm() {
       return;
     }
     setSubmitting(true);
-    const result = await updatePasswordAction(password);
+    const result = await updatePasswordAction(password, needsCurrentPassword ? currentPassword : undefined);
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
-    // updateUser() keeps the recovery session signed in as an ordinary
-    // one — same landing behavior as sign-in.
+    // This browser stays signed in; every other session was signed out.
     router.push("/");
     router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {needsCurrentPassword ? (
+        <TextField
+          label="Current password"
+          name="currentPassword"
+          className="h-10 px-3"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+        />
+      ) : null}
       <TextField
         label="New password"
         name="password"
@@ -41,8 +54,8 @@ export function UpdatePasswordForm() {
         type="password"
         autoComplete="new-password"
         required
-        minLength={8}
-        hint="At least 8 characters."
+        minLength={MIN_PASSWORD_LENGTH}
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters. Your other sessions will be signed out.`}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
@@ -53,7 +66,7 @@ export function UpdatePasswordForm() {
         type="password"
         autoComplete="new-password"
         required
-        minLength={8}
+        minLength={MIN_PASSWORD_LENGTH}
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
       />
