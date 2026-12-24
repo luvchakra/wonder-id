@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/db/supabaseServer";
 import { AuthShell, LinkButton } from "@/modules/ui";
+import { isFreshRecoverySession } from "@/lib/auth/passwordChange";
 import { UpdatePasswordForm } from "./UpdatePasswordForm";
 
 /**
@@ -26,9 +27,13 @@ export default async function UpdatePasswordPage() {
     );
   }
 
+  // ID-25: only a fresh reset-link session may skip the current password.
+  const { data } = await supabase.auth.getClaims();
+  const recovery = isFreshRecoverySession(data?.claims?.amr);
+
   return (
     <AuthShell title="Set a new password" subtitle="Choose a new password for your WonderID account." footer={null}>
-      <UpdatePasswordForm />
+      <UpdatePasswordForm needsCurrentPassword={!recovery} />
     </AuthShell>
   );
 }

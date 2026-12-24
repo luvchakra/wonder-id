@@ -3906,3 +3906,47 @@ knowledge base updated. Verified: `npx vitest run lib/ai modules/billing
 modules/ui` (all passed after updating one assertion in
 AiSummaryPanel.test.tsx; new test that the message names no deployment
 setting), eslint on changed files, typecheck (no new errors).
+
+## 2026-12-24 — Password change and vendor-console two-step sign-in (gap review ID-25, ID-24)
+
+From the 24 Dec gap review (WonderApps tickets ID-25, ID-24).
+
+**ID-25, password change.** `updatePasswordAction` accepted any signed-in
+session, needed no current password, kept other sessions and wrote no audit
+event; the 8-character rule was only in the form.
+- `lib/auth/passwordChange.ts`: `isFreshRecoverySession()` — a session whose
+  token `amr` has method `recovery` (Supabase's PKCE recovery flow, checked
+  in supabase/auth `recover.go`) less than 15 minutes old.
+- `app/actions/auth.ts`: such a session sets the password without the
+  current one; any other session must give it, checked on a separate
+  in-memory client (`supabaseSignInClient`) whose session is then ended,
+  rate-limited 5 per 15 minutes per user. Server minimum 8 characters.
+  After the change: `signOut({ scope: "others" })`, then one
+  `auth.password_changed` audit event in each organization the person is an
+  active member of (no organization, nothing to audit against).
+- `/update-password` shows a Current password field when needed.
+- No Supabase Auth setting was changed (`secure_password_change` stays off;
+  the app enforces it instead).
+
+**ID-24, vendor console MFA.** `requirePlatformAdmin()` and
+`requirePlatformAdminOrBootstrap()` now refuse a session below aal2 with
+403 `MFA_REQUIRED`; the console layout redirects such a session to
+`/verify-mfa?for=platform`, where an administrator with no authenticator
+app sets one up (Supabase TOTP, as FOUNDATION-P0-27), so nobody is locked
+out. The PLATFORM_ADMIN_EMAILS bootstrap needs it too. A lost authenticator
+is removed from the Supabase dashboard (Authentication › Users).
+
+E2E: the seed removes the E2E platform admin's authenticators and
+`auth.setup.ts` sets one up through `/verify-mfa?for=platform`, so the saved
+state is aal2; TOTP helper moved to `tests/e2e/support/totp.ts`. New specs:
+`auth.spec.ts` "ID-25" (wrong current password changes nothing),
+`platform-admin.spec.ts` "ID-24" (password-only session sent to two-step,
+platform API 403 MFA_REQUIRED); the bootstrap spec now sets up an
+authenticator first.
+
+Verified: `npx vitest run app/actions lib/tenant lib/auth lib/rbac/requirePlatformAdmin.test.ts`
+(all passed; 9 new password tests, 3 rule tests, 5 platform-gate tests for
+allowed and refused users); eslint on changed files clean; typecheck clean
+apart from the pre-existing image-module errors of an unbuilt checkout. E2E
+cannot run here (no Supabase keys in this environment): started by hand on
+`e2e/nightly` for the affected specs after merge.

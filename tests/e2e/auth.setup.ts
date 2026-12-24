@@ -2,6 +2,7 @@ import { test as setup, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { clearAuthRateLimits, pruneThrowawayAgents, pruneThrowawayGovernanceData, pruneThrowawayIntegrationsAndQuarantine, pruneThrowawayMembers, seedTestData } from "./support/seedTestData";
 import { TEST_USERS, authFile, type TestUserKey } from "./support/testUsers";
+import { freshCode } from "./support/totp";
 
 mkdirSync("tests/e2e/.auth", { recursive: true });
 
@@ -52,6 +53,16 @@ function signInAndSaveState(key: TestUserKey) {
       // authenticated-only page renders) before saving storage state.
       await expect(page).toHaveURL(/\/onboarding/);
       await expect(page.getByRole("heading", { name: "Create a new organization" })).toBeVisible();
+      // ID-24: the vendor console needs two-step sign-in. The seed removed
+      // this account's authenticators, so the console sends it to set one
+      // up; the saved session is then a two-step one.
+      await page.goto("/platform-admin");
+      await expect(page).toHaveURL(/\/verify-mfa\?for=platform/);
+      await page.getByRole("button", { name: "Set up an authenticator app" }).click();
+      const secret = (await page.locator("code").first().textContent())!.trim();
+      await page.getByLabel("6-digit code").fill(await freshCode(secret));
+      await page.getByRole("button", { name: "Verify" }).click();
+      await expect(page).toHaveURL(/\/platform-admin/);
     } else {
       // One tenant membership each (seedTestData), so getTenantContext()
       // resolves it with no ambiguity and sign-in lands straight on

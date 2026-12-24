@@ -14,21 +14,32 @@ import { MfaStepUp } from "./MfaStepUp";
 // verify here too (an administrator does, before turning the requirement on).
 export const metadata = { title: "Verify it's you" };
 
-export default async function VerifyMfaPage() {
+// ID-24: `?for=platform` is the vendor console's step: it needs two-step
+// sign-in, and a platform administrator without an authenticator app sets
+// one up here. Only a fixed path is ever redirected to, never one from the URL.
+export default async function VerifyMfaPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
+  const forPlatform = (await searchParams).for === "platform";
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
+  const next = forPlatform ? "/platform-admin" : "/";
   const [ctx, memberships] = await Promise.all([getTenantContext(), getMyMemberships()]);
-  if (user.aal === "aal2" || (!ctx.mfaStepUp && !ctx.tenantId)) redirect("/");
-  const required = ctx.mfaStepUp ?? null;
+  if (user.aal === "aal2" || (!forPlatform && !ctx.mfaStepUp && !ctx.tenantId)) redirect(next);
+  const required = forPlatform ? null : (ctx.mfaStepUp ?? null);
   const others = required ? memberships.filter((m) => m.tenantId !== required.tenantId && !mfaStepUpNeeded(m, user.aal)) : [];
   return (
     <AuthShell
       title="Verify it's you"
-      subtitle={required ? `${required.name} requires multi-factor authentication. Enter a code from your authenticator app.` : "Enter a code from your authenticator app to verify this session."}
+      subtitle={
+        forPlatform
+          ? "The vendor console requires two-step sign-in. Enter a code from your authenticator app, or set one up now."
+          : required
+            ? `${required.name} requires multi-factor authentication. Enter a code from your authenticator app.`
+            : "Enter a code from your authenticator app to verify this session."
+      }
       footer={<>Signed in as {user.email ?? "your account"}.</>}
     >
       <div className="space-y-4">
-        <MfaStepUp />
+        <MfaStepUp next={next} />
         <div className="flex flex-wrap gap-2 border-t border-border pt-4">
           {others.map((m) => (
             <form key={m.tenantId} action={selectTenantAction}>

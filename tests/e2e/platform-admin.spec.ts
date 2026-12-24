@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { authFile, TENANT_ONE, TEST_USERS } from "./support/testUsers";
+import { freshCode } from "./support/totp";
 
 test.describe("Platform-admin authorization boundary (non-negotiable #3)", () => {
   test("an ordinary tenant user gets a plain 404 for /platform-admin, never the admin nav", async ({ browser }) => {
@@ -33,7 +34,14 @@ test.describe("PLATFORM_ADMIN_EMAILS bootstrap (WID-H10)", () => {
   test.use({ storageState: authFile("iamAdminOne") });
 
   test("opens only Platform Admins, with its own id filled in; every other console page and API is closed", async ({ page }) => {
+    // ID-24: a password-only session is sent to two-step sign-in first.
     await page.goto("/platform-admin");
+    await expect(page).toHaveURL(/\/verify-mfa\?for=platform/);
+    expect((await page.request.get("/api/platform/v1/admins")).status()).toBe(403);
+    await page.getByRole("button", { name: "Set up an authenticator app" }).click();
+    const secret = (await page.locator("code").first().textContent())!.trim();
+    await page.getByLabel("6-digit code").fill(await freshCode(secret));
+    await page.getByRole("button", { name: "Verify" }).click();
     await expect(page).toHaveURL(/\/platform-admin\/admins$/);
     await expect(page.getByRole("heading", { name: "Platform Admins" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Platform" });
@@ -51,6 +59,23 @@ test.describe("PLATFORM_ADMIN_EMAILS bootstrap (WID-H10)", () => {
 
 test.describe("Platform-admin console", () => {
   test.use({ storageState: authFile("platformAdmin") });
+
+  test("ID-24: a platform admin's password-only session is sent to two-step sign-in, and the platform API refuses it", async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill(TEST_USERS.platformAdmin.email);
+    await page.getByRole("textbox", { name: "Password" }).fill(TEST_USERS.platformAdmin.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/onboarding/);
+    await page.goto("/platform-admin/tenants");
+    await expect(page).toHaveURL(/\/verify-mfa\?for=platform/);
+    await expect(page.getByText("The vendor console requires two-step sign-in.")).toBeVisible();
+    const api = await page.request.get("/api/platform/v1/tenants");
+    expect(api.status()).toBe(403);
+    expect((await api.json()).error.code).toBe("MFA_REQUIRED");
+    await context.close();
+  });
 
   test("Platform Overview loads for a seeded platform admin", async ({ page }) => {
     await page.goto("/platform-admin");
