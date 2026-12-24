@@ -84,7 +84,9 @@ if [ -z "$SPECS" ] && [ -n "$HALF" ]; then
   # against 22, 16 and 17 for parts 2 to 4. Then connector-provisioning had
   # part 1 to itself, about 22 minutes; on 21 Oct part 2 was cut off at
   # 35, so access-packages (6 minutes) moved from part 2 to part 1.
-  SLOW="connector-provisioning:1 access-packages:1 f1-reconciliation:2 design-review:3 bulk-invitations:4 account-inventory:3 automation-credentials:4"
+  # mvp-negative (about 11 minutes) joined part 1 on 24 Dec, when part 2 was
+  # cut off at 35 minutes; part 1 had taken about 16.
+  SLOW="connector-provisioning:1 access-packages:1 mvp-negative:1 f1-reconciliation:2 design-review:3 bulk-invitations:4 account-inventory:3 automation-credentials:4"
   slow=""
   for entry in $SLOW; do
     f="tests/e2e/${entry%%:*}.spec.ts"

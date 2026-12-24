@@ -2998,3 +2998,28 @@ approved actions for approval. No app defect found.
 Runs on the Vercel test builder (`e2e/nightly`, no production deploy): six
 runs while fixing the spec; the final run passed 21/21 (14 groups plus setup)
 first try, no retries, 12 min. Checks: typecheck clean; eslint clean.
+
+## 2026-12-24 — Nightly: shared read-only user, part 2 over time, new MVP specs
+
+24 Dec nightly: part 1 green; 2, 3 and 4 red. Two new spec files (#291
+mvp-journey, #292 mvp-negative) and access-sod shifted the round-robin split,
+so files met new neighbours.
+
+- Part 2 hit the 35-minute limit (152 passed, 0 failed, 2 flaky). mvp-negative
+  (10.7 min) is now pinned to part 1, which took about 16 minutes.
+- approval-workflows :90 got 201 instead of 403 for the read-only member's
+  create. Audit trail: approval-delegation delegated IAM_ADMIN to that same
+  member from 02:02:27 to 02:02:34 UTC; the create ran at 02:02:30. Not a
+  product bug: two files sharing one test user. The refusal is now checked as
+  the requester (REQUESTER has no access.manage).
+- bulk-invitations afterAll: deleteUser said "User not found" for 5–7 invited
+  accounts, both tries. Those accounts were already gone. The hook now ignores
+  that message and checks instead that no invited account is left.
+- mvp-journey step 1: the seven-row HR import was still running at 90 s. Poll
+  150 s, steps 240 s.
+- Not changed: mcp-bridge :91 (part 3) stayed on the discovery page 30 s after
+  registering; it passed every night before. The server's recurring
+  "cookies() inside after()" error on /integrations/[id], /identities/[id] and
+  /settings/configuration predates it; left for its owner.
+
+Checks: typecheck clean; eslint clean on changed files; `bash -n` on the script.

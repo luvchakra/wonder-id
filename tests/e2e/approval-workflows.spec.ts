@@ -70,12 +70,14 @@ test.describe.serial("approval workflows", () => {
   test.use({ storageState: authFile("adminOne") });
   let iam: APIRequestContext;
   let ro: APIRequestContext;
+  let requester: APIRequestContext;
   const contexts: { close: () => Promise<void> }[] = [];
 
   test.beforeAll(async ({ browser }) => {
     for (const [key, set] of [
       ["iamAdminOne", (c: APIRequestContext) => (iam = c)],
       ["readOnly", (c: APIRequestContext) => (ro = c)],
+      ["requester", (c: APIRequestContext) => (requester = c)],
     ] as const) {
       const ctx = await browser.newContext({ storageState: authFile(key) });
       contexts.push(ctx);
@@ -137,8 +139,10 @@ test.describe.serial("approval workflows", () => {
     expect((await create({ name: `E2E bad ${stamp}`, levels: [] })).status()).toBe(400);
     expect((await create({ name: `E2E bad ${stamp}`, levels: [{ approvers: [{ kind: "ceo" }] }] })).status()).toBe(400);
     expect((await create({ name: `E2E bad ${stamp}`, levels: [{ approvers: [{ kind: "person", identityId: "00000000-0000-4000-8000-000000000001" }] }] })).status()).toBe(400);
-    // Only those who manage access create one.
-    expect((await ro.post("/api/v1/access/approval-workflows", { data: { name: `E2E ro ${stamp}`, levels: [{ approvers: [{ kind: "manager" }] }] } })).status()).toBe(403);
+    // Only those who manage access create one. Checked as the requester: the
+    // read-only member is briefly an IAM administrator while approval-delegation
+    // runs beside this file (24 Dec nightly: this got 201 inside that window).
+    expect((await requester.post("/api/v1/access/approval-workflows", { data: { name: `E2E ro ${stamp}`, levels: [{ approvers: [{ kind: "manager" }] }] } })).status()).toBe(403);
 
     const w1 = await create({
       name: `E2E Manager, data team, security ${stamp}`,

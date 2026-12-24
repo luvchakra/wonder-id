@@ -55,9 +55,12 @@ test.describe.serial("bulk invitation", () => {
     const failed: string[] = [];
     for (let i = 0; i < ids.length; i += 8) {
       const results = await Promise.all(ids.slice(i, i + 8).map(async (id) => ({ id, error: (await admin.auth.admin.deleteUser(id)).error })));
-      for (const r of results) if (r.error) failed.push(`${r.id}: ${r.error.message}`);
+      for (const r of results) if (r.error && !/user not found/i.test(r.error.message)) failed.push(`${r.id}: ${r.error.message}`);
     }
-    expect(failed, "invited people left behind").toEqual([]);
+    expect(failed, "invited people could not be removed").toEqual([]);
+    // "User not found" means the account is already gone (24 Dec nightly: a
+    // handful each run); what matters is that nobody is left behind.
+    expect(await invitedIds(""), "invited people left behind").toEqual([]);
   });
 
   test("a 50-row CSV: the preview shows new, already-member and invalid rows; Confirm invites exactly the new ones, once", async ({ page }) => {
