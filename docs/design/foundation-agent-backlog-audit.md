@@ -3840,3 +3840,24 @@ tests, 1 new reset test); eslint clean on changed files; typecheck clean apart
 from the pre-existing image-module errors of an unbuilt checkout. E2E
 `tests/e2e/auth.spec.ts` sign-up tests updated for the new screen; not run
 here (no Supabase environment in this container), left to the nightly run.
+
+## 2026-12-24 — Auth emails through WonderID's mail server (Send Email Hook)
+
+Owner request: "use godaddy email", then "smtp config should be in platform
+admin page". Instead of a second copy of the mailbox in Supabase's SMTP
+settings, Supabase Auth's Send Email Hook posts each auth email to
+`app/api/auth/email-hook/route.ts`, which sends it with Operations'
+`sendPlatformEmail()` (the Platform admin › Email server, then the
+PLATFORM_SMTP_* variables). `lib/auth/emailHook.ts` verifies the Standard
+Webhooks signature (HMAC-SHA256 over id.timestamp.raw body, constant time,
+5-minute window, "|"-separated secrets for rotation) and builds plain-text
+emails per action type, including Supabase's reversed email-change hash
+fields. Unknown types and send failures answer an error, so Supabase fails
+the sign-up or reset and the page says the email wasn't sent (§17.5).
+`connector-boundary.test.ts` gains one sessionless-route entry (owner
+approval asked in the thread). Turning the hook on in Supabase is a live
+setting, done only with the owner's OK and after the platform mail server
+works.
+
+Verified: `npx vitest run lib/auth/emailHook.test.ts app/api/auth/email-hook
+tests/architecture` (12 + 6 new; 26 architecture), eslint clean.
