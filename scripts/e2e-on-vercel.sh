@@ -181,6 +181,16 @@ node -e '
     for (const c of suite.suites || []) walk(c, [...path, c.title]);
   };
   for (const s2 of r.suites || []) walk(s2, []);
+  // Minutes per spec file (every attempt, retries included), slowest first,
+  // so the next rebalance of the parts starts from numbers, not guesses.
+  const perFile = {};
+  const time = (suite) => {
+    for (const sp of suite.specs || []) for (const t of sp.tests || []) for (const x of t.results || []) perFile[sp.file] = (perFile[sp.file] || 0) + (x.duration || 0);
+    for (const c of suite.suites || []) time(c);
+  };
+  for (const s2 of r.suites || []) time(s2);
+  const files = Object.entries(perFile).sort((a, b) => b[1] - a[1]);
+  console.log("[e2e] Minutes per file, slowest first: " + files.map(([f, ms]) => `${f.replace(/\.spec\.ts$/, "")} ${(ms / 60000).toFixed(1)}`).join(", "));
 ' "$REPORT" | redact
 
 if [ "$status" = "124" ]; then
