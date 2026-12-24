@@ -3271,3 +3271,13 @@ Verified:
   advisory fixed only in releases under two weeks old).
 
 No allowlist of the connector-boundary test was widened. No migration.
+
+## 2026-12-24 — `credential` object family (for ACCESS-P0-44)
+
+Access Agent widened the framework, at the owner's request: a new resource
+kind `credential` (a PAM vault's account metadata, never a secret) in
+`types.ts`, `validate.ts` (file kinds), `typeSummary.ts`, capability
+`importCredentials`; migration 0215 widens `integration_objects` and
+`connector_files`. New definition `cyberark-privilege-cloud` (read only);
+the CSV connector reads `credential` files. Framework tests: 665 passed. No
+allowlist of the connector-boundary test was widened.

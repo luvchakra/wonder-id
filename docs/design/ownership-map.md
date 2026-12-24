@@ -131,6 +131,9 @@ excluded (list in the migration's header).
 | `integrations` | INT | Configured integration instances |
 | `integration_types` | INT | Catalog of supported connector types |
 | `integration_credentials` | INT | Encrypted, server-only credential storage |
+| `vault_credentials` | AA | ACCESS-P0-45 (0216): privileged credentials in WonderID's vault (metadata; never the password) |
+| `vault_credential_versions` | AA | ACCESS-P0-45 (0216): the vault's encrypted passwords, append-only, service role only |
+| `vault_checkouts` | AA | ACCESS-P0-45 (0216): checkout requests, four-eyes decisions, one-time reveal, check-in |
 | `integration_sync_jobs` | INT | Async job records (status, counts, errors, correlation id) |
 | `integration_objects` | INT | Raw imported objects prior to normalization. Since 0125 (FOUNDATION-P0-32) also `member` records (people to invite), applied by Foundation |
 | `integration_mappings` | INT | Field/object mapping configuration per integration |

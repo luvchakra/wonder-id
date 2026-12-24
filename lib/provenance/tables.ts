@@ -83,6 +83,9 @@ export const PROVENANCE_TABLES = [
   "certification_consultations",
   // 0200: ACCESS-P0-23 part 4.
   "agent_delegations",
+  // ACCESS-P0-45: the vault (0216).
+  "vault_credentials",
+  "vault_checkouts",
 ] as const;
 
 export type ProvenanceTable = (typeof PROVENANCE_TABLES)[number];

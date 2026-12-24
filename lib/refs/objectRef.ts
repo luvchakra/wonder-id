@@ -37,6 +37,9 @@ export const REF_TABLES = [
   "privacy_requests",
   "roles",
   "tenant_memberships",
+  // ACCESS-P0-45 (0216).
+  "vault_credentials",
+  "vault_checkouts",
 ] as const;
 export type RefTable = (typeof REF_TABLES)[number];
 

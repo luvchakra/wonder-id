@@ -49,6 +49,8 @@ for every non-"Done" row is in `docs/design/access-agent-backlog-audit.md`.
 | ACCESS-P0-29 | Fulfilment tasks: owner or group, claim, complete, fail, SLA, auto-close on reconciliation (F2, #51) | Done — 2026-10-11: migration 0122 (isolation SQL 8/8); tasks go to the application's technical (else business) owner, any access manager may work them; a group as assignee waits for applications to have a fulfilment group |
 | ACCESS-P0-30 | Remove-access and account requests; per-line approval (F2, #52) | Done — 2026-10-11: migration 0123; remove access (revoked when a full run no longer finds it), new account (placeholder until it appears), disable account (until the source shows it disabled or gone); each request is one line with its own approval route |
 | ACCESS-P0-31 | Requests for non-human identities; AI agents within their contract (F2, #53) | Done — 2026-10-11: owners request for what they own; an agent's business owner only within its contract; non-human requests go to the resource's owners |
+| ACCESS-P0-44 | Privileged credential posture: is every privileged account vaulted and rotated (owner request, 2026-12-24) | Done — 2026-12-24: migration 0215 (`credential` objects); CyberArk Privilege Cloud and CSV readers; `/access/privileged-credentials`; setting `access.privilegedRotationDays`; `privilegedCredentialRules.test.ts`. Migration not yet applied to the database (owner's go-ahead) |
+| ACCESS-P0-45 | Privileged credential vault: encrypted storage, four-eyes checkout, one-time reveal, rotation due (owner decisions, 2026-12-24) | Partial — 2026-12-24: migration 0216; `/access/vault`; `vaultRules.test.ts`; isolation `tests/access/vault-isolation.sql` and E2E `vault.spec.ts` written, run once 0216 is applied. Left: rotation pushed to the target system by a connector |
 | ACCESS-P0-32 | Time-bound access: end dates, reminders, removal task at expiry (F2, #54) | Done — 2026-10-11: migration 0124; extend requests through approval; one removal task per grant at the end date; ledger EXPIRED once the source confirms |
 
 ---
@@ -697,3 +699,38 @@ From the first post-merge review of `docs/WonderID/HIGH-RISK-FINDINGS.md` (CLAUD
 - WID-C01: a self-approval block on the older agent-request path (changes the tested SoD flag behaviour, D5); capping auto-approval below high risk; maker/checker on request-policy changes (owner decisions).
 - WID-C02: escalate removals marked done but never confirmed; show "expired, removal pending" vs "removal verified" on the request; a priority SLA for removals.
 - WID-H01: accounts not linked by hand are re-correlated each run, so a reassigned email moves the account.
+
+## Privileged credentials (2026-12-24)
+
+Owner request: "research PAM tools in the industry and develop a privileged
+credential management module". Owner decisions on 2026-12-24 (thread
+decision cards): WonderID builds a real vault, and a checked-out password
+is shown once to the approved requester. CLAUDE.md §1 #7, #10 and §10 #2,
+#7 were amended the same day.
+
+### ACCESS-P0-44 — Privileged credential posture
+
+- A connection can read `credential` objects: a vaulted account's login,
+  application or address, platform, safe, whether the vault rotates it, its
+  last rotation status and time. Never a secret. Readers: CyberArk
+  Privilege Cloud (`GET /PasswordVault/API/Accounts`, OAuth service user)
+  and the CSV file connector (any vault's export).
+- `/access/privileged-credentials` (`access.read`): every active
+  privileged, shared and service account with its posture (not vaulted,
+  rotation failed, overdue, rotated by hand, healthy) and the vaulted
+  credentials that match no account. Exact match only (§17.6).
+- Overdue after `access.privilegedRotationDays` (Governance Settings).
+
+### ACCESS-P0-45 — The vault
+
+- `vault_credentials` (object), `vault_credential_versions` (encrypted,
+  append-only, service role only), `vault_checkouts`.
+- Permissions `vault.read`, `vault.manage`, `vault.checkout`,
+  `vault.approve`; Super Admin all, Security Admin read/manage/approve,
+  IAM Admin read/checkout, Auditor read.
+- Checkout: reason and window (at most the credential's limit); approved
+  by someone else; revealed once to the requester inside the window; the
+  credential is then due for rotation; check in. One open checkout per
+  credential. Every step and refusal audited; no password in any event.
+- Next: rotation pushed by a connector (generate, set on the target,
+  verify), break-glass without approval, session launch.

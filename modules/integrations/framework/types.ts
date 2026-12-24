@@ -55,6 +55,8 @@ export const RESOURCE_KINDS = [
   "mcp_resource",
   // FOUNDATION-P0-32: people to invite as members of WonderID (imported from the users page).
   "member",
+  // ACCESS-P0-44: privileged credentials a PAM vault holds (never the secret itself).
+  "credential",
 ] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
@@ -122,6 +124,12 @@ export const CANONICAL_FIELDS: Record<ResourceKind, { required: readonly string[
     required: ["externalId", "email"],
     optional: ["displayName", "roles", "accountType", "authMethod"],
     arrays: ["roles"],
+  },
+  // ACCESS-P0-44: a credential a PAM tool vaults for an account on another system. Metadata only:
+  // which account, whether the vault rotates it, and when it last rotated, was verified and was used.
+  credential: {
+    required: ["externalId", "username"],
+    optional: ["application", "address", "platform", "safe", "managed", "rotationStatus", "lastRotatedAt", "lastVerifiedAt", "lastUsedAt"],
   },
 };
 
