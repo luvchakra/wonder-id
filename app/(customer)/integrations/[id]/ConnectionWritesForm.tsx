@@ -7,11 +7,14 @@ const OPERATION: Record<string, string> = { revoke_access: "remove access", disa
 /**
  * INTEGRATION-P0-13 (decision D3): whether this connection makes approved
  * changes in the system itself. Off by default; only what the connection
- * type supports. Turning it on or off needs integration.update.
+ * type supports. Turning it on or off needs integration.update. A type that
+ * makes no changes says it is read only.
  */
 export function ConnectionWritesForm({ integrationId, writes, canEdit }: { integrationId: string; writes: ConnectionWrites; canEdit: boolean }) {
   const ops = writes.supported.map((op) => OPERATION[op] ?? op);
   const what = ops.length > 1 ? `${ops.slice(0, -1).join(", ")} and ${ops.at(-1)}` : (ops[0] ?? "");
+  // A read-only type says so, rather than leaving people to wonder why removals stay manual.
+  if (!ops.length) return <p className="text-sm text-foreground">Read only: this connection type can&apos;t change access. Approved removals become tasks for a person to do in the system.</p>;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-foreground">

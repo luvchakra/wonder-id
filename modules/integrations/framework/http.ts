@@ -312,7 +312,13 @@ export class HttpSession {
         headers["Content-Type"] = "application/json";
         const base = spec.body && typeof spec.body === "object" && !Array.isArray(spec.body) ? spec.body : spec.body === undefined ? {} : spec.body;
         if (authBody && (typeof base !== "object" || base === null || Array.isArray(base))) throw new ConnectorRequestError(`${label}: the API key travels in the body, so the body must be an object`);
-        body = JSON.stringify(extra && typeof base === "object" && !Array.isArray(base) ? { ...base, ...extra } : base);
+        const merged = extra && typeof base === "object" && !Array.isArray(base) ? { ...base, ...extra } : base;
+        if (spec.form) {
+          // A write the system takes as a form (Saviynt's removeAccountToEntitlement): flat text fields only.
+          if (!merged || typeof merged !== "object" || Array.isArray(merged)) throw new ConnectorRequestError(`${label}: a form body must be an object`);
+          headers["Content-Type"] = "application/x-www-form-urlencoded";
+          body = new URLSearchParams(Object.entries(merged as Record<string, unknown>).map(([k, v]) => [k, typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? "")])).toString();
+        } else body = JSON.stringify(merged);
       }
       // The definition's rateLimitPerSecond is enforced by the gateway, around fetchImpl.
       const clientCert = this.clientCertificate(target);

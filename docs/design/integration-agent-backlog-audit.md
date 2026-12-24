@@ -3304,3 +3304,40 @@ eslint on changed files clean; typecheck clean apart from the existing
 allowlist widened, no connection's schedule changed (all 43 stay manual).
 To check after deploy: the schedule appears under the project's Schedules and
 its first runs return 200.
+
+## 2026-12-24 — Saviynt write-back; read-only and private-network wording
+
+Owner's "fix all issues" covered today's gap review: only 5 of 27 types could
+change access, and private networks can't be reached.
+
+- **Framework (http changes):** optional `lookup` (up to three reads before
+  the change; exactly one record must match on the target, else nothing is
+  sent), `success` (a 200 answer that says the change was not made fails as
+  refused) and `form` (urlencoded body). `WriteCheckError.beforeChange`
+  makes a failed lookup "not applied" in `connectorWrites.ts`. `lookup.*`
+  values are escaped like record values (`fillTemplate`). Validation in
+  `validate.ts` (`checkWriteLookups`, `checkWriteSuccess`).
+- **Saviynt 1.1.0:** `revoke_access` (getEntitlements + getEndpoints, then
+  removeAccountToEntitlement as a form) and `disable_account` (getAccounts +
+  getEndpoints, then updateAccount `Manually Suspended`, repeatable). Field
+  names from Saviynt's published v5 reference (developers.saviynt.com was
+  not reachable from this session; read through a public mirror). **Not run
+  against a live Saviynt tenant.** removeAccountToEntitlement changes
+  Saviynt; provisioning to the application depends on that endpoint's
+  Saviynt setup. The one production Saviynt connection stays on 1.0.0 until
+  upgraded from its page; changes stay off until turned on.
+- **Screens:** a connection whose type makes no changes shows "Read only"
+  under "Changes in the system"; a type page lists Changes and Network.
+- **Private networks (D7):** owner chose "Not now, just say so on screen"
+  (24 Dec). `PRIVATE_NETWORK_NOTE` is appended to the outbound guard's
+  private-address refusals (`outboundPolicy.ts`, `outboundFetch.ts`,
+  `drivers/net.ts`). No relay built.
+- **Left out:** Saviynt grant/create; writes for Keycloak, databases,
+  Kubernetes, Gitea and the other read-only types (each needs its own API
+  study); the relay.
+
+Verified: `npx vitest run modules/integrations/` 679 passed (new
+`saviyntWrite.test.ts`, 11; contract test skips lookup-based changes, which
+`saviyntWrite.test.ts` covers with the same key/status checks);
+`npm run typecheck` clean apart from the generated-image types needing
+`next-env.d.ts`; eslint on changed files clean. No migration.

@@ -12,7 +12,7 @@ import { getDecryptedCredential, keepObtainedTokens } from "./credentials";
 import { getTenantConfig } from "@/lib/config/tenantConfig";
 import { capabilitiesWithWrites, decideWrite, overWriteLimit, requestFingerprint, retryableWrite, systemKey, WRITE_WINDOW_MS, validateWriteRequest, writeFailureKind, writesEnabled, type WriteRequestInput } from "./connectorWriteRules";
 import { ConnectorRequestError } from "./framework/http";
-import { parseConnectorConfig, writeCapabilitiesOf, writeIsRepeatable } from "./framework/engine";
+import { parseConnectorConfig, WriteCheckError, writeCapabilitiesOf, writeIsRepeatable } from "./framework/engine";
 import { classifyOutboundError } from "./gateway/gatewayRules";
 import { DEFINITION_WRITE_OPERATIONS, type DefinitionWriteOperation } from "./framework/types";
 import { createSystemSyncJob, runSyncJob } from "./syncJobs";
@@ -61,7 +61,7 @@ function failureFacts(err: unknown) {
   const code = (err as { code?: unknown })?.code ?? (err as { cause?: { code?: unknown } })?.cause?.code;
   return {
     blocked: classifyOutboundError(err).outcome === "blocked",
-    status: err instanceof ConnectorRequestError ? err.status : undefined,
+    status: err instanceof ConnectorRequestError || err instanceof WriteCheckError ? err.status : undefined,
     code: typeof code === "string" ? code : undefined,
     message: err instanceof Error ? err.message : undefined,
     network: err instanceof TypeError,
@@ -195,8 +195,9 @@ export async function executeConnectorWrite(tenantId: string, actorId: string | 
     return finish("succeeded", out.externalId ?? null, null);
   } catch (err) {
     const kind = writeFailureKind(failureFacts(err));
-    // Before sending, whatever went wrong, the change never reached the system.
-    const failure = !sending && kind === "unclear" ? "not_applied" : kind;
+    // Before sending (including a lookup that failed first), whatever went wrong, the change never reached the system.
+    const unsent = !sending || (err instanceof WriteCheckError && err.beforeChange);
+    const failure = unsent && kind === "unclear" ? "not_applied" : kind;
     const repeatable = repeatableWrite(integration, request.operation);
     return finish("failed", null, err instanceof Error ? err.message.slice(0, 1000) : "The write failed", retryableWrite(failure, repeatable), failure === "unclear" && !repeatable);
   } finally {

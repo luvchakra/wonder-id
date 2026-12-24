@@ -402,6 +402,8 @@ An approved request is not access yet. It becomes access once the change is made
   - disable accounts;
   - add access;
   - create accounts.
+- **Which types can:** Active Directory, LDAP directory, SCIM 2.0, Generic REST API, Windows PowerShell and Saviynt. Every other type is read only: its connection page says so, and approved removals stay tasks for a person.
+- **Saviynt:** removes an entitlement from an account and suspends an account. It first looks the entitlement or account up in Saviynt, and sends nothing unless exactly one matches. A change Saviynt answers as not made fails with Saviynt's reason. Whether Saviynt then removes the access in the application itself depends on how that application is connected in Saviynt; WonderID's next read shows what Saviynt holds.
 - **Off until switched on:** this is off until an administrator turns it on for that connection (the connection's page → "Changes in the system"), and only for the changes its type supports.
 - **No account yet:** for someone with no account, the connection creates the account first, then adds the access once the account appears.
 - **One key per change:** every try at the same change sends the system the same key, so a system that supports these keys makes the change once.
@@ -706,7 +708,7 @@ These pages are for the WonderID service operator only, never for customers:
 ## 18. Coming soon
 
 - **Groups pushed over SCIM**, and standard security events (RFC 9967) from identity providers.
-- **A relay** to reach systems inside your own network without opening it up.
+- **A relay** to reach systems inside your own network without opening it up. Until then, connections reach public internet addresses only, and saving a private address (10.x.x.x, or a name ending in .local or .internal) says it can't be reached yet.
 - **Ready-made connections** for Microsoft Entra ID, an HR system (Workday or SuccessFactors) and ServiceNow ticketing.
 - **Reviews for every identity type** on joiner, mover and leaver events.
 - **Your own reports:** a report builder over governed datasets, with an optional read-only SQL mode (see [Creating reports](#creating-reports)).
@@ -722,6 +724,7 @@ Newest first.
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
 | 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |
 | 24 Dec 2026 | Sign-in: "Sign in with SSO" is hidden while single sign-on is switched off for WonderID, instead of showing a greyed-out button, and the Single Sign-On settings page says connections are not used yet. Microsoft and LinkedIn buttons stay greyed out until those providers are switched on. |
+| 24 Dec 2026 | Saviynt connections can remove an entitlement from an account and suspend an account, once changes are turned on for them. Connection pages of types that can't change anything say "Read only", and a connection type's page lists what it can change. Saving a private network address says WonderID can't reach private networks yet. |
 | 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
 | 24 Dec 2026 | WonderID's own mail server (for example a GoDaddy mailbox) is set by WonderID staff in the vendor console under Email. Organizations without their own mail server send notifications and invitations through it. |
 | 24 Dec 2026 | Notification settings show Email as "Not set up" when neither the organization's mail server nor WonderID's email provider is on, instead of "On". Notifications then arrive in the app only. |

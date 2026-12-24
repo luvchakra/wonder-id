@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OutboundBlockedError, checkOutboundUrl, hostAllowed, isBlockedAddress, isPrivateAddress, outboundPolicyFromEnv } from "./outboundPolicy";
+import { OutboundBlockedError, PRIVATE_NETWORK_NOTE, checkOutboundUrl, hostAllowed, isBlockedAddress, isPrivateAddress, outboundPolicyFromEnv } from "./outboundPolicy";
 
 const strict = { allowPrivateNetworks: false };
 const dev = { allowPrivateNetworks: true };
@@ -115,5 +115,10 @@ describe("the organization's allowed hosts (WID-H05)", () => {
     expect(() => checkOutboundUrl("https://other.example.com/x", policy)).toThrow(OutboundBlockedError);
     // A listed private address is still refused.
     expect(() => checkOutboundUrl("https://10.0.0.5/", { allowPrivateNetworks: false, allowedHosts: ["10.0.0.5"] })).toThrow(OutboundBlockedError);
+  });
+
+  it("says a private network can't be reached yet", () => {
+    expect(() => checkOutboundUrl("https://10.0.0.5/", { allowPrivateNetworks: false, allowedHosts: [] })).toThrow(PRIVATE_NETWORK_NOTE);
+    expect(() => checkOutboundUrl("https://ad.corp.internal/", { allowPrivateNetworks: false, allowedHosts: [] })).toThrow(/private network/);
   });
 });
