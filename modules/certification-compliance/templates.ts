@@ -5,7 +5,7 @@ import { writeAudit } from "@/lib/audit/writeAudit";
 import { ApiError } from "@/lib/shared/types/foundation";
 import type { CertificationCampaign } from "@/lib/shared/types/compliance";
 import { launchCampaign } from "./campaigns";
-import { launchFromTemplateInput, validateTemplate, type TemplateInput, type ValidTemplate } from "./templateRules";
+import { addMonthsUtc, launchFromTemplateInput, validateTemplate, type RepeatMonths, type TemplateInput, type ValidTemplate } from "./templateRules";
 import type { CampaignTriggerEvent, CampaignType } from "./campaignTypes";
 
 /**
@@ -31,6 +31,9 @@ export type CampaignTemplate = {
   /** COMPLIANCE-P0-15: the campaign type it was designed from, and what starts an event-based one. */
   campaignType: CampaignType;
   triggerEvents: CampaignTriggerEvent[];
+  /** A periodic template that repeats: every how many months, and when it next launches by itself. */
+  repeatEveryMonths: RepeatMonths | null;
+  nextLaunchAt: string | null;
 };
 
 function toTemplate(r: Row): CampaignTemplate {
@@ -46,6 +49,8 @@ function toTemplate(r: Row): CampaignTemplate {
     createdAt: r.created_at as string,
     campaignType: ((r.campaign_type as CampaignType | null) ?? "custom") as CampaignType,
     triggerEvents: ((r.trigger_events as CampaignTriggerEvent[] | null) ?? []) as CampaignTriggerEvent[],
+    repeatEveryMonths: (r.repeat_every_months as RepeatMonths | null) ?? null,
+    nextLaunchAt: (r.next_launch_at as string | null) ?? null,
   };
 }
 
@@ -56,12 +61,16 @@ export async function listCampaignTemplates(tenantId: string): Promise<CampaignT
   return ((data ?? []) as Row[]).filter((r) => r.tenant_id === tenantId).map(toTemplate);
 }
 
-export async function saveCampaignTemplate(tenantId: string, actorId: string, input: TemplateInput): Promise<CampaignTemplate> {
+/** A repeating template's first repeat is one period after it is saved (the form launches the first campaign as it saves). */
+export async function saveCampaignTemplate(tenantId: string, actorId: string, input: TemplateInput, now = new Date()): Promise<CampaignTemplate> {
   const v = validateTemplate(input);
   if ("error" in v) throw new ApiError(400, "VALIDATION_FAILED", v.error);
+  const { repeat_every_months, ...rest } = v;
+  const nextLaunchAt = repeat_every_months ? addMonthsUtc(now, repeat_every_months).toISOString() : null;
   const { data, error } = await supabaseServiceRole()
     .from("certification_campaign_templates")
-    .insert({ tenant_id: tenantId, ...v, created_by: actorId })
+    // The repeat columns are written only for a repeating template, so saving works on a database without migration 0219.
+    .insert({ tenant_id: tenantId, ...rest, ...(repeat_every_months ? { repeat_every_months, next_launch_at: nextLaunchAt } : {}), created_by: actorId })
     .select("*")
     .single();
   if (error?.code === "23505") throw new ApiError(409, "DUPLICATE_NAME", "A template with this name already exists");
@@ -74,7 +83,7 @@ export async function saveCampaignTemplate(tenantId: string, actorId: string, in
     objectType: "certification_campaign_template",
     objectId: data.id as string,
     outcome: "success",
-    metadata: { scopeType: v.scope_type, reviewerKind: v.reviewer_kind, campaignType: v.campaign_type, ...(v.trigger_events.length ? { triggerEvents: v.trigger_events } : {}) },
+    metadata: { scopeType: v.scope_type, reviewerKind: v.reviewer_kind, campaignType: v.campaign_type, ...(v.trigger_events.length ? { triggerEvents: v.trigger_events } : {}), ...(v.repeat_every_months ? { repeatEveryMonths: v.repeat_every_months, nextLaunchAt } : {}) },
   });
   return toTemplate(data);
 }
@@ -106,6 +115,7 @@ export function revalidateTemplate(row: Row): ValidTemplate | { error: string } 
     dueInDays: row.due_in_days,
     campaignType: row.campaign_type,
     triggerEvents: row.trigger_events,
+    repeatEveryMonths: row.repeat_every_months,
   });
 }
 

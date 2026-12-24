@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { escalateOverdueItemsForAllTenants, failStaleCampaignBuilds } from "@/modules/certification-compliance/service";
+import { escalateOverdueItemsForAllTenants, failStaleCampaignBuilds, launchDuePeriodicCampaigns } from "@/modules/certification-compliance/service";
 
 /**
  * COMPLIANCE-P0-05's scheduler. Wired to Vercel Cron via `vercel.json`
@@ -31,18 +31,26 @@ function isAuthorized(request: NextRequest): boolean {
   return timingSafeEqual(actualBuf, expectedBuf);
 }
 
+// Repeating campaigns build their items inside this run.
+export const maxDuration = 300;
+
 export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED" } }, { status: 401 });
   }
 
   // §15: a campaign build that never finished is marked failed, so it does not say "building" forever.
-  const [results, staleBuilds] = await Promise.all([escalateOverdueItemsForAllTenants(), failStaleCampaignBuilds()]);
+  // Periodic templates whose next launch has passed start their campaign (a failed lookup is reported, not hidden).
+  const [results, staleBuilds, periodic] = await Promise.all([
+    escalateOverdueItemsForAllTenants(),
+    failStaleCampaignBuilds(),
+    launchDuePeriodicCampaigns().catch((err: unknown) => ({ error: err instanceof Error ? err.message.slice(0, 200) : "unknown" })),
+  ]);
   const totalEscalated = results.reduce((sum, r) => sum + r.escalatedCount, 0);
   const failedTenants = results.filter((r) => r.error);
 
   return NextResponse.json({
     ok: true,
-    data: { totalEscalated, tenantsSwept: results.length, failedTenants, staleBuilds },
+    data: { totalEscalated, tenantsSwept: results.length, failedTenants, staleBuilds, periodic },
   });
 }
