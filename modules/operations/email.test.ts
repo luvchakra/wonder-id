@@ -52,7 +52,7 @@ vi.mock("./smtpSettings", () => ({ resolveTenantSmtp: (tenantId: string) => mock
 const mockSendSmtpMail = vi.fn();
 vi.mock("@/modules/integrations/service", () => ({ sendSmtpMail: (...args: unknown[]) => mockSendSmtpMail(...args) }));
 
-import { sendNotificationEmail, sendTenantEmail, tenantEmailSender } from "./email";
+import { emailDeliveryConfigured, sendNotificationEmail, sendTenantEmail, tenantEmailSender } from "./email";
 
 describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
   const originalFetch = global.fetch;
@@ -225,5 +225,29 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
     mockSendSmtpMail.mockResolvedValue(undefined);
     const send = await tenantEmailSender("tenant-1");
     await expect(send!({ to: "a@b.example", subject: "s", text: "t" })).resolves.toBe(true);
+  });
+
+  it("emailDeliveryConfigured is false with neither a mail server nor the provider, true with either", async () => {
+    mockResolveTenantSmtp.mockResolvedValue(null);
+    mockGetResendApiKey.mockReturnValue(null);
+    mockGetResendFromEmail.mockReturnValue(null);
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(false);
+
+    mockGetResendApiKey.mockReturnValue("re_test");
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(false); // a key without a sender is not enough
+
+    mockGetResendFromEmail.mockReturnValue("WonderID <no-reply@id.example>");
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(true);
+
+    mockGetResendApiKey.mockReturnValue(null);
+    mockResolveTenantSmtp.mockResolvedValue({ server: { host: "smtp.example.com", port: 587, security: "starttls", username: null, password: null }, from: "it@acme.example" });
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(true);
+  });
+
+  it("emailDeliveryConfigured is false, not an error, when the mail server setting can't be read", async () => {
+    mockResolveTenantSmtp.mockRejectedValue(new Error("db down"));
+    mockGetResendApiKey.mockReturnValue("re_test");
+    mockGetResendFromEmail.mockReturnValue("x@y.example");
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(false);
   });
 });

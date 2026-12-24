@@ -60,6 +60,21 @@ export async function tenantEmailSender(tenantId: string): Promise<((message: Me
   }
 }
 
+/**
+ * Whether this organization can send e-mail at all (its own mail server, or
+ * WonderID's provider). Screens use it to say what is true: with neither,
+ * notifications and invitations appear only in the app. Never throws; an
+ * unreadable setting counts as not set up.
+ */
+export async function emailDeliveryConfigured(tenantId: string): Promise<boolean> {
+  try {
+    return (await resolveChannel(tenantId)) !== null;
+  } catch (err) {
+    console.error("emailDeliveryConfigured threw", { err: safeErrorMessage(err) });
+    return false;
+  }
+}
+
 type Message = { to: string; subject: string; text: string };
 type Channel = { kind: "smtp"; server: SmtpServer; from: string } | { kind: "resend"; apiKey: string; from: string };
 
