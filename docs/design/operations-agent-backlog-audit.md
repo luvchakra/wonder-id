@@ -1177,3 +1177,37 @@ page (18 files, 132 passed, including denied-user tests), eslint clean,
 typecheck clean apart from the known `app/welcome` image errors. Migration
 not yet applied: waiting for the owner's go-ahead (single database, so it
 reaches production).
+
+## 2026-12-24 — Crash alerts by email (ticket HUB-03)
+
+Owner request (via the WonderApps project): free crash alerts by email, no
+paid service, no repeat emails for the same crash, no customer data in the
+email. Before this WonderID had no error reporting beyond `console.error`
+and the customer error screen.
+
+- `instrumentation.ts` (new, repository root): Next's `onRequestError`
+  passes every server crash (page, route handler, server action, proxy) to
+  `reportCrash()`. Browser-side errors are not covered.
+- `modules/operations/crashAlerts.ts`: production only (`VERCEL_ENV`),
+  skips deliberate 4xx `ApiError`s. A crash's fingerprint is a SHA-256 of
+  its type, its message with ids, emails, numbers and quoted values removed,
+  and the first stack frame, so one bug on many records or routes is one
+  crash. Emails every `platform_admins` member through `sendPlatformEmail`,
+  at most once per fingerprint per 24 hours. The email holds the error type,
+  route pattern, file and line, digest, commit, time and count; never the
+  message, real path, host, headers, body or tenant.
+- `platform_crash_alerts` + `claim_crash_alert()` (migration `0219`, no
+  tenant_id, vendor operational record, RLS on with no client policy,
+  execute for service_role only): one atomic upsert decides whether to send,
+  so two servers crashing together send one email. Until the migration is
+  applied, or whenever the database is unreachable, an in-memory record per
+  server instance does the same job.
+
+Verified: `npx vitest run modules/operations/crashAlerts.test.ts` (11
+passed), eslint clean on changed files, typecheck clean apart from the known
+`app/welcome` image errors, `next build` passes, and a throwaway crashing
+route under `next dev` with `VERCEL_ENV=production` reached `reportCrash()`
+and was deduplicated on the second request (route removed). Not done: a live
+email, which needs a mailbox saved on Platform admin › Email; migration
+`0219` not applied, waiting for the owner's go-ahead (single database, so it
+reaches production).
