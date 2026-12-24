@@ -94,8 +94,12 @@ test.describe.serial("vault", () => {
     await expect(ro.page.getByRole("heading", { name })).toHaveCount(0);
     await ro.ctx.close();
     const two = await as(browser, "adminTwo");
-    const res = await two.page.goto(`/access/vault/${ref}`);
-    expect(res?.status()).toBe(404);
+    // Not found, never the other organization's credential. The status can be
+    // 200 once the shell has streamed (Next renders the not-found page inline),
+    // so the page's content is what is checked, as in the other specs.
+    await two.page.goto(`/access/vault/${ref}`);
+    await expect(two.page.getByText("This page could not be found.")).toBeVisible();
+    await expect(two.page.getByRole("heading", { name })).toHaveCount(0);
     await two.ctx.close();
   });
 });

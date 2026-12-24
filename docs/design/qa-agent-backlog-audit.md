@@ -3090,3 +3090,20 @@ typecheck and eslint clean, `bash -n` clean.
 Left out: no audit rows were deleted (the existing 155,000 stay until the
 365-day floor or an owner decision); the WID-H08 call through production's
 edge runs only in a hand-started Vercel run.
+
+First GitHub run on the PR: 594 passed, 4 failed. All four reproduced here
+and are fixed in the same PR:
+- vault.spec.ts :60, a real bug (Access, see its audit log): the password
+  vanished right after "Show password".
+- vault.spec.ts :91 (never reached before; the suite is serial): another
+  organization's administrator got the not-found page with status 200 (Next
+  streams the shell first), not a leak. It now checks the page, as the other
+  cross-tenant specs do.
+- emergency-controls.spec.ts :149 and identities.spec.ts :213: the page's
+  refresh took the dialog away while the test clicked its Close button; the
+  click then waited for the whole test timeout. The click now tolerates a
+  dialog already gone, and the dialog must be hidden either way.
+- branding.spec.ts :47: the Ubuntu baselines were out of date (no SSO button,
+  new footer) and this database has no social providers set up. This machine
+  gets its own baselines, `*-github.png`, recorded by the workflow's
+  record_baselines run and committed after review.

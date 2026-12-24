@@ -4996,3 +4996,15 @@ update grant at all); fixtures deleted, 0 left. Advisors: security flags
 only `vault_credential_versions` with no policy (by design); performance
 flagged a missing tenant index and a per-row `auth.uid()`, fixed in 0217
 (not applied yet). PR #298 merged and deployed (production `cd4621e` READY).
+
+## 2026-12-24 (night) — Vault: the password no longer vanishes after "Show password"
+
+Found by the first nightly run against the throwaway E2E database (QA audit
+log, same date). Revealing a checkout's password records `revealed_at`, and
+the page's refresh after the action then stopped rendering `RevealForm`
+(`!c.revealedAt`), which dropped the password before it could be read.
+`RevealForm` now stays mounted for an approved checkout of the requester's own
+and takes `shown`; a fresh render with the reveal recorded offers nothing, as
+before. `vault.spec.ts` :60 covers it (passed 4 of 4 here, failed before).
+Changed by the QA session to unblock the nightly; no contract change.
+
