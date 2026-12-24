@@ -56,8 +56,11 @@ async function sessionLimitsFor(supabase: ReturnType<typeof createServerClient>,
  *
  * /careers is WonderID's public careers page (owner request, 2026-10-21):
  * open positions, the application form and an applicant's status page.
+ *
+ * /terms and /privacy are the Terms of Service and Privacy Policy (owner
+ * request, 2026-12-24): anyone must be able to read them before signing up.
  */
-const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth/", "/welcome", "/careers", "/forgot-password", "/update-password", "/install", "/service-unavailable", "/tenant-not-found"];
+const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth/", "/welcome", "/careers", "/terms", "/privacy", "/forgot-password", "/update-password", "/install", "/service-unavailable", "/tenant-not-found"];
 /** Paths the idle/absolute session-expiry clock does not run on. */
 const UNENFORCED_PATHS = [
   "/sign-in",
@@ -65,6 +68,8 @@ const UNENFORCED_PATHS = [
   "/auth/callback",
   "/welcome",
   "/careers",
+  "/terms",
+  "/privacy",
   "/forgot-password",
   "/update-password",
 ];

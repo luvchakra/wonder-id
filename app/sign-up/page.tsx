@@ -83,6 +83,17 @@ export default function SignUpPage() {
       </div>
 
       <SocialAuthButtons verb="Sign up" />
+      <p className="mt-5 text-center text-xs text-muted-foreground">
+        By signing up, you agree to the{" "}
+        <Link href="/terms" className="underline hover:text-foreground">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline hover:text-foreground">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </AuthShell>
   );
 }

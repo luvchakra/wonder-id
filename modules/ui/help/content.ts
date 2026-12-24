@@ -840,6 +840,20 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     href: "/my-privacy",
   },
   {
+    id: "terms-and-privacy",
+    title: "Terms of Service and Privacy Policy",
+    category: "Settings",
+    updated: "2026-12-24",
+    summary:
+      "WonderID's Terms of Service (/terms) and Privacy Policy (/privacy) are public pages, linked from the sign-in and sign-up pages and the home page footer.",
+    body: [
+      "The Terms of Service say how you and your organization may use WonderID and what each side is responsible for. The Privacy Policy says what personal data WonderID collects, who it is shared with, how long it is kept and how to use your rights.",
+      "To see, download or ask about your own data, use My Privacy. Questions about your organization's data go to its administrators first.",
+    ],
+    keywords: ["terms", "terms of service", "terms and conditions", "tos", "privacy policy", "legal", "cookies", "subprocessors", "gdpr notice"],
+    href: "/terms",
+  },
+  {
     id: "audit-integrity",
     title: "Audit integrity and financial compliance",
     category: "Compliance",

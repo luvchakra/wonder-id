@@ -89,6 +89,21 @@ describe("the careers page is public (owner request, 2026-10-21)", () => {
   });
 });
 
+describe("the Terms and Privacy pages are public (owner request, 2026-12-24)", () => {
+  it("signed out, /terms and /privacy pass through without a session", async () => {
+    for (const path of ["/terms", "/privacy", "/privacy#cookies"]) {
+      const res = await proxy(new NextRequest(`http://localhost${path}`));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    }
+  });
+
+  it("a protected page beside them still needs a session", async () => {
+    const res = await proxy(new NextRequest("http://localhost/my-privacy"));
+    expect(res.headers.get("location")).toMatch(/\/sign-in$/);
+  });
+});
+
 describe("proxy on tenant addresses (FOUNDATION-P0-22)", () => {
   const at = (host: string, path: string) => new NextRequest(`http://${host}${path}`, { headers: { host } });
   beforeEach(() => {

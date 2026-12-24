@@ -1084,7 +1084,7 @@ export default async function WelcomePage() {
           <p className="text-sm text-muted-foreground">
             IGA for human and non-human identities · Govern every identity. Verify every access.
           </p>
-          <div className="flex items-center gap-5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
             <Link href="/sign-in" className="text-muted-foreground hover:text-foreground">
               Sign in
             </Link>
@@ -1093,6 +1093,12 @@ export default async function WelcomePage() {
             </Link>
             <Link href="/careers" className="text-muted-foreground hover:text-foreground">
               Careers
+            </Link>
+            <Link href="/terms" className="text-muted-foreground hover:text-foreground">
+              Terms
+            </Link>
+            <Link href="/privacy" className="text-muted-foreground hover:text-foreground">
+              Privacy
             </Link>
             {/* The address itself is deliberately never printed on the page —
                 the mailto: link is the only place it lives, so it can't be

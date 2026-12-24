@@ -4536,3 +4536,26 @@ a canonical address, Open Graph and Twitter card (title, facts and the first
 openGraph replaces the site's), so a shared link previews the job. Verified:
 `npx vitest run app/careers modules/careers` (12 passed, new
 ShareJob.test.tsx), eslint and typecheck clean.
+
+## 2026-12-24 — Terms of Service and Privacy Policy pages (owner request)
+
+The owner reported that WonderID had no Terms or Privacy page. Added
+`/terms` and `/privacy` (`app/(legal)/`), public and in the landing page's
+frame (`MarketingChrome`, whose `onCareers` flag became `page`). Linked from
+the landing footer, `AuthShell` (sign-in, sign-up) and a consent line under
+sign-up's buttons. `proxy.ts` (public, no session clock), `lib/tenant/host.ts`
+(served on the main address) and `robots.ts` (indexable) list both paths.
+
+The Privacy Policy states only what the code does today: processors are the
+ones the code calls (Supabase and Vercel in Singapore, Resend, Stripe,
+Razorpay, OpenAI or Gemini via `lib/ai/provider.ts`, Google/Microsoft/
+LinkedIn sign-in, WonderJobs); cookies are the session cookies and the
+sidebar cookie, theme in local storage, no analytics; rights deadlines match
+`modules/privacy/rules.ts`; audit retention floor 365 days. Left for the
+owner and counsel: the operating entity's legal name (written as
+"WonderApps"), governing law (India), the liability cap and notice periods.
+
+Verified: `npx vitest run proxy.test.ts lib/tenant/host.test.ts
+app/robots.test.ts modules/ui` (all passed), eslint on changed files,
+typecheck. New nightly spec `tests/e2e/legal.spec.ts`; help guide section
+`terms-and-privacy`.
