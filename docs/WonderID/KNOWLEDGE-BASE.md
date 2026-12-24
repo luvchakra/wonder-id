@@ -217,7 +217,7 @@ All information from your systems reaches WonderID through **connections**. Ther
   - **Sign in with the provider:** an administrator presses **Connect** on the connection's page and approves on the system's own sign-in page. WonderID keeps the resulting sign-in encrypted and renews it by itself. If the sign-in is revoked, the connection asks to be connected again.
 
 **Syncing**
-- **Schedule:** each connection syncs on a schedule, or on demand with "Sync now".
+- **Schedule:** each connection syncs by hand ("Sync now"), daily or hourly. Hourly syncs start within 15 minutes of each hour; daily ones soon after 05:30 IST.
 - **What happens after a sync:** WonderID updates identities, then accounts, then access, without anyone pressing a button. Each step shows its progress and counts on the connection's page.
 - **Faster scheduled syncs:** a connection type can say how to ask for **only what changed** since the last good sync. Scheduled syncs then read just the changes. If no full read has succeeded in the last day, the next scheduled sync reads in full. Records are marked missing only when every record of that kind was read.
 - **Cut-short runs:** a sync whose read stopped at a limit counts as partial and says why. It never moves the starting point of the next read of only the changes, and never counts as the day's full read.
@@ -719,6 +719,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
 | 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
 | 24 Dec 2026 | WonderID's own mail server (for example a GoDaddy mailbox) is set by WonderID staff in the vendor console under Email. Organizations without their own mail server send notifications and invitations through it. |
 | 24 Dec 2026 | Notification settings show Email as "Not set up" when neither the organization's mail server nor WonderID's email provider is on, instead of "On". Notifications then arrive in the app only. |
