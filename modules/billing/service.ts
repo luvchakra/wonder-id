@@ -212,7 +212,7 @@ export async function startCheckout(tenantId: string, actorId: string, priceId: 
 
   const price = toPrice(priceRow);
   const provider = chooseProvider(price.currency, configuredProviders());
-  if (!provider) throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", `Payments in ${price.currency} are not available on this deployment`);
+  if (!provider) throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", `Online payment in ${price.currency} isn't available yet. Contact WonderID support to change your plan.`);
 
   const base = appBaseUrl(requestOrigin);
   const checkoutId = randomUUID();

@@ -41,7 +41,7 @@ describe("AiSummaryPanel — EXPERIENCE-P0-14", () => {
     render(<AiSummaryPanel kind="finding" data={{ id: "f1" }} />);
     fireEvent.click(screen.getByRole("button", { name: /summarize with ai/i }));
 
-    await waitFor(() => expect(screen.getByText(/aren.t configured for this workspace yet/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/AI summaries are off for this organization/i)).toBeInTheDocument());
   });
 
   it("shows a retryable error state when the request fails", async () => {

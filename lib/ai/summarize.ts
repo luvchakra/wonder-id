@@ -34,13 +34,14 @@ import { callAiProvider } from "./provider";
  * are expected to render that as "Connect an AI provider" — never a
  * crash, never a silently-empty summary.
  */
+/** Shown to customers, so it names only what they can do themselves. */
+const AI_NOT_CONFIGURED_MESSAGE =
+  "AI summaries are off for this organization. An administrator can turn them on by adding an OpenAI or Google Gemini key in Settings › AI.";
+
 export class AiNotConfiguredError extends Error {
   constructor() {
     super(
-      "No AI provider is configured for this workspace. Bring your own key in " +
-        "Settings → AI, or ask your platform administrator to set a default (there's " +
-        "no Platform Admin page for this yet — set PLATFORM_OPENAI_API_KEY or " +
-        "PLATFORM_GEMINI_API_KEY as a deployment environment variable).",
+      AI_NOT_CONFIGURED_MESSAGE,
     );
     this.name = "AiNotConfiguredError";
   }

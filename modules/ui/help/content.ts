@@ -798,12 +798,12 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "ai-provider",
     title: "AI features and provider keys",
     category: "Settings",
-    updated: "2026-10-16",
+    updated: "2026-12-24",
     summary:
-      "AI summaries and suggestions are advisory only; a tenant can bring its own OpenAI or Gemini key, otherwise the deployment's platform default key is used.",
+      "AI summaries and suggestions are advisory only. They are on when your organization adds its own OpenAI or Gemini key, or when WonderID provides a shared one.",
     body: [
       "AI in WonderID writes summaries and drafts proposals from data that has already been computed. It never makes an authorization, risk, policy or remediation decision.",
-      "Administration › Organization Settings › AI Assistance selects the provider and, optionally, your own API key, stored encrypted and shown masked. Without one, the platform default is used when the deployment has one. If neither exists, AI features say so rather than failing silently.",
+      "Administration › Organization Settings › AI Assistance selects the provider and, optionally, your own API key, stored encrypted and shown masked. Without one, WonderID's shared key is used when WonderID provides one; the page says whether it does. If neither exists, AI summaries say they are off rather than failing silently.",
       "WonderID AI in the account menu, and the “Ask the guide” box on this page, answer only from this guide and link the sections they used. Without an AI provider for your organization, they show the matching guide text itself and say it is not AI-generated.",
     ],
     keywords: ["ai", "openai", "gemini", "api key", "byok", "summary", "chatbot", "assistant", "ask the guide", "model"],
