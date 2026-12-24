@@ -720,6 +720,7 @@ Newest first.
 | Date | What changed |
 |---|---|
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
+| 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |
 | 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
 | 24 Dec 2026 | WonderID's own mail server (for example a GoDaddy mailbox) is set by WonderID staff in the vendor console under Email. Organizations without their own mail server send notifications and invitations through it. |
 | 24 Dec 2026 | Notification settings show Email as "Not set up" when neither the organization's mail server nor WonderID's email provider is on, instead of "On". Notifications then arrive in the app only. |
