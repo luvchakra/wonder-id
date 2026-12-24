@@ -3817,9 +3817,11 @@ sign-up waits for the reviewed terms.
 Gap found by the 24 Dec review: Supabase Auth has no custom SMTP (built-in
 test mailer, `rate_limit_email_sent` 2 an hour, delivers only to Supabase team
 addresses), so most sign-up confirmations and reset emails never arrive. The
-delivery fix is configuration, not code: Resend's free plan as Supabase Auth's
-SMTP, the same Resend account and key the app's own emails use (agreed with
-the invitation-emails work). Owner steps are listed in the PR.
+delivery fix is configuration, not code: the owner's existing GoDaddy mailbox
+on wonderapps.biz (owner decision, 24 Dec) as Supabase Auth's SMTP
+(smtpout.secureserver.net:465). The domain's DMARC is p=reject with GoDaddy
+SPF and DKIM, so the sender must be an @wonderapps.biz mailbox. The app's own
+emails use the same mailbox (invitation-emails work). Owner steps are in the PR.
 
 Code changes (`app/actions/auth.ts`, `app/sign-up/page.tsx`):
 - `signUpAction` passes `emailRedirectTo: <origin>/auth/callback`. Before, the

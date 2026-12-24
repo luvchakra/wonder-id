@@ -28,7 +28,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
 - ✅ Organization addresses and environments (dev, test, staging)
 - ✅ Sign-in: password, Google, Microsoft, LinkedIn
-- 🔶 Sign-up confirmation and password-reset emails delivered by a real mail provider (app ready; provider setup pending)
+- 🔶 Sign-up confirmation and password-reset emails sent through the GoDaddy mailbox (app ready; mail settings pending)
 - 🔶 Single sign-on (SAML / OIDC)
 - ✅ Two-step verification, and requiring it for everyone
 - ✅ Roles, permissions, scoped assignments and policies
