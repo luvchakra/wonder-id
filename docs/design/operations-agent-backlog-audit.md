@@ -1208,6 +1208,7 @@ passed), eslint clean on changed files, typecheck clean apart from the known
 `app/welcome` image errors, `next build` passes, and a throwaway crashing
 route under `next dev` with `VERCEL_ENV=production` reached `reportCrash()`
 and was deduplicated on the second request (route removed). Not done: a live
-email, which needs a mailbox saved on Platform admin › Email; migration
-`0219` not applied, waiting for the owner's go-ahead (single database, so it
-reaches production).
+email, which needs a mailbox saved on Platform admin › Email. Migration
+`0219` applied 2026-12-24 with the owner's OK (version 20261224160331): RLS
+on, execute for service_role only (anon and authenticated refused); the only
+advisor note is the expected INFO "RLS enabled, no policy".
