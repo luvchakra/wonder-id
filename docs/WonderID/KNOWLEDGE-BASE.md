@@ -722,6 +722,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | One account can create at most 10 organizations a day, and every new organization is recorded in its audit log however it was created. |
 | 24 Dec 2026 | Password and vendor-console sign-in hardened: changing your password while signed in needs your current password, a new password needs at least 8 characters, a change signs you out everywhere else and is audited, and a reset link must be used within 15 minutes. The vendor console now needs two-step sign-in; an operator without an authenticator app sets one up on the way in. |
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
 | 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |
