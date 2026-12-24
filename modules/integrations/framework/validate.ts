@@ -86,7 +86,7 @@ function checkFileSource(ctx: Ctx, path: string, kind: ResourceKind, r: Record<s
 }
 
 /** `bodyAuth`: the key travels in the body, so every request must have one (no GET). */
-type Ctx = { issues: DefinitionIssue[]; settings: Map<string, string>; secrets: Set<string>; bodyAuth?: boolean };
+type Ctx = { issues: DefinitionIssue[]; settings: Map<string, string>; secrets: Set<string>; bodyAuth?: boolean; lookups?: Map<string, Set<string>> };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown, max = 500): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= max;
@@ -96,7 +96,7 @@ function issue(ctx: Ctx, path: string, message: string) {
 }
 
 /** Every `{…}` in a template must name something the scope will have. */
-type Scope = "settings" | "record" | "parent" | "secret" | "auth" | "target" | "cursor";
+type Scope = "settings" | "record" | "parent" | "secret" | "auth" | "target" | "cursor" | "lookup";
 /** What a write may name: the account and entitlement it changes, or, for a new account, who it is for. */
 const TARGET_FIELDS = ["account", "entitlement", "email", "username", "displayName"] as const;
 
@@ -110,6 +110,7 @@ function checkTemplate(ctx: Ctx, path: string, template: string, allowed: Scope[
     if (scope === "settings" && !ctx.settings.has(rest[0])) issue(ctx, path, `"{${name}}" names no setting`);
     if (scope === "secret" && !ctx.secrets.has(rest[0])) issue(ctx, path, `"{${name}}" names no secret field`);
     if (scope === "cursor" && !(rest.length === 1 && (CURSOR_FIELDS as readonly string[]).includes(rest[0]))) issue(ctx, path, `"{${name}}" must be one of ${CURSOR_FIELDS.map((f) => `{cursor.${f}}`).join(", ")}`);
+    if (scope === "lookup" && !(rest.length === 2 && ctx.lookups?.get(rest[0])?.has(rest[1]))) issue(ctx, path, `"{${name}}" names no field of an earlier lookup`);
     if (scope === "target" && !(rest.length === 1 && (TARGET_FIELDS as readonly string[]).includes(rest[0]))) issue(ctx, path, `"{${name}}" must be one of ${TARGET_FIELDS.map((f) => `{target.${f}}`).join(", ")}`);
   }
 }
@@ -135,6 +136,7 @@ function checkRequest(ctx: Ctx, path: string, req: unknown, allowed: Scope[], me
   if (req.method !== undefined && !methods.includes(String(req.method))) issue(ctx, `${path}.method`, `must be ${methods.join(", ")}`);
   if (ctx.bodyAuth && (req.method === undefined || req.method === "GET")) issue(ctx, `${path}.method`, "must not be GET: the API key travels in the body (auth type body)");
   checkRelativePath(ctx, `${path}.path`, req.path, allowed);
+  if (req.form !== undefined && (typeof req.form !== "boolean" || (req.form && !isObj(req.body)))) issue(ctx, `${path}.form`, "must be true or false, and a form needs an object body");
   for (const key of ["query", "headers"] as const) {
     const v = req[key];
     if (v === undefined) continue;
@@ -688,6 +690,53 @@ function checkLdapWrite(ctx: Ctx, p: string, op: string, ldap: unknown) {
   if ((op === "revoke_access" || op === "grant_access") && !used.has("target.entitlement")) issue(ctx, `${p}.ldap`, "must use {target.entitlement}");
 }
 
+const LOOKUP_NAME_RE = /^[a-z][a-zA-Z0-9]{0,30}$/;
+const pathList = (v: unknown) => (typeof v === "string" ? str(v, 200) : Array.isArray(v) && v.length > 0 && v.length <= 5 && v.every((x) => str(x, 200)));
+
+/** Reads a change makes first (see WriteLookup): at most three, each naming its values for the next. */
+function checkWriteLookups(ctx: Ctx, p: string, lookups: unknown) {
+  if (lookups === undefined) return;
+  if (!Array.isArray(lookups) || lookups.length === 0 || lookups.length > 3) return issue(ctx, p, "must list 1 to 3 lookups");
+  lookups.forEach((l, i) => {
+    const q = `${p}[${i}]`;
+    if (!isObj(l)) return issue(ctx, q, "must be { as, request, match, fields }");
+    const allowed: Scope[] = ctx.lookups!.size ? ["settings", "target", "lookup"] : ["settings", "target"];
+    if (typeof l.as !== "string" || !LOOKUP_NAME_RE.test(l.as) || ctx.lookups!.has(l.as)) issue(ctx, `${q}.as`, "must be a new short name (letters and digits)");
+    checkRequest(ctx, `${q}.request`, l.request, allowed);
+    if (isObj(l.request)) {
+      if (l.request.form) issue(ctx, `${q}.request.form`, "a lookup reads; only a change may send a form");
+      const strings: [string, string][] = [];
+      eachString(l.request.body, `${q}.request.body`, strings);
+      for (const [where, text] of strings) checkTemplate(ctx, where, text, allowed);
+    }
+    const recordPaths = Array.isArray(l.records) ? l.records : [l.records];
+    if (l.records !== undefined && !(recordPaths.length > 0 && recordPaths.length <= 5 && recordPaths.every((r) => r === "" || str(r, 200)))) issue(ctx, `${q}.records`, "must be a path or a list of up to 5 paths");
+    if (!Array.isArray(l.match) || l.match.length === 0 || l.match.length > 5) issue(ctx, `${q}.match`, "must list 1 to 5 matches, so the change finds exactly its record");
+    else
+      l.match.forEach((m, j) => {
+        if (!isObj(m) || !pathList(m.path) || !str(m.equals, 500)) return issue(ctx, `${q}.match[${j}]`, "must be { path, equals }");
+        if (templateVariables(m.equals).length === 0) issue(ctx, `${q}.match[${j}].equals`, "must use the target or an earlier lookup, or it matches the same record for everyone");
+        checkTemplate(ctx, `${q}.match[${j}].equals`, m.equals, allowed);
+      });
+    const fields = new Set<string>();
+    if (!isObj(l.fields) || Object.keys(l.fields).length === 0 || Object.keys(l.fields).length > 10) issue(ctx, `${q}.fields`, "must name 1 to 10 fields");
+    else
+      for (const [k, v] of Object.entries(l.fields)) {
+        if (!LOOKUP_NAME_RE.test(k) || !pathList(v)) issue(ctx, `${q}.fields.${k}`, "must be a path or a list of up to 5 paths");
+        else fields.add(k);
+      }
+    if (typeof l.as === "string" && !ctx.lookups!.has(l.as)) ctx.lookups!.set(l.as, fields);
+  });
+}
+
+/** How a change's 200 answer says it was made (see WriteSuccess). */
+function checkWriteSuccess(ctx: Ctx, p: string, success: unknown) {
+  if (success === undefined) return;
+  if (!isObj(success) || !str(success.path, 200)) return issue(ctx, p, "must be { path, equals }");
+  if (!Array.isArray(success.equals) || success.equals.length === 0 || success.equals.length > 5 || success.equals.some((e) => !["string", "number", "boolean"].includes(typeof e))) issue(ctx, `${p}.equals`, "must list 1 to 5 values");
+  if (success.message !== undefined && !pathList(success.message)) issue(ctx, `${p}.message`, "must be a path or a list of up to 5 paths");
+}
+
 function checkWrite(ctx: Ctx, write: unknown, driver: unknown) {
   if (!isObj(write)) return issue(ctx, "write", "must be an object");
   if (driver !== "http" && driver !== "ldap" && driver !== "powershell") return issue(ctx, "write", "only an http, ldap or powershell connector can write");
@@ -697,6 +746,7 @@ function checkWrite(ctx: Ctx, write: unknown, driver: unknown) {
       issue(ctx, p, `must be one of ${DEFINITION_WRITE_OPERATIONS.join(", ")}`);
       continue;
     }
+    if (driver !== "http" && isObj(spec) && (spec.lookup !== undefined || spec.success !== undefined)) issue(ctx, p, "lookup and success are for http changes");
     if (driver === "ldap") {
       if (!isObj(spec) || spec.request !== undefined) issue(ctx, p, "an ldap connector writes with { ldap }, not { request }");
       else if (spec.repeatable !== undefined) issue(ctx, `${p}.repeatable`, "LDAP changes are always repeatable; leave it out");
@@ -724,14 +774,19 @@ function checkWrite(ctx: Ctx, write: unknown, driver: unknown) {
       continue;
     }
     if (spec.repeatable !== undefined && typeof spec.repeatable !== "boolean") issue(ctx, `${p}.repeatable`, "must be true or false");
-    const allowed: Scope[] = ["settings", "target"];
+    ctx.lookups = new Map();
+    checkWriteLookups(ctx, `${p}.lookup`, spec.lookup);
+    checkWriteSuccess(ctx, `${p}.success`, spec.success);
+    const allowed: Scope[] = ctx.lookups.size ? ["settings", "target", "lookup"] : ["settings", "target"];
     checkRequest(ctx, `${p}.request`, spec.request, allowed, ["POST", "PUT", "PATCH", "DELETE"]);
     if (spec.request.method === undefined) issue(ctx, `${p}.request.method`, "is required (POST, PUT, PATCH or DELETE)");
     const strings: [string, string][] = [];
     eachString(spec.request.body, `${p}.request.body`, strings);
     for (const [where, text] of strings) checkTemplate(ctx, where, text, allowed);
     // A write must name what it changes, or it would hit the same address for everyone.
-    const used = new Set([String(spec.request.path ?? ""), ...strings.map(([, t]) => t)].flatMap((t) => templateVariables(t)));
+    // A lookup that matches on the target names it too: the change then uses that one record's values.
+    const matched = Array.isArray(spec.lookup) ? spec.lookup.flatMap((l) => (isObj(l) && Array.isArray(l.match) ? l.match.map((m) => (isObj(m) ? String(m.equals ?? "") : "")) : [])) : [];
+    const used = new Set([String(spec.request.path ?? ""), ...strings.map(([, t]) => t), ...matched].flatMap((t) => templateVariables(t)));
     if (op === "create_account") {
       // A new account has no id yet: it is named after the person or agent it is for.
       if (!used.has("target.email") && !used.has("target.username")) issue(ctx, `${p}.request`, "must use {target.email} or {target.username} in its path or body");

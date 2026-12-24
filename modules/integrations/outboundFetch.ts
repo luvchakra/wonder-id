@@ -4,7 +4,7 @@ import http from "node:http";
 import https from "node:https";
 import dns from "node:dns";
 import type { LookupFunction } from "node:net";
-import { OutboundBlockedError, checkOutboundUrl, isBlockedAddress, outboundPolicyFromEnv, type OutboundPolicy } from "./outboundPolicy";
+import { OutboundBlockedError, PRIVATE_NETWORK_NOTE, checkOutboundUrl, isBlockedAddress, outboundPolicyFromEnv, type OutboundPolicy } from "./outboundPolicy";
 
 /**
  * INTEGRATION-P0-11 / spec S8 — the one way a connector reaches a
@@ -46,7 +46,7 @@ export function guardedLookup(policy: OutboundPolicy): LookupFunction {
       const list = addresses as dns.LookupAddress[];
       const bad = list.find((a) => isBlockedAddress(a.address, policy));
       if (bad || list.length === 0) {
-        return callback(new OutboundBlockedError(`${hostname} resolves to an address that is not allowed`), "", 4);
+        return callback(new OutboundBlockedError(`${hostname} resolves to an address that is not allowed. ${PRIVATE_NETWORK_NOTE}`), "", 4);
       }
       if (options.all) return (callback as unknown as (e: null, a: dns.LookupAddress[]) => void)(null, list);
       return callback(null, list[0].address, list[0].family);

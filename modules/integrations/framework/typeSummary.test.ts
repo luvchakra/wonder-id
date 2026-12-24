@@ -124,6 +124,11 @@ describe("connectionTypeOf", () => {
     expect(connectionTypeOf({ config: null })).toEqual(unlinked);
   });
 
+  it("says what a type can change, and nothing for a read-only one", () => {
+    expect(describeConnectionType(byKey("saviynt"), "builtin").changes).toEqual(["remove access", "disable accounts"]);
+    expect(describeConnectionType(byKey("keycloak"), "builtin").changes).toEqual([]);
+  });
+
   it("encodes the key in the href", () => {
     expect(connectionTypeHref("custom", "a b")).toBe("/integrations/types/custom/a%20b");
   });

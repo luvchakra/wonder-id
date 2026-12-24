@@ -11,7 +11,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 83% |
 | 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
-| 4 | [Provisioning](#4-provisioning) | `██████░░░░` 59% |
+| 4 | [Provisioning](#4-provisioning) | `██████░░░░` 62% |
 | 5 | [AI agents](#5-ai-agents) | `██████████` 100% |
 | 6 | [Risk, reviews and compliance](#6-risk-reviews-and-compliance) | `██████████` 100% |
 | 7 | [Lifecycle and reviews for everyone](#7-lifecycle-and-reviews-for-everyone) | `██████████` 100% |
@@ -69,7 +69,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Requests for service accounts and AI agents
 - ✅ Request tracking and one inbox
 
-## 4. Provisioning — 59%
+## 4. Provisioning — 62%
 
 - ✅ Connectors remove access and disable accounts
 - ✅ Connectors grant access and create accounts
@@ -77,6 +77,8 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Richer connection types (transforms, OAuth, certificates)
 - ✅ Rogue access removed through connectors
 - 🔶 SCIM, LDAP and HTTP writes
+- 🔶 Saviynt removes access and suspends accounts (not yet tried on a live Saviynt)
+- ✅ Read-only connections and unreachable private networks said plainly on screen
 - ⬜ Relay into private networks
 - ⬜ Microsoft Entra ID connector
 - ⬜ HR system connector

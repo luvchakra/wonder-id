@@ -1,6 +1,8 @@
 import { BUILTIN_DEFINITIONS } from "./definitions";
 import {
+  DEFINITION_WRITE_OPERATIONS,
   RESOURCE_KINDS,
+  type DefinitionWriteOperation,
   type AuthSpec,
   type ConnectorCategory,
   type ConnectorDefinition,
@@ -51,6 +53,14 @@ export const RESOURCE_LABEL: Record<ResourceKind, string> = {
   mcp_resource: "MCP resources",
   member: "members to invite",
   credential: "vaulted privileged credentials",
+};
+
+/** The changes a connection type can make (DefinitionWriteOperation), in words. */
+export const WRITE_LABEL: Record<DefinitionWriteOperation, string> = {
+  revoke_access: "remove access",
+  disable_account: "disable accounts",
+  grant_access: "add access",
+  create_account: "create accounts",
 };
 
 /** The receiving channels (ReceiveSpec keys), in words. */
@@ -145,6 +155,8 @@ export type TypeSummary = {
   pagination: string[];
   reads: { kind: ResourceKind; label: string }[];
   receives: ReceiveSummary[];
+  /** What it can change in the system once an administrator turns changes on ("remove access"); empty: read only. */
+  changes: string[];
   /** Labels of the non-secret settings an organization enters (address, realm…). */
   settings: string[];
   rateLimitPerSecond: number;
@@ -234,6 +246,7 @@ export function describeConnectionType(def: ConnectorDefinition, origin: TypeOri
     pagination: paginationStyles(def),
     reads: RESOURCE_KINDS.filter((k) => def.resources[k]).map((kind) => ({ kind, label: RESOURCE_LABEL[kind] })),
     receives: receiveChannels(def),
+    changes: DEFINITION_WRITE_OPERATIONS.filter((op) => def.write?.[op]).map((op) => WRITE_LABEL[op]),
     settings: def.settings.map((s) => s.label),
     rateLimitPerSecond: def.rateLimitPerSecond ?? DEFAULT_RATE_LIMIT_PER_SECOND,
     documentationUrl: def.documentationUrl ?? null,

@@ -139,6 +139,8 @@ export default async function IntegrationDetailPage({
     writable ? getConnectionWrites(ctx.tenantId!, id).catch(() => null as ConnectionWrites | null) : Promise.resolve(null),
     connector ? connectionUpgradeVersions(ctx.tenantId!, id).catch(() => [] as string[]) : Promise.resolve([] as string[]),
   ]);
+  // A connection that reads but whose type makes no changes is shown as read only.
+  const changes: ConnectionWrites | null = writes ?? (connector && reads && !writable ? { supported: [], enabled: false } : null);
   // INTEGRATION-P0-21: the newest version of this connection's type, when it is newer.
   const newer = connector ? versions.find((v) => compareVersions(v, connector.version) > 0) : undefined;
   const canEdit = ctx.permissions.includes("integration.update");
@@ -212,11 +214,11 @@ export default async function IntegrationDetailPage({
         </Card>
       ) : null}
 
-      {writes && writes.supported.length ? (
+      {changes ? (
         <Card>
           <CardHeader title="Changes in the system" />
           <CardBody>
-            <ConnectionWritesForm integrationId={id} writes={writes} canEdit={canEdit} />
+            <ConnectionWritesForm integrationId={id} writes={changes} canEdit={canEdit} />
           </CardBody>
         </Card>
       ) : null}
