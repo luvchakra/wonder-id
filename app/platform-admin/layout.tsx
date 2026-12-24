@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation";
-import { requirePlatformAdminOrBootstrap } from "@/lib/rbac/requirePlatformAdmin";
+import { notFound, redirect } from "next/navigation";
+import { platformConsoleAccess, platformMfaNeeded } from "@/lib/rbac/requirePlatformAdmin";
+import { getSessionUser } from "@/lib/tenant/session";
 import { WonderIDLogo } from "@/modules/ui";
 import { PlatformNav } from "./PlatformNav";
 
@@ -16,12 +17,12 @@ export default async function PlatformAdminLayout({ children }: { children: Reac
   // WID-H10: a PLATFORM_ADMIN_EMAILS address (the bootstrap) reaches only
   // Platform Admins; the rest of the console is in (console), which needs a
   // platform_admins entry.
-  let bootstrap = false;
-  try {
-    ({ bootstrap } = await requirePlatformAdminOrBootstrap());
-  } catch {
-    notFound();
-  }
+  const [user, access] = await Promise.all([getSessionUser(), platformConsoleAccess()]);
+  if (!user || !access) notFound();
+  // ID-24: two-step sign-in first. Someone with no authenticator app sets
+  // one up there, so this never locks an administrator out.
+  if (platformMfaNeeded(user.aal)) redirect("/verify-mfa?for=platform");
+  const bootstrap = access === "bootstrap";
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
       <aside className="border-b border-sidebar-border bg-sidebar lg:w-60 lg:shrink-0 lg:border-r lg:border-b-0">

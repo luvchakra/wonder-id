@@ -64,7 +64,19 @@ export async function platformConsoleAccess(): Promise<"full" | "bootstrap" | nu
   return (await isPlatformAdminBootstrap()) ? "bootstrap" : null;
 }
 
-/** The whole vendor console: a `platform_admins` entry only. */
+/**
+ * ID-24: the vendor console needs a two-step (aal2) session, for everyone
+ * who reaches it, the bootstrap included. A person who has not set up an
+ * authenticator app yet does so on /verify-mfa?for=platform, which the
+ * console layout sends them to, so nobody is locked out by this rule.
+ */
+export const PLATFORM_MFA_MESSAGE = "The vendor console needs two-step sign-in. Verify with your authenticator app at /verify-mfa?for=platform.";
+
+export function platformMfaNeeded(aal: "aal1" | "aal2" | null | undefined): boolean {
+  return aal !== "aal2";
+}
+
+/** The whole vendor console: a `platform_admins` entry only, from a two-step session (ID-24). */
 export async function requirePlatformAdmin(): Promise<{ userId: string }> {
   const user = await getSessionUser();
   if (!user) {
@@ -73,6 +85,7 @@ export async function requirePlatformAdmin(): Promise<{ userId: string }> {
   if (!(await isPlatformAdmin())) {
     throw new ApiError(403, "FORBIDDEN", "Platform admin access required");
   }
+  if (platformMfaNeeded(user.aal)) throw new ApiError(403, "MFA_REQUIRED", PLATFORM_MFA_MESSAGE);
   return { userId: user.id };
 }
 
@@ -82,5 +95,6 @@ export async function requirePlatformAdminOrBootstrap(): Promise<{ userId: strin
   if (!user) throw new ApiError(401, "UNAUTHENTICATED");
   const access = await platformConsoleAccess();
   if (!access) throw new ApiError(403, "FORBIDDEN", "Platform admin access required");
+  if (platformMfaNeeded(user.aal)) throw new ApiError(403, "MFA_REQUIRED", PLATFORM_MFA_MESSAGE);
   return { userId: user.id, bootstrap: access === "bootstrap" };
 }

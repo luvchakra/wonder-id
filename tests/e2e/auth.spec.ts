@@ -438,6 +438,22 @@ test.describe("password reset — forgot/update password", () => {
     await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
   });
 
+  test("ID-25: an ordinary signed-in session must give the current password, and a wrong one changes nothing", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: authFile("readOnly") });
+    const page = await context.newPage();
+    await page.goto("/update-password");
+    await expect(page.getByLabel("Current password")).toBeVisible();
+    await page.getByLabel("Current password").fill("definitely-the-wrong-password");
+    await page.getByLabel("New password", { exact: true }).fill("another-password-123");
+    await page.getByLabel("Confirm new password").fill("another-password-123");
+    await page.getByRole("button", { name: "Update password" }).click();
+    await expect(page.getByText("Your current password is not correct.")).toBeVisible();
+    // The session (and so the old password) is untouched.
+    await page.goto("/");
+    await expect(page).not.toHaveURL(/\/sign-in/);
+    await context.close();
+  });
+
   // NOT covered here: clicking a real recovery link through to
   // /update-password and completing the change. Confirmed instead by two
   // other means — see docs/design/foundation-agent-backlog-audit.md's

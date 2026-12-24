@@ -63,7 +63,8 @@ The everyday cycle looks like this:
 **Signing in**
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
-- **Forgotten password:** use "Forgot password" on the sign-in page.
+- **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
+- **Changing your password:** signed in, open /update-password and enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
 - **Signing up:** after you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
 - **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
@@ -672,7 +673,7 @@ runs inside your organization and respects the viewer's permissions.
 
 ## 16. Vendor administration
 
-These pages are for the WonderID service operator only, never for customers:
+These pages are for the WonderID service operator only, never for customers. They need two-step sign-in: an operator who signed in with a password alone is asked for a code from an authenticator app, or sets one up there the first time.
 - **Organizations:** manage organizations and their subscriptions.
 - **Feature flags.**
 - **Usage and limits.**
@@ -722,6 +723,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | Password and vendor-console sign-in hardened: changing your password while signed in needs your current password, a new password needs at least 8 characters, a change signs you out everywhere else and is audited, and a reset link must be used within 15 minutes. The vendor console now needs two-step sign-in; an operator without an authenticator app sets one up on the way in. |
 | 24 Dec 2026 | Periodic access reviews repeat: a periodic campaign saved as a template can repeat every month, 3 months, 6 months or year, and each repeat starts by itself on the day it is due. Before, "periodic" was only a label and nothing started the next round. |
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
 | 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |

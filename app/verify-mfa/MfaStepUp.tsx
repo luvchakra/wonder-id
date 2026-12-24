@@ -15,7 +15,7 @@ type Setup = { factorId: string; qrCode: string; secret: string };
  * success the page reloads and the server decides again; nothing here
  * grants anything by itself.
  */
-export function MfaStepUp() {
+export function MfaStepUp({ next = "/" }: { next?: "/" | "/platform-admin" }) {
   const router = useRouter();
   const [factors, setFactors] = useState<Factor[] | null>(null);
   const [setup, setSetup] = useState<Setup | null>(null);
@@ -61,8 +61,8 @@ export function MfaStepUp() {
       setError("That code didn't work. Check the time on your device and enter the newest code.");
       return;
     }
-    // The session is now aal2; load the organization again so the server decides.
-    router.replace("/");
+    // The session is now aal2; load the page again so the server decides.
+    router.replace(next);
     router.refresh();
   }
 
