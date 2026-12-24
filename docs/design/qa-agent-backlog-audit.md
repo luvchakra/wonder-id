@@ -3106,4 +3106,16 @@ and are fixed in the same PR:
 - branding.spec.ts :47: the Ubuntu baselines were out of date (no SSO button,
   new footer) and this database has no social providers set up. This machine
   gets its own baselines, `*-github.png`, recorded by the workflow's
-  record_baselines run and committed after review.
+  record_baselines run and committed after review (recorded on the PR's
+  second run; they show the current sign-in screen, social sign-in "Not
+  available yet" as on any database without providers).
+
+Second GitHub run, after merging main (#310, #313): 598 passed, 3 failed:
+- auth.spec.ts :445 (new in #310): `getByLabel("New password", { exact: true })`
+  never matched the label "New password *"; it now finds the textbox by name.
+  It would have failed on Vercel too.
+- auth.spec.ts :583: opened tenant two's agent by its number, but numbers are
+  per organization and this database starts both at 1, so tenant one could
+  land on its own agent. It now opens the agent's UUID, which must be not
+  found. Not a leak.
+- branding: the recording run, as planned.

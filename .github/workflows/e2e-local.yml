@@ -73,7 +73,7 @@ jobs:
       - name: Run the suite
         env:
           SPECS_INPUT: ${{ inputs.specs }}
-          RECORD: ${{ inputs.record_baselines || github.event_name == 'pull_request' }}
+          RECORD: ${{ inputs.record_baselines }}
           E2E_BASE_URL: http://localhost:3100
           # Screenshot baselines for this machine are `*-github.png`
           # (playwright.config.ts), recorded here, never on another machine.
