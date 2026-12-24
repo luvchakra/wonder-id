@@ -32,6 +32,12 @@ describe("summarize — FOUNDATION-P0-16 / PLATFORM-P0-05.2", () => {
     );
   });
 
+  it("tells the customer what they can do, never how to configure the deployment", () => {
+    const message = new AiNotConfiguredError().message;
+    expect(message).toContain("Settings › AI");
+    expect(message).not.toMatch(/PLATFORM_|environment variable|deployment/i);
+  });
+
   it("never resolves when not configured — a caller can rely on catch(), never on a falsy/empty success value", async () => {
     mockResolveAiProviderKey.mockResolvedValue(null);
     const result = await summarize("tenant-1", { kind: "evidence_bundle", data: {} }).catch((err) => err);

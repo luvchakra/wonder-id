@@ -3889,3 +3889,20 @@ Verified: `npx vitest run app/sign-in modules/ui/SocialAuthButtons.test.tsx`
 image-module errors of an unbuilt checkout. New E2E check in
 `tests/e2e/auth.spec.ts` (SSO never shown as a dead button) left to the
 nightly run. No database or Auth configuration was changed.
+
+## 2026-12-24 — Honest wording when AI or online payment is not set up
+
+Production has no shared AI key and no Stripe or Razorpay keys (owner: no
+paid services before April 2027), so customers saw setup steps meant for
+WonderID staff. Changed only the wording: `AiNotConfiguredError` (lib/ai)
+and `AiSummaryPanel` now say AI summaries are off and that an administrator
+can add an OpenAI or Gemini key in Settings › AI; Settings › AI no longer
+names deployment variables or non-negotiables; the Rogue Agents intro no
+longer cites a non-negotiable; Billing hides the Stripe/Razorpay sentence
+when neither is set up and points to WonderID support, and the three
+`PROVIDER_NOT_CONFIGURED` errors (stripeClient, razorpayClient, service)
+say the same. No behaviour change. Help section `ai-provider` and the
+knowledge base updated. Verified: `npx vitest run lib/ai modules/billing
+modules/ui` (all passed after updating one assertion in
+AiSummaryPanel.test.tsx; new test that the message names no deployment
+setting), eslint on changed files, typecheck (no new errors).
