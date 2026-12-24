@@ -720,6 +720,7 @@ Newest first.
 | Date | What changed |
 |---|---|
 | 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
+| 24 Dec 2026 | WonderID's own mail server (for example a GoDaddy mailbox) is set by WonderID staff in the vendor console under Email. Organizations without their own mail server send notifications and invitations through it. |
 | 24 Dec 2026 | Notification settings show Email as "Not set up" when neither the organization's mail server nor WonderID's email provider is on, instead of "On". Notifications then arrive in the app only. |
 | 24 Dec 2026 | Privileged credentials: a vault for privileged passwords with checkout approved by a second person and shown once, then due for rotation; a Privileged Credentials page showing which privileged accounts are vaulted and rotated, from WonderID's vault, CyberArk Privilege Cloud or a CSV export from another vault. |
 | 24 Dec 2026 | Terms of Service and Privacy Policy pages at `/terms` and `/privacy`, linked from sign-in, sign-up and the home page footer. |
