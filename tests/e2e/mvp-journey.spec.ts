@@ -152,14 +152,15 @@ async function importHr(request: APIRequestContext, rows: readonly (readonly str
   expect(res.status(), await res.text()).toBe(202);
   const runId = (await res.json()).data.id as string;
   let run: Record<string, unknown> = {};
-  // A small file takes about 30 s on the nightly machine (birthright.spec).
+  // A small file takes about 30 s on the nightly machine (birthright.spec);
+  // the seven-row export with a manager passed 90 s there (24 Dec nightly).
   await expect
     .poll(
       async () => {
         run = (await (await request.get(`/api/v1/integrations/identity-sources/runs/${runId}`)).json()).data;
         return run.status;
       },
-      { timeout: 90_000, intervals: [1000, 2000] },
+      { timeout: 150_000, intervals: [1000, 2000] },
     )
     .toMatch(/succeeded|partial|failed/);
   return run;
@@ -229,7 +230,7 @@ async function auditActions(objectId: string): Promise<{ action: string; actor_i
 }
 
 test.describe.serial("MVP journey: Meridian Supply Co. on WonderID", () => {
-  test.describe.configure({ timeout: 180_000 });
+  test.describe.configure({ timeout: 240_000 });
   test.use({ storageState: authFile("adminOne") });
   let iam: APIRequestContext;
   let ro: APIRequestContext;
