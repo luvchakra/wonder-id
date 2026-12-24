@@ -62,7 +62,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Billing</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Your plan, usage and invoices. Payments are taken on Stripe&apos;s or Razorpay&apos;s secure pages; WonderID never sees card or bank details.
+          {anyProvider
+            ? "Your plan, usage and invoices. Payments are taken on Stripe's or Razorpay's secure pages; WonderID never sees card or bank details."
+            : "Your plan, usage and invoices."}
         </p>
       </div>
 
@@ -152,7 +154,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 limits={{ pro: PLAN_DEFAULTS.pro, max: PLAN_DEFAULTS.max }}
               />
             ) : (
-              <EmptyState title="Online payment is not set up on this deployment" description="Contact your WonderID account team to change plan." />
+              <EmptyState title="Online payment isn't available yet" description="To change your plan, contact WonderID support." />
             )}
           </CardBody>
         </Card>
