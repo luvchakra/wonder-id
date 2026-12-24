@@ -12,7 +12,16 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { dateSty
  * second approves. Deletion stays switched off until the owner turns it on.
  */
 export async function OrganizationDataCard({ tenantId }: { tenantId: string }) {
-  const [plans, request, user] = await Promise.all([getPurgePlan(tenantId), getOpenPurgeRequest(tenantId), getSessionUser()]);
+  // Unavailable (e.g. before migration 0219 is applied) shows as such and never breaks the page (§19.2).
+  const loaded = await Promise.all([getPurgePlan(tenantId), getOpenPurgeRequest(tenantId), getSessionUser()]).catch(() => null);
+  if (!loaded) {
+    return (
+      <Card>
+        <CardHeader title="Data" description="Unavailable: the export and deletion plan could not be read." />
+      </Card>
+    );
+  }
+  const [plans, request, user] = loaded;
   const plan = plans[0];
   if (!plan) return null;
   const enabled = purgeEnabled();
