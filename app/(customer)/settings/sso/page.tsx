@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { listSsoConnections } from "@/lib/auth/sso";
+import { fetchAuthProviderStatus } from "@/modules/ui/authProviderStatus";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { createSsoConnectionAction, setSsoConnectionStatusAction } from "@/app/actions/sso";
 import { Card, CardBody, CardHeader, TableContainer, Thead, Th, Tr, Td, EmptyState, StatusBadge, ObjectActionsMenu, CreateDialogForm } from "@/modules/ui";
@@ -19,7 +20,12 @@ export default async function SsoSettingsPage() {
     throw err;
   }
 
-  const connections = await listSsoConnections(ctx.tenantId!);
+  const [connections, providers] = await Promise.all([
+    listSsoConnections(ctx.tenantId!),
+    fetchAuthProviderStatus(fetch, { next: { revalidate: 300 } }),
+  ]);
+  // Unknown (null) is not "off": only a confirmed answer shows the notice.
+  const ssoOff = providers?.sso === false;
 
   const createForm = (
     <CreateDialogForm action={createSsoConnectionAction} className="space-y-3">
@@ -70,6 +76,11 @@ export default async function SsoSettingsPage() {
         first successful SSO sign-in, using the role mapping below).
       </p>
 
+      {ssoOff ? (
+        <p role="status" data-testid="sso-off-notice" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-foreground">
+          SSO sign-in is turned off for WonderID, so connections saved here are not used yet and the sign-in page does not offer SSO.
+        </p>
+      ) : null}
       <Card>
         <CardHeader title="Connections" />
         <CardBody>
@@ -115,15 +126,6 @@ export default async function SsoSettingsPage() {
           )}
         </CardBody>
       </Card>
-
-      <p className="text-xs text-muted-foreground">
-        Note: this admin console configures WonderID&apos;s own record of the
-        connection and JIT provisioning rules. The underlying IdP handshake also
-        requires a matching SSO provider to be registered on the Supabase project
-        itself (an Enterprise/Pro-tier, project-level setup step) — see
-        docs/design/foundation-agent-backlog-audit.md for what has and hasn&apos;t
-        been verified end-to-end in this environment.
-      </p>
     </div>
   );
 }

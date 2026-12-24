@@ -8,7 +8,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 
 | # | Phase | Progress |
 |---|---|---|
-| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `█████████░` 86% |
+| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 83% |
 | 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
 | 4 | [Provisioning](#4-provisioning) | `██████░░░░` 59% |
@@ -22,12 +22,13 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
 | 13 | [Release readiness](#13-release-readiness) | `██████████` 100% |
 
-## 1. Foundation, sign-in and identity — 86%
+## 1. Foundation, sign-in and identity — 83%
 
 - ✅ Organizations, own web addresses and branding
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
 - ✅ Organization addresses and environments (dev, test, staging)
-- ✅ Sign-in: password, Google, Microsoft, LinkedIn
+- ✅ Sign-in: password, Google
+- 🔶 Sign-in with Microsoft and LinkedIn (app ready; provider keys pending)
 - 🔶 Sign-up confirmation and password-reset emails sent through the GoDaddy mailbox (app ready; mail settings pending)
 - 🔶 Single sign-on (SAML / OIDC)
 - ✅ Two-step verification, and requiring it for everyone

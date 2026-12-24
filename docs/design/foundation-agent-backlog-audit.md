@@ -3861,6 +3861,35 @@ works.
 
 Verified: `npx vitest run lib/auth/emailHook.test.ts app/api/auth/email-hook
 tests/architecture` (12 + 6 new; 26 architecture), eslint clean.
+
+## 2026-12-24 — Microsoft, LinkedIn and SSO sign-in: what is on, and what the screen says
+
+Gap-review item: the live sign-in page greyed out Microsoft, LinkedIn and SSO
+("Not available yet") while the roadmap marked Microsoft and LinkedIn done.
+Checked read-only through the Supabase Management API: Auth has only email and
+Google on (`external_azure_enabled`, `external_linkedin_oidc_enabled` and
+`saml_enabled` are all false, no client ids). The org is on the Free plan, and
+Supabase offers project SAML only on Pro and above, so SSO cannot be turned on
+for free (owner limit: nothing that costs money).
+
+- The app code for Microsoft and LinkedIn was already complete; they need an
+  app registration and secret that only the owner can create. Owner steps are
+  in the PR. No code change: the buttons turn on by themselves once enabled.
+- `app/sign-in/SignInForm.tsx`: "Sign in with SSO" is hidden while
+  `saml_enabled` is confirmed false, instead of a greyed-out button promising
+  something that is not coming. Unknown settings still show it (never hide a
+  working method on a failed check).
+- `app/(customer)/settings/sso/page.tsx`: a notice that SSO is off, so saved
+  connections are not used yet; replaces the developer note pointing at this
+  log.
+- Roadmap: Microsoft and LinkedIn moved to 🔶 (keys pending).
+
+Verified: `npx vitest run app/sign-in modules/ui/SocialAuthButtons.test.tsx`
+13/13 (3 new); eslint clean; typecheck clean apart from the pre-existing
+image-module errors of an unbuilt checkout. New E2E check in
+`tests/e2e/auth.spec.ts` (SSO never shown as a dead button) left to the
+nightly run. No database or Auth configuration was changed.
+
 ## 2026-12-24 — Honest wording when AI or online payment is not set up
 
 Production has no shared AI key and no Stripe or Razorpay keys (owner: no

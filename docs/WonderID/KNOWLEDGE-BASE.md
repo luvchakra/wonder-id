@@ -65,7 +65,7 @@ The everyday cycle looks like this:
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
 - **Forgotten password:** use "Forgot password" on the sign-in page.
 - **Signing up:** after you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
-- **Methods not set up:** a sign-in method your organization hasn't set up shows as unavailable.
+- **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
 **Organizations**
 - Each organization's data is completely separate from every other organization's.
@@ -721,6 +721,7 @@ Newest first.
 |---|---|
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
 | 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |
+| 24 Dec 2026 | Sign-in: "Sign in with SSO" is hidden while single sign-on is switched off for WonderID, instead of showing a greyed-out button, and the Single Sign-On settings page says connections are not used yet. Microsoft and LinkedIn buttons stay greyed out until those providers are switched on. |
 | 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
 | 24 Dec 2026 | WonderID's own mail server (for example a GoDaddy mailbox) is set by WonderID staff in the vendor console under Email. Organizations without their own mail server send notifications and invitations through it. |
 | 24 Dec 2026 | Notification settings show Email as "Not set up" when neither the organization's mail server nor WonderID's email provider is on, instead of "On". Notifications then arrive in the app only. |
