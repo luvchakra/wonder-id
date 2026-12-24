@@ -63,7 +63,8 @@ The everyday cycle looks like this:
 **Signing in**
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
-- **Forgotten password:** use "Forgot password" on the sign-in page.
+- **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
+- **Changing your password:** signed in, open /update-password and enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
 - **Signing up:** after you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
 - **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
@@ -671,7 +672,7 @@ runs inside your organization and respects the viewer's permissions.
 
 ## 16. Vendor administration
 
-These pages are for the WonderID service operator only, never for customers:
+These pages are for the WonderID service operator only, never for customers. They need two-step sign-in: an operator who signed in with a password alone is asked for a code from an authenticator app, or sets one up there the first time.
 - **Organizations:** manage organizations and their subscriptions.
 - **Feature flags.**
 - **Usage and limits.**
@@ -679,6 +680,7 @@ These pages are for the WonderID service operator only, never for customers:
 - **Platform branding and health.**
 - **Billing and refunds.**
 - **Platform audit trail.**
+- **Closed organizations' data:** a decommissioned organization's page has a Data section. *Download all data* gives every record as one JSON file, with stored passwords, keys and secrets left out. *Ask to delete* records why; a second operator approves, and only then is everything deleted, with a record kept in the platform audit trail. It can't be deleted while a legal hold is in place, while it has billing invoices (kept as financial records), while one of its environments is open, within 30 days of closing, or while its audit trail is younger than the organization's audit retention (at least a year). Deleting is switched off until WonderID turns it on.
 - **Careers:** WonderID's open positions, shown on the home page and at `/careers`. They are posted in WonderJobs' Hiring section, where the operator ticks "On WonderID careers" for each job. Anyone can open a position and apply (name, email, phone, location, résumé link, LinkedIn and a note). WonderJobs stores the application, emails the applicant a confirmation with a link to see their status or withdraw, emails the hiring team, reminds them after two days without a decision, and emails the applicant at every step (review, interview, offer, hired, not moving forward). The Careers page in the vendor console connects the careers page to WonderJobs: paste the career site's key from WonderJobs, WonderID checks it with WonderJobs, saves it encrypted and uses it straight away (no deployment). It also shows what is live.
 
 ---
@@ -721,7 +723,9 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 24 Dec 2026 | Password and vendor-console sign-in hardened: changing your password while signed in needs your current password, a new password needs at least 8 characters, a change signs you out everywhere else and is audited, and a reset link must be used within 15 minutes. The vendor console now needs two-step sign-in; an operator without an authenticator app sets one up on the way in. |
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
+| 24 Dec 2026 | A closed organization's data can be downloaded in full from its page in the vendor console, to hand back to the customer. Deleting it needs one operator to ask and a second to approve, and waits until the organization has been closed 30 days, its audit trail is past retention, and no legal hold, invoice or open environment remains. Deleting is switched off for now. |
 | 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |
 | 24 Dec 2026 | Sign-in: "Sign in with SSO" is hidden while single sign-on is switched off for WonderID, instead of showing a greyed-out button, and the Single Sign-On settings page says connections are not used yet. Microsoft and LinkedIn buttons stay greyed out until those providers are switched on. |
 | 24 Dec 2026 | Saviynt connections can remove an entitlement from an account and suspend an account, once changes are turned on for them. Connection pages of types that can't change anything say "Read only", and a connection type's page lists what it can change. Saving a private network address says WonderID can't reach private networks yet. |
