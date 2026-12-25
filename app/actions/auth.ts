@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { supabaseServer, supabaseServiceRole, supabaseSignInClient } from "@/lib/db/supabaseServer";
 import { writeAudit } from "@/lib/audit/writeAudit";
-import { turnstileEnabled, verifyTurnstile } from "@/lib/security/turnstile";
+import { activeTurnstileKeys, verifyTurnstile } from "@/lib/security/turnstile";
 import { MIN_PASSWORD_LENGTH, isFreshRecoverySession } from "@/lib/auth/passwordChange";
 import { getHostTenant } from "@/lib/tenant/hostTenant";
 import { refuseNonMemberOnTenantAddress } from "@/lib/auth/tenantAddressGate";
@@ -137,8 +137,9 @@ export async function signUpAction(email: string, password: string, captchaToken
   if (results.some((r) => !r.allowed)) {
     return { ok: false, error: "Too many sign-up attempts from this location. Please try again later." };
   }
-  // ID-27: robot check (Cloudflare Turnstile), once its keys are set.
-  if (turnstileEnabled() && !(await verifyTurnstile(captchaToken, ip))) {
+  // ID-27: robot check (Cloudflare Turnstile), once it is turned on in the vendor console.
+  const turnstile = await activeTurnstileKeys();
+  if (turnstile && !(await verifyTurnstile(turnstile.secret, captchaToken, ip))) {
     return { ok: false, error: "We couldn't confirm you're not a robot. Complete the check and try again." };
   }
 

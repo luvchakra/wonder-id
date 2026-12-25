@@ -36,7 +36,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Two-step verification, and requiring it for everyone
 - ✅ Vendor console requires two-step sign-in
 - ✅ Password change needs the current password, signs out other sessions and is audited
-- 🔶 Robot check on sign-up (Cloudflare Turnstile; app ready, keys pending)
+- 🔶 Robot check on sign-up (Cloudflare Turnstile, set in the vendor console; keys pending)
 - ✅ Roles, permissions, scoped assignments and policies
 - ✅ Users, invitations and groups
 - ✅ Automation credentials for the API

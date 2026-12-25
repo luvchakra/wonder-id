@@ -684,6 +684,7 @@ These pages are for the WonderID service operator only, never for customers. The
 - **Billing and refunds.**
 - **Platform audit trail.**
 - **Closed organizations' data:** a decommissioned organization's page has a Data section. *Download all data* gives every record as one JSON file, with stored passwords, keys and secrets left out. *Ask to delete* records why; a second operator approves, and only then is everything deleted, with a record kept in the platform audit trail. It can't be deleted while a legal hold is in place, while it has billing invoices (kept as financial records), while one of its environments is open, before the deletion timeline has passed since it closed, or while its audit trail is younger than the organization's audit retention (at least a year; test organizations, whose members are all test accounts, are exempt). The timeline and the on/off switch are under Global Configuration › Closed organizations; until a timeline is set, nothing can be deleted, and deleting stays off until an operator turns it on.
+- **Robot check:** the Cloudflare Turnstile keys for the sign-up form. The secret key is stored encrypted and never shown again. After saving, the operator completes the check on the page; only if Cloudflare confirms it does "Check and turn on" switch the check on, so a wrong key can't lock people out of sign-up.
 - **Careers:** WonderID's open positions, shown on the home page and at `/careers`. They are posted in WonderJobs' Hiring section, where the operator ticks "On WonderID careers" for each job. Anyone can open a position and apply (name, email, phone, location, résumé link, LinkedIn and a note). WonderJobs stores the application, emails the applicant a confirmation with a link to see their status or withdraw, emails the hiring team, reminds them after two days without a decision, and emails the applicant at every step (review, interview, offer, hired, not moving forward). The Careers page in the vendor console connects the careers page to WonderJobs: paste the career site's key from WonderJobs, WonderID checks it with WonderJobs, saves it encrypted and uses it straight away (no deployment). It also shows what is live.
 
 ---
@@ -726,6 +727,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | The sign-up robot check is set up in the vendor console (Robot check): save the Cloudflare Turnstile keys, pass the check once, then turn it on. |
 | 25 Dec 2026 | The vendor console has its own Log Out, under its menu. Like the account menu's Log Out, it signs you out on every device. |
 | 25 Dec 2026 | Runtime Gateway hardened after attack tests: a request id reused for a different request is refused, an emergency control engaged after the first answer also blocks its repeats, and a request that calls a destructive tool counts as a change even when it is described as a read. |
 | 25 Dec 2026 | The sign-up form can ask for a short robot check (Cloudflare Turnstile) before an account is created. It is on once WonderID sets its keys; signing in is unchanged. |

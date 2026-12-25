@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import Script from "next/script";
 
 /**
- * ID-27: Cloudflare Turnstile on the sign-up form. Rendered only when
- * NEXT_PUBLIC_TURNSTILE_SITE_KEY is set; the server checks the token
+ * ID-27: Cloudflare Turnstile, on the sign-up form and on the vendor
+ * console's Robot check page. The server checks the token
  * (lib/security/turnstile.ts). `resetKey` changes after a failed attempt,
  * since a token is accepted once.
  */
@@ -14,9 +14,7 @@ type TurnstileApi = {
   remove: (id: string) => void;
 };
 
-export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
-
-export function TurnstileWidget({ onToken, resetKey }: { onToken: (token: string | null) => void; resetKey: number }) {
+export function TurnstileWidget({ siteKey, onToken, resetKey }: { siteKey: string; onToken: (token: string | null) => void; resetKey: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
   useEffect(() => {
@@ -30,7 +28,7 @@ export function TurnstileWidget({ onToken, resetKey }: { onToken: (token: string
       const api = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
       if (cancelled || !api || !ref.current) return false;
       id = api.render(ref.current, {
-        sitekey: TURNSTILE_SITE_KEY,
+        sitekey: siteKey,
         callback: (t) => onTokenRef.current(t),
         "expired-callback": () => onTokenRef.current(null),
         "error-callback": () => onTokenRef.current(null),
@@ -45,7 +43,7 @@ export function TurnstileWidget({ onToken, resetKey }: { onToken: (token: string
       if (id && api) api.remove(id);
       onTokenRef.current(null);
     };
-  }, [resetKey]);
+  }, [resetKey, siteKey]);
 
   return (
     <>

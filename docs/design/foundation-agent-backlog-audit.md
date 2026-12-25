@@ -4075,3 +4075,27 @@ Added `/verify-mfa` to `MAIN_ADDRESS_PATHS` (`lib/tenant/host.ts`). The bare
 Verified: `npx vitest run lib/tenant/host.test.ts` (8 passed; the main-address
 list now includes `/verify-mfa`), eslint clean. No Playwright run: the local
 suite runs without `ORG_ADDRESS_REQUIRED`, so it can't exercise this path.
+## 2026-12-25 — Robot check keys in the vendor console (owner request)
+
+Kunal: "instead of vercel can we have this setting in platform admin page".
+Migration `0227_foundation_platform_turnstile.sql`: `platform_turnstile_settings`
+(one row, secret encrypted by `encryptSecret`, RLS on with no client policy,
+service role only, provenance trigger; joins `lib/provenance/tables.ts`).
+`lib/security/turnstile.ts` now reads it (`activeTurnstileKeys`, per request):
+a saved row decides; on only when `enabled`; an unreadable store (or the table
+not yet applied) falls back to the env variables, logged. Saving keys always
+leaves the check off; `enableTurnstile` turns it on only when a real widget
+token (rendered with the saved site key on the console page, same address as
+sign-up) is confirmed with the saved secret, so both keys and the hostname are
+proven before sign-up depends on them. Page: Platform admin › Robot check
+(`/platform-admin/robot-check`), actions in `app/actions/platformTurnstile.ts`
+(`requirePlatformAdmin`, which needs two-step sign-in), platform audit events
+`platform_turnstile.saved|checked|disabled`, never the secret. `/sign-up` is now
+a server page passing the site key to `SignUpForm`.
+
+Verified: vitest on `lib/security/turnstile.test.ts`, `app/actions/platformTurnstile.test.ts`
+(allowed and refused administrators), `app/actions/auth.test.ts`,
+`lib/provenance`, `tests/architecture`: 66 passed; eslint, typecheck and a
+local `next build` clean. Migration not yet applied to the live database
+(owner's OK needed); until then the page shows Unavailable and sign-up works
+without the check.
