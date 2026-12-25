@@ -1,3 +1,7 @@
+-- Applied to the live database on 2026-12-24 as "0219_operations_crash_alerts"
+-- (version 20261224160331); renumbered 0220 in the repository because main
+-- took 0219 for another migration. Do not apply again.
+--
 -- Operations Agent — crash alerts by email (ticket HUB-03, owner request
 -- 2026-12-24: free crash alerts by email, as his other apps have).
 --

@@ -15,7 +15,7 @@ export { emailDeliveryConfigured, sendPlatformEmail, sendTenantEmail, tenantEmai
 export { reportCrash, reportJobFailures } from "./crashAlerts";
 export { getPlatformSmtpSettings, savePlatformSmtpSettings, removePlatformSmtpSettings, sendPlatformSmtpTest, type PlatformSmtpView } from "./platformSmtp";
 export { getSmtpSettings, saveSmtpSettings, removeSmtpSettings, sendSmtpTest, type SmtpSettingsView } from "./smtpSettings";
-export { checkSmtpSettings, presetForHost, SMTP_DEFAULT_PORT, SMTP_PRESETS, type SmtpPreset, type SmtpSecurity, type SmtpSettingsInput } from "./smtpRules";
+export { checkSmtpSettings, smtpTestRecipient, presetForHost, SMTP_DEFAULT_PORT, SMTP_PRESETS, type SmtpPreset, type SmtpSecurity, type SmtpSettingsInput } from "./smtpRules";
 export { notify, wasRecentlyNotified, listNotifications, markNotificationRead, listNotificationPreferences, setNotificationPreference } from "./notifications";
 export { search, maskRiskField } from "./search";
 export {

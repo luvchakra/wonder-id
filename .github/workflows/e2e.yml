@@ -20,11 +20,12 @@ name: E2E (Playwright on Vercel)
 #      and checks once a day that every part reported.
 # No secrets are needed here; GITHUB_TOKEN pushes the branches and reads the
 # statuses.
+#
+# Since 24 Dec 2026 the nightly runs in e2e-local.yml instead, against a
+# throwaway database, so test events no longer fill production's audit_logs.
+# This run is by hand only, for a check that needs the deployed edge or
+# production's own data (e.g. WID-H08's call through E2E_INGRESS_URL).
 on:
-  schedule:
-    # 02:47 IST. GitHub delays scheduled runs at busy minutes: at "30 21" (03:00
-    # IST) both runs of 16 and 17 Oct started 2 h 13 min late, at 05:13 IST.
-    - cron: "17 21 * * *"
   workflow_dispatch:
     inputs:
       specs:

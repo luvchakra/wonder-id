@@ -4,6 +4,19 @@ import type { NextConfig } from "next";
 // still allows Supabase Auth's SSO redirects and Next.js's own inline
 // runtime bootstrap script; frame-ancestors 'none' blocks this app from
 // ever being iframed (no legitimate reason to embed WonderAgent).
+// The end-to-end suite runs against a throwaway local Supabase
+// (scripts/e2e-local-db.sh, http://127.0.0.1:54321). Its origin joins
+// connect-src only when the configured URL is a loopback address, so a
+// production build's policy is unchanged.
+function localSupabaseOrigin(): string {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname) ? ` ${url.origin}` : "";
+  } catch {
+    return "";
+  }
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -28,7 +41,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co",
+      `connect-src 'self' https://*.supabase.co${localSupabaseOrigin()}`,
       "frame-ancestors 'none'",
       "frame-src 'none'",
       "object-src 'none'",
