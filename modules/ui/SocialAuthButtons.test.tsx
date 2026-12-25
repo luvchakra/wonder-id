@@ -66,18 +66,18 @@ describe("SocialAuthButtons — Google, Microsoft and LinkedIn", () => {
     expect(screen.getByRole("button", { name: `Sign in with ${name}` })).toBeEnabled();
   });
 
-  it("starts each provider's OAuth flow back to /auth/callback, asking Microsoft for the email scope", async () => {
+  it("starts each provider's OAuth flow back to /auth/callback, asking Microsoft for the email scope and Google and Microsoft to show the account chooser", async () => {
     vi.stubGlobal("fetch", settingsResponse(ALL_ON));
     render(<SocialAuthButtons verb="Sign in" />);
     const redirectTo = `${window.location.origin}/auth/callback`;
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));
     await vi.waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(1));
-    expect(signInWithOAuth).toHaveBeenLastCalledWith({ provider: "google", options: { redirectTo } });
+    expect(signInWithOAuth).toHaveBeenLastCalledWith({ provider: "google", options: { redirectTo, queryParams: { prompt: "select_account" } } });
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in with Microsoft" }));
     await vi.waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(2));
-    expect(signInWithOAuth).toHaveBeenLastCalledWith({ provider: "azure", options: { redirectTo, scopes: "email" } });
+    expect(signInWithOAuth).toHaveBeenLastCalledWith({ provider: "azure", options: { redirectTo, scopes: "email", queryParams: { prompt: "select_account" } } });
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in with LinkedIn" }));
     await vi.waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(3));

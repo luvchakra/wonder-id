@@ -727,6 +727,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | Signing in with Google (and Microsoft, once it is switched on) asks which account to use, so after Log Out you are not signed straight back in with the last account. |
 | 25 Dec 2026 | The account menu has Change password, which opens the page where you set a new password with your current one. |
 | 25 Dec 2026 | The sign-up robot check is set up in the vendor console (Robot check): save the Cloudflare Turnstile keys, pass the check once, then turn it on. |
 | 25 Dec 2026 | The vendor console has its own Log Out, under its menu. Like the account menu's Log Out, it signs you out on every device. |
