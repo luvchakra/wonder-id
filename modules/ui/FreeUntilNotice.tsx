@@ -1,6 +1,7 @@
 import { Gift } from "lucide-react";
 import { wonderIdBrand } from "./brand";
 import { cn } from "@/lib/utils";
+import { brandNode } from "./brandNode";
 
 /**
  * The free-use period announced by the owner on 2026-12-25: the product is
@@ -39,7 +40,7 @@ export function FreeUntilNotice({ className, compact = false, now }: { className
     >
       <Gift className={cn("mt-0.5 shrink-0 text-primary", compact ? "size-3.5" : "size-4")} aria-hidden="true" />
       <p className="leading-relaxed">
-        <span className="font-semibold">{headline}</span> {detail}{" "}
+        <span className="font-semibold">{brandNode(headline)}</span> {detail}{" "}
         <a href={FEEDBACK_MAILTO} className="font-medium text-primary underline-offset-2 hover:underline">
           Send feedback
         </a>
