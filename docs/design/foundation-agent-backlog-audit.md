@@ -3975,6 +3975,9 @@ Not done: CAPTCHA. Supabase's CAPTCHA would also gate every password
 sign-in (automation credentials, nightly E2E); decision asked of the owner.
 
 Verified: `npx vitest run app/actions/tenant.test.ts` 2/2 (new); eslint
-clean; typecheck clean apart from pre-existing image-module errors. SQL test
-`tests/foundation/org-creation-guard.sql` (rollback-only) is run after the
-owner approves applying 0221 to the live database; the PR merges only after.
+clean; typecheck clean apart from pre-existing image-module errors. Owner approved applying 0221 (25 Dec); applied to the live database
+through the management API, then `tests/foundation/org-creation-guard.sql`
+(rollback-only) returned "audited=1 env=development | first automatic=true |
+10th=ok | 11th=refused P0429 | other account=ok". Grants unchanged
+(authenticated only, not anon); security advisors list the same
+security-definer warnings as before, now limited and audited.
