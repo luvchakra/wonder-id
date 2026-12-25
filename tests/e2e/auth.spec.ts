@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, devices } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { E2E_PASSWORD, TEST_USERS, authFile } from "./support/testUsers";
 
@@ -493,6 +493,10 @@ test.describe("password reset — forgot/update password", () => {
 });
 
 test.describe("sign-out", () => {
+  // Every test here signs the same identity out globally, so they must not
+  // overlap: one test's sign-out would end another's session mid-test.
+  test.describe.configure({ mode: "serial" });
+
   // Signs in as its OWN dedicated identity rather than reusing a saved
   // storage state. signOutAction() calls supabase.auth.signOut(), whose
   // default scope in supabase-js v2 is "global": it revokes every refresh
@@ -514,6 +518,28 @@ test.describe("sign-out", () => {
 
     await page.goto("/agents");
     await expect(page).toHaveURL(/\/sign-in/);
+  });
+
+  test("logs out from the phone layout too", async ({ browser }) => {
+    // Owner request 2026-12-25: check Log Out on phone as well as computer.
+    // At phone width the account trigger shows only the avatar; its
+    // accessible name still carries the account.
+    const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
+    const context = await browser.newContext({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+    const page = await context.newPage();
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill(TEST_USERS.signOutOnly.email);
+    await page.getByRole("textbox", { name: "Password" }).fill(TEST_USERS.signOutOnly.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL("/");
+    await page.getByRole("button", { name: TEST_USERS.signOutOnly.email }).click();
+    await page.getByRole("menuitem", { name: "Log Out" }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
+    expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
+
+    await page.goto("/agents");
+    await expect(page).toHaveURL(/\/sign-in/);
+    await context.close();
   });
 
   test("signing out is global — it ends the user's other sessions too", async ({ browser }) => {

@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { platformConsoleAccess, platformMfaNeeded } from "@/lib/rbac/requirePlatformAdmin";
 import { getSessionUser } from "@/lib/tenant/session";
-import { WonderIDLogo } from "@/modules/ui";
+import { signOutAction } from "@/app/actions/tenant";
+import { Button, WonderIDLogo } from "@/modules/ui";
 import { PlatformNav } from "./PlatformNav";
 
 // Wholly separate authorization boundary from the customer-facing shell —
@@ -32,6 +33,12 @@ export default async function PlatformAdminLayout({ children }: { children: Reac
             <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Platform</span>
           </div>
           <PlatformNav bootstrap={bootstrap} />
+          {/* The console had no way out of its own (25 Dec 2026): same global sign-out as the customer shell. */}
+          <form action={signOutAction} className="mt-2 lg:mt-6">
+            <Button type="submit" variant="ghost" size="sm" className="w-full justify-start text-sidebar-muted-foreground">
+              Log Out
+            </Button>
+          </form>
         </nav>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">

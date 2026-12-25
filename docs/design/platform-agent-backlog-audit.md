@@ -1586,3 +1586,19 @@ Verified: local Postgres 16, migrations to 0226;
 fresh audit row = deletable once the timeline passes; the real fixture stays
 AUDIT_RETENTION). `npx vitest run modules/platform-admin` passes; eslint and
 typecheck clean.
+
+## 2026-12-25 — Log Out in the vendor console
+
+Owner asked (via WonderApps) to check that Log Out works everywhere. The
+vendor console (`app/platform-admin/layout.tsx`) had no way to sign out: its
+own shell has no account menu, and a vendor-only operator has no customer
+shell to reach one. Added a Log Out button under the console menu, calling
+the same `signOutAction()` (global sign-out, cookies cleared, to /sign-in).
+
+Verified: local E2E stack (scripts/e2e-local-db.sh, local `next build`):
+`platform-admin.spec.ts` 20 passed, 1 skipped; by hand with the platform
+admin's saved session, the button shows at 390 px and 1280 px and, pressed,
+lands on /sign-in, after which /platform-admin asks for sign-in again. No E2E
+spec presses it: the platform admin identity is shared by parallel specs and
+a global sign-out would end their sessions. Eslint clean; typecheck clean
+apart from the generated image types.

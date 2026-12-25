@@ -4043,3 +4043,21 @@ Verified: `npx vitest run app/actions/auth.test.ts lib/security/turnstile.test.t
 26/26 (6 new); eslint and typecheck clean; local `next build` passed; with
 Cloudflare's always-pass test site key the widget's frame loaded on
 /sign-up under the new CSP and the button became enabled.
+
+## 2026-12-25 — Log Out checked on computer and phone
+
+Owner asked (via WonderApps) to check Log Out in every app and add tests.
+Checked on the test site (wonder-id-test.vercel.app) at 1280 px and a phone
+viewport: the account menu's Log Out lands on /sign-in, removes every
+cookie, and a protected page then asks for sign-in. The two-step sign-in
+page's Sign out does the same. Nothing was broken in the customer shell.
+
+Tests: `tests/e2e/auth.spec.ts` "sign-out" gains a phone-layout test (Pixel 7
+viewport; also checks no `sb-` cookie remains). The describe is now serial:
+all three tests sign the same identity out globally, and the suite runs
+fully parallel, so two of them could end each other's sessions. Local E2E
+stack: `-g sign-out` 10 passed (3 sign-out + setup).
+
+Found, not changed: changing your password while signed in works at
+/update-password (current password required), but no page links to it; only
+the help guide names the address.
