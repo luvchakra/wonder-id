@@ -5008,3 +5008,14 @@ and takes `shown`; a fresh render with the reveal recorded offers nothing, as
 before. `vault.spec.ts` :60 covers it (passed 4 of 4 here, failed before).
 Changed by the QA session to unblock the nightly; no contract change.
 
+
+## 2026-12-25 — Drop the duplicate fulfilment index (ID-12)
+
+The schema comparison (QA audit log, same date) found
+`access_fulfilment_tasks_connector_integration_idx` live only, a hand-made
+duplicate of 0129's `access_fulfilment_tasks_connector_integration_fk_idx`.
+`0223_access_drop_duplicate_fulfilment_index.sql` drops it (`if exists`, so
+a database built from the migrations is unchanged). Verified on the
+throwaway database: with the index created by hand the migration removes it,
+the `_fk_idx` stays, and `scripts/schema-drift.mjs` then shows only this
+index as live-only. Not applied to production: that waits for the owner.
