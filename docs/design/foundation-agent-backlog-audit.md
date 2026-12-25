@@ -3994,7 +3994,7 @@ before Supabase. `app/sign-up/TurnstileWidget.tsx` renders the widget
 (explicit render, fresh token after a failed attempt); the Sign up button
 waits for a token. CSP: `script-src` and `frame-src` allow
 `https://challenges.cloudflare.com` (frame-src was 'none'), commented in
-next.config.ts. Not covered: Supabase's own sign-up endpoint can still be
+next.config.ts. Owner approved adding `lib/security/turnstile.ts` to the connector-boundary allowlist (25 Dec). Not covered: Supabase's own sign-up endpoint can still be
 called directly with the public key (limited by email confirmation and the
 built-in mailer's quota).
 
