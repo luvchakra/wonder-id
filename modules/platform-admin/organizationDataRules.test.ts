@@ -52,8 +52,8 @@ describe("ID-26 organization deletion rules", () => {
   });
 
   it("maps a plan row from the database", () => {
-    const row = toPlanRow({ tenant_id: "t", slug: "s", name: "n", closed_since: "2026-10-10", data_rows: "12", audit_rows: 3, newest_audit_at: null, audit_retention_days: 365, legal_holds: 0, invoices: 0, open_environments: 0, deletable_from: "2026-11-09", blocker: null });
-    expect(row).toMatchObject({ tenantId: "t", dataRows: 12, auditRows: 3, blocker: null, deletableFrom: "2026-11-09" });
+    const row = toPlanRow({ tenant_id: "t", slug: "s", name: "n", closed_since: "2026-10-10", data_rows: "12", audit_rows: 3, newest_audit_at: null, audit_retention_days: 365, legal_holds: 0, invoices: 0, open_environments: 0, test_organization: true, deletable_from: "2026-11-09", blocker: null });
+    expect(row).toMatchObject({ tenantId: "t", dataRows: 12, auditRows: 3, blocker: null, deletableFrom: "2026-11-09", testOrganization: true });
     expect(toPlanRow({ tenant_id: "t", closed_since: "2026-10-10", deletable_from: null, blocker: "TIMELINE_NOT_SET" }).deletableFrom).toBeNull();
   });
 });

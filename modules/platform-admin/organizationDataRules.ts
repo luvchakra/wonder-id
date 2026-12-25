@@ -18,6 +18,8 @@ export type PurgePlanRow = {
   legalHolds: number;
   invoices: number;
   openEnvironments: number;
+  /** A test organization skips the one-year audit rule (owner decision, 2026-12-25; migration 0226). */
+  testOrganization: boolean;
   /** Null until the deletion timeline is set. */
   deletableFrom: string | null;
   blocker: PurgeBlocker | null;
@@ -101,6 +103,7 @@ export function toPlanRow(r: Record<string, unknown>): PurgePlanRow {
     legalHolds: Number(r.legal_holds ?? 0),
     invoices: Number(r.invoices ?? 0),
     openEnvironments: Number(r.open_environments ?? 0),
+    testOrganization: r.test_organization === true,
     deletableFrom: (r.deletable_from as string | null) ?? null,
     blocker: (r.blocker as PurgeBlocker | null) ?? null,
   };

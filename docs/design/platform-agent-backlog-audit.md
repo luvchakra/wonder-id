@@ -1567,3 +1567,22 @@ Verified: migrations 0001–0225 on local Postgres 16;
 switched off refused 42501, on without timeline refused 23514).
 `npx vitest run modules/platform-admin tests/architecture` 16 files, 77
 passed (new parsePurgeSettings cases); eslint clean; typecheck no new errors.
+
+## 2026-12-25 — ID-26: test organizations skip the one-year audit rule (owner decision)
+
+Owner answered "yes" to "should test organizations skip the one-year audit
+record rule?" (25 Dec, relayed). Migration
+`0226_platform_purge_test_organizations.sql` recreates
+`organization_purge_plan` with a `test_organization` column (slug `e2e-` or
+`fixture-`, or members who are all `e2e.wonderagent.test`/`example.test`
+accounts: the `testTenantIds()` rule; an organization with no members is not
+a test one) and no `AUDIT_RETENTION` blocker for test organizations. Real
+organizations keep the 365-day floor; timeline, switch, holds, invoices and
+open environments apply to all. `purge_organization` unchanged. The Data
+card says when the exemption applies.
+
+Verified: local Postgres 16, migrations to 0226;
+`tests/platform/organization-purge.sql` all cases pass (new: test org with a
+fresh audit row = deletable once the timeline passes; the real fixture stays
+AUDIT_RETENTION). `npx vitest run modules/platform-admin` passes; eslint and
+typecheck clean.
