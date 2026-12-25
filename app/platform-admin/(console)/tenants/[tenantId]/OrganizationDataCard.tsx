@@ -34,6 +34,7 @@ export async function OrganizationDataCard({ tenantId }: { tenantId: string }) {
         </a>
         <p className="text-muted-foreground">
           {why ? `Can't be deleted yet: ${why}${plan.deletableFrom ? ` Earliest ${day(plan.deletableFrom)}.` : ""}` : "Nothing requires keeping it; it can be deleted."}
+          {plan.testOrganization ? " Test organization: its audit records don't have to be kept a year." : ""}
           {enabled ? "" : " Deleting is switched off (Global Configuration)."}
         </p>
         {request ? (

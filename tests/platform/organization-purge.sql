@@ -1,11 +1,12 @@
--- Platform — verification of migrations 0219 and 0225 (ID-26: export and deletion of a
+-- Platform — verification of migrations 0219, 0225 and 0226 (ID-26: export and deletion of a
 -- closed organization). Self-cleaning: one block ending in an exception, so
 -- every fixture rolls back and nothing is deleted. Runs via execute_sql, or
 -- on a local copy of the schema.
--- Expected (after 0225): plan open=0 | plan blocker=TIMELINE_NOT_SET |
+-- Expected (after 0226): plan open=0 | plan blocker=TIMELINE_NOT_SET |
 -- export secret column=absent | export bad table=refused 22023 |
 -- same person=refused 42501 | switched off=refused 42501 |
 -- on without timeline=refused 23514 | timeline set=AUDIT_RETENTION |
+-- test org=true/deletable | real org test=false |
 -- too young=refused 22023 | hold=LEGAL_HOLD | env open=ENVIRONMENT_STILL_OPEN |
 -- purged rows>0=true | rows left=0 | audit left=0 | merges left=0 |
 -- request=completed | vendor audit=1 | other org rows kept=true |
@@ -14,6 +15,8 @@ do $t$
 declare
   u1 constant uuid := '11111111-2190-0000-0000-000000000001';
   u2 constant uuid := '11111111-2190-0000-0000-000000000002';
+  u3 constant uuid := '11111111-2190-0000-0000-000000000003';
+  tt uuid;
   t uuid;
   other uuid;
   env uuid;
@@ -34,8 +37,14 @@ begin
   t := create_tenant_with_owner('Fixture Purge', 'fx-purge219');
   other := create_tenant_with_owner('Fixture Keep', 'fx-keep219');
   perform set_config('role', 'postgres', true);
+  tt := create_tenant_with_owner('Fixture Test Org', 'e2e-purge219');
+  perform set_config('role', 'postgres', true);
   env := create_tenant_environment(t, 'development');
   update tenants set status = 'deprovisioned' where id = env;
+  -- A member with a real address makes t a real organization (0226: test organizations skip the audit rule).
+  insert into auth.users (id, email) values (u3, 'fx-purge219c@acme-real.invalid');
+  insert into users (id, email) values (u3, 'fx-purge219c@acme-real.invalid') on conflict (id) do nothing;
+  insert into tenant_memberships (tenant_id, user_id, status) values (t, u3, 'active');
 
   insert into identities (tenant_id, identity_type, display_name) values (t, 'HUMAN', 'Ada') returning id into i1;
   insert into identities (tenant_id, identity_type, display_name) values (t, 'HUMAN', 'Ada 2') returning id into i2;
@@ -58,6 +67,14 @@ begin
   begin update platform_organization_purge_settings set enabled = true; r := r || ' | on without timeline=ALLOWED'; exception when others then r := r || ' | on without timeline=refused ' || sqlstate; end;
   update platform_organization_purge_settings set grace_days = 30, enabled = true;
   r := r || ' | timeline set=' || (select blocker from organization_purge_plan(t));
+  -- A test organization with a fresh audit row is not held by the audit rule, only by the timeline.
+  insert into audit_logs (tenant_id, actor_type, action, object_type, object_id, outcome) values (tt, 'user', 'fixture.action', 'tenant', tt::text, 'success');
+  update tenants set status = 'deprovisioned' where id = tt;
+  set local session_replication_role = replica;
+  update tenants set updated_at = now() - interval '60 days' where id = tt;
+  set local session_replication_role = origin;
+  r := r || ' | test org=' || (select test_organization || '/' || coalesce(blocker, 'deletable') from organization_purge_plan(tt));
+  r := r || ' | real org test=' || (select test_organization from organization_purge_plan(t));
   begin perform purge_organization(req, u2); r := r || ' | too young=ALLOWED'; exception when others then r := r || ' | too young=refused ' || sqlstate; end;
 
   -- Age the organization past its retention (triggers off only for this backdating).
