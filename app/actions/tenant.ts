@@ -25,6 +25,8 @@ export type SetUpOrganizationState = { ok: boolean; error: string | null; name?:
  * Returns what went wrong in words; never reports success for a failure.
  */
 export async function setUpOrganizationAction(_prev: SetUpOrganizationState, formData: FormData): Promise<SetUpOrganizationState> {
+  // Signed-in accounts only; the database also refuses a call without one.
+  if (!(await getSessionUser())) return { ok: false, error: "Sign in to create an organization." };
   const name = String(formData.get("name") ?? "").trim();
   const prefix = String(formData.get("prefix") ?? "").trim().toLowerCase();
   const environment = String(formData.get("environment") ?? "production");
