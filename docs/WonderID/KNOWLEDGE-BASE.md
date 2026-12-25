@@ -170,6 +170,8 @@ A gap between them, such as access the agent shouldn't have or something it did 
   - *Enforce:* the agent is told to allow or block the action, against its contract and access. A platform administrator switches it on for an organization. If no decision can be worked out, the answer is block.
 - **Emergency controls:** an organization-wide stop, or blocking a tool, an MCP server or a session. They block at once, in both modes. To stop one agent, suspend it.
 - **API keys:** each agent can have its own API key for the gateway.
+- **Request ids:** repeating a request with the same id returns the first decision rather than making a second one. Reusing an id for a different request is refused. A repeated request is still blocked if an emergency control has been engaged since the first answer.
+- **State changes:** a request counts as changing something if its action or the tool it calls says so (for example a tool named `delete_…` or `drop_…`), so a restricted agent cannot call such a tool by describing it as a read.
 
 **Inventories**
 - MCP servers, their tools (classified as read or write) and resources.
@@ -724,6 +726,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | Runtime Gateway hardened after attack tests: a request id reused for a different request is refused, an emergency control engaged after the first answer also blocks its repeats, and a request that calls a destructive tool counts as a change even when it is described as a read. |
 | 25 Dec 2026 | The sign-up form can ask for a short robot check (Cloudflare Turnstile) before an account is created. It is on once WonderID sets its keys; signing in is unchanged. |
 | 25 Dec 2026 | Mail server pages (Email (SMTP) and the vendor console's Email) let you type the address a test e-mail goes to. |
 | 24 Dec 2026 | One account can create at most 10 organizations a day, and every new organization is recorded in its audit log however it was created. |

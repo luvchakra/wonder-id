@@ -36,7 +36,8 @@ begin
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', other, 'role', 'authenticated')::text, true);
   r := r || ' | other sees=' || (select count(*) from my_managed_organizations() where tenant_id in (t, e));
-  r := r || ' | other owner of t=' || is_organization_owner(t);
+  -- 0224 (ID-11): is_organization_owner() is no longer callable directly.
+  begin perform is_organization_owner(t); r := r || ' | direct owner check=ALLOWED'; exception when others then r := r || ' | direct owner check=refused ' || sqlstate; end;
   begin perform owner_rename_organization(t, 'Hijack'); r := r || ' | other renames=ALLOWED'; exception when others then r := r || ' | other renames=refused ' || sqlstate; end;
   begin perform owner_set_organization_disabled(e, true); r := r || ' | other disables=ALLOWED'; exception when others then r := r || ' | other disables=refused ' || sqlstate; end;
   r := r || ' | other reads orders=' || (select count(*) from environment_orders where tenant_id = t);
