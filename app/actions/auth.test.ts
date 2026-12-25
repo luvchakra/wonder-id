@@ -14,20 +14,91 @@ vi.mock("@/lib/security/rateLimiter", async (importOriginal) => {
 });
 
 const resetPasswordForEmailMock = vi.fn();
+const signUpMock = vi.fn();
 const updateUserMock = vi.fn();
 const getUserMock = vi.fn();
+const getClaimsMock = vi.fn();
+const signOutMock = vi.fn();
+const verifySignInMock = vi.fn();
+const verifySignOutMock = vi.fn();
+const membershipsMock = vi.fn();
+const writeAuditMock = vi.fn();
+vi.mock("@/lib/audit/writeAudit", () => ({ writeAudit: (...args: unknown[]) => writeAuditMock(...args) }));
 vi.mock("@/lib/db/supabaseServer", () => ({
+  supabaseSignInClient: () => ({
+    auth: {
+      signInWithPassword: (...args: unknown[]) => verifySignInMock(...args),
+      signOut: (...args: unknown[]) => verifySignOutMock(...args),
+    },
+  }),
+  supabaseServiceRole: () => ({
+    from: () => ({ select: () => ({ eq: () => ({ eq: () => membershipsMock() }) }) }),
+  }),
   supabaseServer: async () => ({
     auth: {
+      getClaims: (...args: unknown[]) => getClaimsMock(...args),
+      signOut: (...args: unknown[]) => signOutMock(...args),
       resetPasswordForEmail: (...args: unknown[]) => resetPasswordForEmailMock(...args),
+      signUp: (...args: unknown[]) => signUpMock(...args),
       updateUser: (...args: unknown[]) => updateUserMock(...args),
       getUser: (...args: unknown[]) => getUserMock(...args),
     },
   }),
-  supabaseServiceRole: vi.fn(),
 }));
 
-const { requestPasswordResetAction, updatePasswordAction } = await import("./auth");
+const { requestPasswordResetAction, signUpAction, updatePasswordAction } = await import("./auth");
+
+const EMAIL_NOT_SENT = /couldn't send the email just now/;
+
+describe("signUpAction", () => {
+  beforeEach(() => {
+    headersMap.clear();
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: { id: "u1" } }, error: null });
+  });
+
+  it("is rate-limited before Supabase is ever called", async () => {
+    checkAndRecordAttemptMock.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 3600 });
+    const result = await signUpAction("new@example.com", "long-enough-pw");
+    expect(result.ok).toBe(false);
+    expect(signUpMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the confirmation link back through the shared callback on the address the person used", async () => {
+    headersMap.set("host", "acme.id.wonderapps.biz");
+    headersMap.set("x-forwarded-proto", "https");
+    await signUpAction("new@example.com", "long-enough-pw");
+    expect(signUpMock).toHaveBeenCalledWith({
+      email: "new@example.com",
+      password: "long-enough-pw",
+      options: { emailRedirectTo: "https://acme.id.wonderapps.biz/auth/callback" },
+    });
+  });
+
+  it("reports that confirmation is needed when Supabase returns no session", async () => {
+    expect(await signUpAction("new@example.com", "long-enough-pw")).toEqual({ ok: true, needsConfirmation: true });
+  });
+
+  it("reports no confirmation needed when Supabase returns a session", async () => {
+    signUpMock.mockResolvedValueOnce({ data: { session: { access_token: "x" }, user: { id: "u1" } }, error: null });
+    expect(await signUpAction("new@example.com", "long-enough-pw")).toEqual({ ok: true, needsConfirmation: false });
+  });
+
+  it("says plainly that the email was not sent when the email quota is spent", async () => {
+    signUpMock.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: { message: "email rate limit exceeded", code: "over_email_send_rate_limit" },
+    });
+    const result = await signUpAction("new@example.com", "long-enough-pw");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(EMAIL_NOT_SENT);
+  });
+
+  it("passes any other Supabase error through unchanged", async () => {
+    signUpMock.mockResolvedValueOnce({ data: { session: null, user: null }, error: { message: "Password is too weak" } });
+    expect(await signUpAction("new@example.com", "long-enough-pw")).toEqual({ ok: false, error: "Password is too weak" });
+  });
+});
 
 describe("requestPasswordResetAction", () => {
   beforeEach(() => {
@@ -61,37 +132,105 @@ describe("requestPasswordResetAction", () => {
   });
 
   it("surfaces a real Supabase error rather than swallowing it", async () => {
+    resetPasswordForEmailMock.mockResolvedValueOnce({ error: { message: "Unable to validate email address" } });
+    const result = await requestPasswordResetAction("user@example.com");
+    expect(result).toEqual({ ok: false, error: "Unable to validate email address" });
+  });
+
+  it("says plainly that the reset email was not sent when the email quota is spent", async () => {
     resetPasswordForEmailMock.mockResolvedValueOnce({ error: { message: "email rate limit exceeded" } });
     const result = await requestPasswordResetAction("user@example.com");
-    expect(result).toEqual({ ok: false, error: "email rate limit exceeded" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(EMAIL_NOT_SENT);
   });
 });
 
-describe("updatePasswordAction", () => {
+describe("updatePasswordAction (ID-25)", () => {
+  const now = () => Math.floor(Date.now() / 1000);
+  const recoveryClaims = (ageSeconds: number) => ({ data: { claims: { amr: [{ method: "recovery", timestamp: now() - ageSeconds }] } } });
+  const passwordClaims = { data: { claims: { amr: [{ method: "password", timestamp: now() - 60 }] } } };
+
   beforeEach(() => {
-    updateUserMock.mockReset();
-    getUserMock.mockReset();
+    updateUserMock.mockReset().mockResolvedValue({ error: null });
+    getUserMock.mockReset().mockResolvedValue({ data: { user: { id: "u1", email: "u1@example.com" } } });
+    getClaimsMock.mockReset().mockResolvedValue(passwordClaims);
+    signOutMock.mockReset().mockResolvedValue({ error: null });
+    verifySignInMock.mockReset().mockResolvedValue({ data: { session: { access_token: "t" } }, error: null });
+    verifySignOutMock.mockReset().mockResolvedValue({ error: null });
+    membershipsMock.mockReset().mockResolvedValue({ data: [{ tenant_id: "t1" }, { tenant_id: "t2" }] });
+    writeAuditMock.mockReset();
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
   });
 
-  it("refuses when there is no active (recovery) session", async () => {
+  it("refuses when there is no session", async () => {
     getUserMock.mockResolvedValueOnce({ data: { user: null } });
     const result = await updatePasswordAction("a-new-password-123");
     expect(result.ok).toBe(false);
     expect(updateUserMock).not.toHaveBeenCalled();
   });
 
-  it("updates the password when a session is present", async () => {
-    getUserMock.mockResolvedValueOnce({ data: { user: { id: "u1" } } });
-    updateUserMock.mockResolvedValueOnce({ error: null });
-    const result = await updatePasswordAction("a-new-password-123");
-    expect(result).toEqual({ ok: true });
-    expect(updateUserMock).toHaveBeenCalledWith({ password: "a-new-password-123" });
+  it("enforces the 8-character minimum on the server", async () => {
+    getClaimsMock.mockResolvedValueOnce(recoveryClaims(30));
+    const result = await updatePasswordAction("short12");
+    expect(result).toEqual({ ok: false, error: "Use at least 8 characters." });
+    expect(updateUserMock).not.toHaveBeenCalled();
   });
 
-  it("surfaces a Supabase validation error (e.g. a too-weak password)", async () => {
-    getUserMock.mockResolvedValueOnce({ data: { user: { id: "u1" } } });
-    updateUserMock.mockResolvedValueOnce({ error: { message: "Password should be at least 6 characters" } });
-    const result = await updatePasswordAction("short");
-    expect(result).toEqual({ ok: false, error: "Password should be at least 6 characters" });
+  it("a fresh reset-link session sets the password without the current one, signs out other sessions and audits", async () => {
+    getClaimsMock.mockResolvedValueOnce(recoveryClaims(60));
+    const result = await updatePasswordAction("a-new-password-123");
+    expect(result).toEqual({ ok: true });
+    expect(verifySignInMock).not.toHaveBeenCalled();
+    expect(updateUserMock).toHaveBeenCalledWith({ password: "a-new-password-123" });
+    expect(signOutMock).toHaveBeenCalledWith({ scope: "others" });
+    expect(writeAuditMock).toHaveBeenCalledTimes(2);
+    expect(writeAuditMock.mock.calls.map((c) => (c[0] as { tenantId: string }).tenantId)).toEqual(["t1", "t2"]);
+    expect(writeAuditMock.mock.calls[0][0]).toMatchObject({ action: "auth.password_changed", actorId: "u1", objectId: "u1", metadata: { via: "recovery_link", other_sessions_signed_out: true } });
+  });
+
+  it("an ordinary session without the current password is refused", async () => {
+    const result = await updatePasswordAction("a-new-password-123");
+    expect(result).toEqual({ ok: false, error: "Enter your current password." });
+    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("an old reset-link session counts as ordinary", async () => {
+    getClaimsMock.mockResolvedValueOnce(recoveryClaims(16 * 60));
+    const result = await updatePasswordAction("a-new-password-123");
+    expect(result.ok).toBe(false);
+    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("a wrong current password is refused and nothing changes", async () => {
+    verifySignInMock.mockResolvedValueOnce({ data: { session: null }, error: { message: "Invalid login credentials" } });
+    const result = await updatePasswordAction("a-new-password-123", "wrong");
+    expect(result).toEqual({ ok: false, error: "Your current password is not correct." });
+    expect(updateUserMock).not.toHaveBeenCalled();
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("current-password attempts are rate-limited per user", async () => {
+    checkAndRecordAttemptMock.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 900 });
+    const result = await updatePasswordAction("a-new-password-123", "whatever");
+    expect(result.ok).toBe(false);
+    expect(verifySignInMock).not.toHaveBeenCalled();
+  });
+
+  it("the correct current password changes it, ends the checking session and audits", async () => {
+    const result = await updatePasswordAction("a-new-password-123", "old-password");
+    expect(result).toEqual({ ok: true });
+    expect(verifySignInMock).toHaveBeenCalledWith({ email: "u1@example.com", password: "old-password" });
+    expect(verifySignOutMock).toHaveBeenCalledWith({ scope: "local" });
+    expect(signOutMock).toHaveBeenCalledWith({ scope: "others" });
+    expect(writeAuditMock.mock.calls[0][0]).toMatchObject({ metadata: { via: "current_password" } });
+  });
+
+  it("surfaces a Supabase validation error and audits nothing", async () => {
+    getClaimsMock.mockResolvedValueOnce(recoveryClaims(30));
+    updateUserMock.mockResolvedValueOnce({ error: { message: "Password is known to be weak" } });
+    const result = await updatePasswordAction("a-new-password-123");
+    expect(result).toEqual({ ok: false, error: "Password is known to be weak" });
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(writeAuditMock).not.toHaveBeenCalled();
   });
 });

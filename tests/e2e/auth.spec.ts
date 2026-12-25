@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { E2E_PASSWORD, TEST_USERS, authFile } from "./support/testUsers";
 
 /**
@@ -51,7 +52,11 @@ test.describe("unauthenticated", () => {
     await page.getByLabel("Email").fill(TEST_USERS.adminOne.email);
     await page.getByRole("textbox", { name: "Password" }).fill(E2E_PASSWORD);
     await page.getByRole("button", { name: "Sign up", exact: true }).click();
-    await expect(page).not.toHaveURL(/\/sign-up/, { timeout: 10_000 });
+    // Same answer as a fresh address: "Check your email", or the provider's
+    // email-quota refusal. Never "already registered".
+    await expect(
+      page.getByRole("heading", { name: "Check your email" }).or(page.getByRole("alert").filter({ hasText: /couldn't send the email/i })),
+    ).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/already registered|already exists|user already registered/i)).toHaveCount(0);
   });
 
@@ -143,6 +148,17 @@ test.describe("unauthenticated", () => {
         await page.unroute("**/auth/v1/authorize**");
       }
     }
+  });
+
+  test("the SSO button is offered only when SSO can work, never as a dead button", async ({ page }) => {
+    // Sign-in reads Supabase Auth's settings on the server, from the real
+    // project. SAML needs a paid Supabase plan, so while it is off the button
+    // is hidden; once it is on, the button is usable (2026-12-24).
+    await page.goto("/sign-in");
+    const sso = page.getByRole("button", { name: /SSO/ });
+    if ((await sso.count()) === 0) return;
+    await expect(sso).toHaveText("Sign in with SSO");
+    await expect(sso).toBeEnabled();
   });
 
   test("a cancelled or failed social sign-in comes back to sign-in with a fixed, truthful notice", async ({ page }) => {
@@ -261,32 +277,21 @@ test.describe("unauthenticated", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByRole("textbox", { name: "Password" }).fill(E2E_PASSWORD);
     await page.getByRole("button", { name: "Sign up", exact: true }).click();
-    // Whether this Supabase project requires email confirmation determines
-    // the exact landing page (an immediate session -> /onboarding; no
-    // session yet -> /onboarding's own redirect to /sign-in) — both are a
-    // successful, error-free signup.
-    //
-    // A genuinely fresh signup sends a confirmation email, and the project's
-    // built-in SMTP allows only a couple of those per hour, so on a repeated
-    // run the provider answers "email rate limit exceeded" instead. That is
-    // the provider throttling us, not a defect, and it is not something the
-    // app can route around. So the assertion is: the app must either
-    // complete the signup, or surface the provider's own message — never
-    // fail silently or throw. Configure custom SMTP (or enable auto-confirm)
-    // on the project and this tightens back up to the strict form on the
-    // first branch alone.
-    const left = await page
+    // With email confirmation required (this project), a fresh signup has
+    // no session yet, so the page stays put and says "Check your email".
+    // Without confirmation it moves on to onboarding. Either is success.
+    // Otherwise the provider refused: its email quota is spent (shown as
+    // "we couldn't send the email"), or GoTrue rejects example.com as
+    // invalid on this project (QA audit log, 2026-09-25). Never silent.
+    const outcome = page
+      .getByRole("heading", { name: "Check your email" })
+      .or(page.getByRole("alert").filter({ hasText: /couldn't send the email|email address .* is invalid/i }));
+    const movedOn = page
       .waitForURL((u) => !/\/sign-up/.test(u.pathname), { timeout: 10_000 })
       .then(() => true)
       .catch(() => false);
-    if (!left) {
-      // The provider's two throttling/validation answers, surfaced verbatim.
-      // GoTrue also validates the address's domain on this project and now
-      // rejects example.com ("Email address … is invalid") on most runs —
-      // same category as the rate limit: the provider refusing, shown to
-      // the user, not an app defect (QA audit log, 2026-09-25).
-      await expect(page.getByRole("alert").filter({ hasText: /email rate limit exceeded|email address .* is invalid/i })).toBeVisible();
-    }
+    const shown = outcome.waitFor({ timeout: 10_000 }).then(() => true).catch(() => false);
+    expect((await Promise.all([movedOn, shown])).some(Boolean)).toBe(true);
   });
 });
 
@@ -363,8 +368,12 @@ test.describe("rate limiting — FOUNDATION-P0-05.3", () => {
       // has now recorded 5 attempts for this email within the hour. But
       // the attempt must be allowed to COMPLETE before navigating away, or
       // it is aborted in flight and never recorded — see the same fix in
-      // the password-reset rate-limit test below.
-      await expect(page.getByRole("button", { name: "Sign up", exact: true })).toBeEnabled();
+      // the password-reset rate-limit test below. Where Supabase can send the
+      // email (the throwaway E2E database's mail catcher), the form gives way
+      // to "Check your email"; where its email quota is spent, the form stays.
+      await expect(
+        page.getByRole("button", { name: "Sign up", exact: true }).and(page.locator(":enabled")).or(page.getByRole("heading", { name: "Check your email" })),
+      ).toBeVisible();
       await page.goto("/sign-up");
     }
     await page.getByLabel("Email").fill(email);
@@ -391,14 +400,16 @@ test.describe("password reset — forgot/update password", () => {
     // account sends a real email, so it competes with every other spec's
     // signups for this project's built-in-SMTP quota (documented on the
     // "fresh, valid email" sign-up test above: a couple sends per hour) —
-    // asserting the generic message OR Supabase's own quota message is the
-    // same defensive pattern that test already established. Either way,
+    // asserting the generic message OR the app's own "couldn't send the
+    // email just now" (authEmailError, which replaced Supabase's "email rate
+    // limit exceeded" wording) is the same defensive pattern that test
+    // already established. Either way,
     // nothing enumeration-revealing may appear for either address.
     async function submitAndCheck(email: string) {
       await page.goto("/forgot-password");
       await page.getByLabel("Email").fill(email);
       await page.getByRole("button", { name: "Send reset link", exact: true }).click();
-      await expect(page.getByText(/if an account exists|email rate limit exceeded/i)).toBeVisible();
+      await expect(page.getByText(/if an account exists|couldn't send the email just now/i)).toBeVisible();
       await expect(page.getByText(/no account|not found|no user|does not exist/i)).toHaveCount(0);
     }
     await submitAndCheck(TEST_USERS.adminOne.email);
@@ -432,6 +443,22 @@ test.describe("password reset — forgot/update password", () => {
     await page.goto("/update-password");
     await expect(page.getByText(/link expired/i)).toBeVisible();
     await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
+  });
+
+  test("ID-25: an ordinary signed-in session must give the current password, and a wrong one changes nothing", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: authFile("readOnly") });
+    const page = await context.newPage();
+    await page.goto("/update-password");
+    await expect(page.getByLabel("Current password")).toBeVisible();
+    await page.getByLabel("Current password").fill("definitely-the-wrong-password");
+    await page.getByRole("textbox", { name: /^New password/ }).fill("another-password-123");
+    await page.getByLabel("Confirm new password").fill("another-password-123");
+    await page.getByRole("button", { name: "Update password" }).click();
+    await expect(page.getByText("Your current password is not correct.")).toBeVisible();
+    // The session (and so the old password) is untouched.
+    await page.goto("/");
+    await expect(page).not.toHaveURL(/\/sign-in/);
+    await context.close();
   });
 
   // NOT covered here: clicking a real recovery link through to
@@ -565,7 +592,17 @@ test.describe("tenant isolation (UI level)", () => {
     await tenantTwoPage.getByLabel("Agent type").fill("automation");
     await tenantTwoPage.getByRole("button", { name: "Register", exact: true }).click();
     await expect(tenantTwoPage).toHaveURL(/\/agents\/\d+$/);
-    const agentUrl = tenantTwoPage.url();
+    // By the agent's UUID, not its number: numbers are per organization, so
+    // tenant one may have its own agent with the same number (the throwaway
+    // E2E database starts both at 1), and that page is rightly theirs.
+    const { data: agent } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+      .from("agents")
+      .select("id")
+      .eq("agent_name", agentName)
+      .single();
+    const agentUrl = `/agents/${agent!.id}`;
     await tenantTwoContext.close();
 
     const tenantOneContext = await browser.newContext({ storageState: authFile("adminOne") });

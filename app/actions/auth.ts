@@ -1,13 +1,31 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { supabaseServer } from "@/lib/db/supabaseServer";
+import { supabaseServer, supabaseServiceRole, supabaseSignInClient } from "@/lib/db/supabaseServer";
+import { writeAudit } from "@/lib/audit/writeAudit";
+import { MIN_PASSWORD_LENGTH, isFreshRecoverySession } from "@/lib/auth/passwordChange";
 import { getHostTenant } from "@/lib/tenant/hostTenant";
 import { refuseNonMemberOnTenantAddress } from "@/lib/auth/tenantAddressGate";
 import { checkAndRecordAttempt, isDistinguishingClientIp, type RateLimitResult } from "@/lib/security/rateLimiter";
 import { SESSION_STARTED_COOKIE, SESSION_LAST_SEEN_COOKIE } from "@/lib/tenant/sessionSecurity";
 
 type AuthActionResult = { ok: true } | { ok: false; error: string };
+type SignUpResult = { ok: true; needsConfirmation: boolean } | { ok: false; error: string };
+
+/**
+ * Supabase Auth refuses to send when its email quota is spent (code
+ * over_email_send_rate_limit, "email rate limit exceeded"). Say plainly
+ * that the email was not sent, instead of the provider's wording.
+ */
+const EMAIL_NOT_SENT_MESSAGE =
+  "We couldn't send the email just now because too many were sent recently. Please try again later.";
+
+function authEmailError(error: { message: string; code?: string }): string {
+  if (error.code === "over_email_send_rate_limit" || /email rate limit exceeded/i.test(error.message)) {
+    return EMAIL_NOT_SENT_MESSAGE;
+  }
+  return error.message;
+}
 
 async function clientIp(): Promise<string> {
   const h = await headers();
@@ -100,7 +118,17 @@ async function stampSessionCookies() {
   cookieStore.set(SESSION_LAST_SEEN_COOKIE, now, cookieOpts);
 }
 
-export async function signUpAction(email: string, password: string): Promise<AuthActionResult> {
+/**
+ * The confirmation link returns through the shared callback, which
+ * exchanges its code for a session and sends a new account on to
+ * /onboarding/start. Without emailRedirectTo the link would land on the
+ * site's home page with a code nothing exchanges. When the project
+ * requires confirmation, signUp returns no session: needsConfirmation
+ * tells the page to say "check your email" rather than move on. An
+ * address that is already registered answers the same way (no session,
+ * no error), so the form still reveals nothing about who has an account.
+ */
+export async function signUpAction(email: string, password: string): Promise<SignUpResult> {
   const ip = await clientIp();
   const checks: Promise<RateLimitResult>[] = [checkAndRecordAttempt("signup:email", email.toLowerCase(), SIGNUP_LIMIT)];
   if (isDistinguishingClientIp(ip)) checks.push(checkAndRecordAttempt("signup:ip", ip, SIGNUP_LIMIT));
@@ -109,10 +137,15 @@ export async function signUpAction(email: string, password: string): Promise<Aut
     return { ok: false, error: "Too many sign-up attempts from this location. Please try again later." };
   }
 
+  const origin = await siteOrigin();
   const supabase = await supabaseServer();
-  const { error } = await supabase.auth.signUp({ email, password });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${origin}/auth/callback` },
+  });
+  if (error) return { ok: false, error: authEmailError(error) };
+  return { ok: true, needsConfirmation: !data.session };
 }
 
 /**
@@ -146,19 +179,53 @@ export async function requestPasswordResetAction(email: string): Promise<AuthAct
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/callback?next=/update-password`,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: authEmailError(error) };
   return { ok: true };
 }
 
+const PASSWORD_CHANGE_LIMIT = { maxAttempts: 5, windowSeconds: 15 * 60 };
+
 /**
- * Completes the forgot-password flow. Requires an active session — the one
- * established by exchanging the recovery link's code in
- * app/auth/callback/route.ts — rather than accepting a token directly, so
- * this action has nothing token-shaped to validate itself; Supabase Auth
- * already refused to issue that session for an invalid/expired/already-used
- * link.
+ * Checks the current password on a separate, in-memory client, so the
+ * browser's session is untouched, then ends the session that check opened.
  */
-export async function updatePasswordAction(newPassword: string): Promise<AuthActionResult> {
+async function currentPasswordMatches(email: string, password: string): Promise<boolean> {
+  const client = supabaseSignInClient();
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error || !data.session) return false;
+  await client.auth.signOut({ scope: "local" });
+  return true;
+}
+
+/** One audit event in each organization the person is an active member of (#11). */
+async function auditPasswordChange(userId: string, via: "recovery_link" | "current_password", otherSessionsEnded: boolean): Promise<void> {
+  const { data } = await supabaseServiceRole().from("tenant_memberships").select("tenant_id").eq("user_id", userId).eq("status", "active");
+  const tenantIds = [...new Set(((data ?? []) as { tenant_id: string }[]).map((m) => m.tenant_id))];
+  await Promise.all(
+    tenantIds.map((tenantId) =>
+      writeAudit({
+        tenantId,
+        actorId: userId,
+        actorType: "user",
+        action: "auth.password_changed",
+        objectType: "user",
+        objectId: userId,
+        outcome: "success",
+        metadata: { via, other_sessions_signed_out: otherSessionsEnded },
+      }),
+    ),
+  );
+}
+
+/**
+ * Sets a new password (ID-25). Allowed with a fresh recovery session (the
+ * forgot-password link, exchanged in app/auth/callback/route.ts) or, for
+ * any other session, only with the correct current password. The new
+ * password must be at least MIN_PASSWORD_LENGTH characters. On success
+ * every other session of the account is signed out and the change is
+ * audited; this browser stays signed in.
+ */
+export async function updatePasswordAction(newPassword: string, currentPassword?: string): Promise<AuthActionResult> {
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -166,7 +233,26 @@ export async function updatePasswordAction(newPassword: string): Promise<AuthAct
   if (!user) {
     return { ok: false, error: "This password reset link has expired or already been used. Request a new one." };
   }
+  if (typeof newPassword !== "string" || newPassword.length < MIN_PASSWORD_LENGTH) {
+    return { ok: false, error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+  }
+
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const recovery = isFreshRecoverySession(claimsData?.claims?.amr);
+  if (!recovery) {
+    if (!currentPassword || !user.email) return { ok: false, error: "Enter your current password." };
+    const limit = await checkAndRecordAttempt("password-change:user", user.id, PASSWORD_CHANGE_LIMIT);
+    if (!limit.allowed) return { ok: false, error: "Too many attempts. Please try again later." };
+    if (!(await currentPasswordMatches(user.email, currentPassword))) {
+      return { ok: false, error: "Your current password is not correct." };
+    }
+  }
+
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) return { ok: false, error: error.message };
+
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+  if (signOutError) console.error("updatePasswordAction: other sessions not signed out", { error: signOutError.message });
+  await auditPasswordChange(user.id, recovery ? "recovery_link" : "current_password", !signOutError);
   return { ok: true };
 }

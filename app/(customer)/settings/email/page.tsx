@@ -1,13 +1,14 @@
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
-import { getSmtpSettings, presetForHost, SMTP_PRESETS } from "@/modules/operations/service";
+import { emailDeliveryConfigured, getSmtpSettings, presetForHost, SMTP_PRESETS } from "@/modules/operations/service";
 import { Card, CardBody, CardHeader, RecordProvenance, StatusBadge } from "@/modules/ui";
 import { SmtpSettingsForm } from "./SmtpSettingsForm";
 
 // Owner test feedback item 14 (2026-10-20): the organization's own outgoing
 // mail server. When it is set and turned on, notifications and invitations
-// go out through it; otherwise through WonderID's own provider.
+// go out through it; otherwise through WonderID's own mail server, when one
+// is set up (2026-12-24), and with neither the badge says no e-mail is sent.
 export default async function EmailSettingsPage() {
   let ctx;
   try {
@@ -18,7 +19,7 @@ export default async function EmailSettingsPage() {
     throw err;
   }
 
-  const saved = await getSmtpSettings(ctx.tenantId!);
+  const [saved, emailReady] = await Promise.all([getSmtpSettings(ctx.tenantId!), emailDeliveryConfigured(ctx.tenantId!)]);
   const test = saved?.lastTestAt
     ? saved.lastTestOk
       ? { tone: "success" as const, text: "Last test sent" }
@@ -41,7 +42,7 @@ export default async function EmailSettingsPage() {
               {saved ? (
                 saved.enabled ? <StatusBadge tone="success">In use</StatusBadge> : <StatusBadge tone="neutral">Turned off</StatusBadge>
               ) : (
-                <StatusBadge tone="neutral">Not set up: WonderID sends your e-mail</StatusBadge>
+                <StatusBadge tone="neutral">{emailReady ? "Not set up: WonderID sends your e-mail" : "Not set up: no e-mail is sent"}</StatusBadge>
               )}
               {test ? <StatusBadge tone={test.tone}>{test.text}</StatusBadge> : null}
             </div>

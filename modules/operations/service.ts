@@ -11,9 +11,10 @@ import "server-only";
 
 export { listAuditLogs, exportAuditLogs, listObjectActivity, listObjectHistory } from "./audit";
 export { toCsv } from "./csv";
-export { sendTenantEmail, tenantEmailSender } from "./email";
+export { emailDeliveryConfigured, sendPlatformEmail, sendTenantEmail, tenantEmailSender } from "./email";
+export { getPlatformSmtpSettings, savePlatformSmtpSettings, removePlatformSmtpSettings, sendPlatformSmtpTest, type PlatformSmtpView } from "./platformSmtp";
 export { getSmtpSettings, saveSmtpSettings, removeSmtpSettings, sendSmtpTest, type SmtpSettingsView } from "./smtpSettings";
-export { checkSmtpSettings, presetForHost, SMTP_DEFAULT_PORT, SMTP_PRESETS, type SmtpPreset, type SmtpSecurity, type SmtpSettingsInput } from "./smtpRules";
+export { checkSmtpSettings, smtpTestRecipient, presetForHost, SMTP_DEFAULT_PORT, SMTP_PRESETS, type SmtpPreset, type SmtpSecurity, type SmtpSettingsInput } from "./smtpRules";
 export { notify, wasRecentlyNotified, listNotifications, markNotificationRead, listNotificationPreferences, setNotificationPreference } from "./notifications";
 export { search, maskRiskField } from "./search";
 export {

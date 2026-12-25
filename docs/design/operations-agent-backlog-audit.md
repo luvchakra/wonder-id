@@ -1134,3 +1134,56 @@ the Identity audit log). It wraps `listObjectActivity()` (as the user, under
 RLS, tenant-filtered, `audit_logs_tenant_object_idx`) and names the user
 actors those events carry, from the global users table, names only (the
 record-provenance pattern). No new writer; `writeAudit()` stays the only one.
+
+## 2026-12-24 — Notification settings say when email isn't set up
+
+Gap review (24 Dec): production has no `RESEND_API_KEY` and no organization
+has its own mail server, so notifications and invitations stay in the app,
+while Organization Settings › Notifications showed "Email: On (mandatory)".
+New `emailDeliveryConfigured(tenantId)` (`modules/operations/email.ts`,
+exported from `service.ts`) reports whether either channel exists, using the
+same `resolveChannel()` the senders use; it never throws and counts an
+unreadable setting as not set up. The Notifications page reads it beside the
+preferences (one `Promise.all`) and shows Email as "Not set up", with one
+line linking to Email (SMTP), when there is no channel. Help guide updated.
+Invitations already reported "No email was sent" honestly (unchanged).
+Sending itself starts once the owner saves the provider key and sender in
+Vercel; no code change needed for that. Verified: `npx vitest run
+modules/operations/email.test.ts modules/ui/help` (3 files, 30 passed),
+eslint on changed files clean, typecheck clean apart from the known
+`app/welcome` image errors.
+
+## 2026-12-24 — WonderID's own mail server, set in the vendor console
+
+Owner: "use godaddy email", then "smtp config should be in platform admin
+page". New `platform_smtp_settings` (migration `0218`, one row, no
+tenant_id, RLS on with no client policy, provenance trigger, in
+`PROVENANCE_TABLES`), owned by Operations. `modules/operations/platformSmtp.ts`
+reads, saves (password via `encryptSecret`, kept when left blank), removes
+and tests it; every change goes to the platform audit log (no password).
+`resolvePlatformSmtp()` uses the console's row, else the `PLATFORM_SMTP_*`
+variables (`lib/db/env.ts`), else nothing. E-mail order is now: the
+organization's server, then WonderID's server, then Resend.
+`sendPlatformEmail({ to, subject, text })` sends WonderID's own messages
+(for the sign-up e-mail hook) and never uses an organization's server.
+Vendor console page `/platform-admin/email` reuses the organization form
+(`SmtpSettingsForm`, now taking `actions` and `switchLabel`); actions in
+`app/actions/platformSmtp.ts` call `requirePlatformAdmin()`. The
+organization Email (SMTP) page says "no e-mail is sent" when neither server
+exists. `platform-admin/service` now exports `writePlatformAudit`.
+Verified: vitest on modules/operations, app/actions/platformSmtp,
+app/actions/smtp, lib/provenance, tests/architecture and the email settings
+page (18 files, 132 passed, including denied-user tests), eslint clean,
+typecheck clean apart from the known `app/welcome` image errors. Migration
+not yet applied: waiting for the owner's go-ahead (single database, so it
+reaches production).
+
+## 2026-12-25 — Test e-mail goes to an address you type
+
+Owner asked for a test button where he can enter his own address. Both mail
+server forms (organization Email (SMTP) and Platform admin › Email) now have
+"Send test to"; blank means the signed-in person's own address, as before.
+`smtpTestRecipient()` (`smtpRules.ts`, pure) validates it, rejecting
+anything that is not one address (no header injection). Verified: vitest on
+modules/operations, app/actions and the email settings page (130 passed),
+eslint clean, typecheck clean apart from the known `app/welcome` images.

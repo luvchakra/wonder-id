@@ -33,6 +33,7 @@ const NO_CLIENT_POLICY: Record<string, string> = {
   platform_organization_profiles: "vendor-only (0162)",
   billing_webhook_events: "vendor-side webhook intake (0102)",
   billing_adjustments: "vendor-side, maker-checker (0102)",
+  organization_purge_requests: "vendor-only four-eyes deletion requests; outlives the organization it deletes (0219)",
   // Secrets and machine credentials: only the service role, filtered by tenant in code (#10).
   integration_credentials: "encrypted secrets (0021)",
   platform_ai_provider_configs: "encrypted provider keys (0057)",
@@ -42,6 +43,7 @@ const NO_CLIENT_POLICY: Record<string, string> = {
   connector_receivers: "receiver credentials (0109)",
   connector_files: "uploaded files, service role with a tenant filter (0111)",
   automation_credential_usage: "rate-limit counter, service role only (0126)",
+  vault_credential_versions: "the vault's encrypted passwords, read only to reveal an approved checkout (0216)",
 };
 
 type Table = { name: string; hasTenantId: boolean; rls: boolean; policies: number; createdIn: string };

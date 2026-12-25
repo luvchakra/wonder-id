@@ -1,7 +1,6 @@
 import "server-only";
 
 import { supabaseServer } from "@/lib/db/supabaseServer";
-import { writeAudit } from "@/lib/audit/writeAudit";
 import { firstOrganizationName, newTenantSlug } from "./organizationName";
 
 /**
@@ -42,15 +41,6 @@ export async function ensureFirstOrganization(): Promise<{ tenantId: string; nam
   }
   if (typeof tenantId !== "string") return null;
 
-  await writeAudit({
-    tenantId,
-    actorId: user.id,
-    actorType: "user",
-    action: "tenant.created",
-    objectType: "tenant",
-    objectId: tenantId,
-    outcome: "success",
-    metadata: { automatic: true, reason: "first_sign_in" },
-  });
+  // ID-27: the database wrote the `tenant.created` audit event, marked automatic (migration 0221).
   return { tenantId, name };
 }

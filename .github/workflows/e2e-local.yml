@@ -1,0 +1,126 @@
+name: E2E (Playwright, throwaway database)
+
+# The Playwright suite against a throwaway Supabase built from this
+# repository's migrations (scripts/e2e-local-db.sh), on GitHub's machines.
+# Added 2026-12-24: runs against the production Supabase project filled its
+# audit_logs with test events (96% of the table, about 12 MB a week, kept a
+# year by §18.3.6) toward the Free plan's 500 MB cap. Here every run starts
+# from an empty database and leaves nothing behind. It needs no secrets: the
+# local stack's keys, the encryption key and the cron secret are made up per
+# run. The repository is public, so these runners cost nothing.
+#
+# Differences from the Vercel run (e2e.yml): no call to production's edge
+# (E2E_INGRESS_URL is unset, so that one check of WID-H08 is skipped), and
+# screenshot baselines are the Ubuntu ones (`*-linux.png`).
+on:
+  schedule:
+    # 02:47 IST, the nightly's old slot (GitHub delays runs at busy minutes,
+    # see e2e.yml).
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: "Spec files to run (space-separated); empty runs the full suite"
+        required: false
+        default: ""
+      record_baselines:
+        description: "Write missing screenshot baselines for this machine (`*-github.png`); they are kept as the run's artifact for review"
+        type: boolean
+        required: false
+        default: false
+  pull_request:
+    paths:
+      - ".github/workflows/e2e-local.yml"
+      - "scripts/e2e-local-db.sh"
+      - "supabase/e2e/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-local-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    # Four jobs, each with its own throwaway database and one worker: specs
+    # change shared E2E users (roles granted to the read-only member, for
+    # one), so two tests at once on one database can see each other's state.
+    # The suite took 7.5 minutes with 3 workers on one database (24 Dec 2026);
+    # against about 2 hours in four Vercel builds.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Start the throwaway database
+        run: scripts/e2e-local-db.sh start "$GITHUB_ENV"
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium >/dev/null
+
+      - name: Build the app
+        run: npm run build >/dev/null
+
+      # Same server settings as playwright.config.ts's webServer and
+      # scripts/e2e-on-vercel.sh.
+      - name: Start the app
+        run: |
+          OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
+          for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
+          echo "The app did not start"; tail -50 /tmp/e2e-server.log; exit 1
+
+      # The input goes through an environment variable; only tests/e2e/*.spec.ts
+      # paths are accepted from it.
+      - name: Run the suite
+        env:
+          SPECS_INPUT: ${{ inputs.specs }}
+          RECORD: ${{ inputs.record_baselines }}
+          SHARD: ${{ matrix.shard }}
+          E2E_BASE_URL: http://localhost:3100
+          # Screenshot baselines for this machine are `*-github.png`
+          # (playwright.config.ts), recorded here, never on another machine.
+          E2E_SNAPSHOT_ENV: github
+        run: |
+          specs=""
+          for s in $SPECS_INPUT; do
+            if [[ "$s" =~ ^tests/e2e/[A-Za-z0-9._/-]+\.spec\.ts$ ]] && [ -f "$s" ]; then specs="$specs $s"; fi
+          done
+          record=""
+          if [ "$RECORD" = "true" ]; then record="--update-snapshots=missing"; fi
+          if [ -n "$specs" ]; then
+            [ "$SHARD" = "1" ] || { echo "Chosen specs run in the first job only"; exit 0; }
+            npx playwright test $specs $record --workers=1 --reporter=line,html
+          else
+            npx playwright test --shard="$SHARD/4" $record --workers=1 --reporter=line,html
+          fi
+
+      - name: Server errors
+        if: failure()
+        run: grep -E "⨯|Error" /tmp/e2e-server.log | grep -v "aborted" | sort | uniq -c | sort -rn | head -40 || true
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 7
+
+      - name: Keep recorded baselines
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorded-baselines-${{ matrix.shard }}
+          path: tests/e2e/**/*-github.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop the throwaway database
+        if: always()
+        run: scripts/e2e-local-db.sh stop

@@ -6,6 +6,7 @@ import { safeErrorMessage } from "@/lib/security/redact";
 import { sendSmtpMail, type SmtpServer } from "@/modules/integrations/service";
 import type { NotifyEvent } from "@/lib/shared/types/operations";
 import { resolveTenantSmtp } from "./smtpSettings";
+import { resolvePlatformSmtp } from "./platformSmtp";
 
 const RESEND_SEND_URL = "https://api.resend.com/emails";
 
@@ -60,12 +61,51 @@ export async function tenantEmailSender(tenantId: string): Promise<((message: Me
   }
 }
 
+/**
+ * Whether this organization can send e-mail at all (its own mail server, or
+ * WonderID's provider). Screens use it to say what is true: with neither,
+ * notifications and invitations appear only in the app. Never throws; an
+ * unreadable setting counts as not set up.
+ */
+export async function emailDeliveryConfigured(tenantId: string): Promise<boolean> {
+  try {
+    return (await resolveChannel(tenantId)) !== null;
+  } catch (err) {
+    console.error("emailDeliveryConfigured threw", { err: safeErrorMessage(err) });
+    return false;
+  }
+}
+
+/**
+ * One e-mail from WonderID itself, not from an organization (sign-up and
+ * password e-mails): through WonderID's own mail server, never an
+ * organization's. Never throws; "not_configured" when no server or provider
+ * is set up, "failed" when the send was refused or errored.
+ */
+export async function sendPlatformEmail(message: Message): Promise<{ ok: true } | { ok: false; reason: "not_configured" | "failed" }> {
+  try {
+    const channel = await resolveWonderIdChannel();
+    if (!channel) return { ok: false, reason: "not_configured" };
+    return (await deliver(channel, message, "platform")) ? { ok: true } : { ok: false, reason: "failed" };
+  } catch (err) {
+    console.error("sendPlatformEmail threw", { err: safeErrorMessage(err) });
+    return { ok: false, reason: "failed" };
+  }
+}
+
 type Message = { to: string; subject: string; text: string };
 type Channel = { kind: "smtp"; server: SmtpServer; from: string } | { kind: "resend"; apiKey: string; from: string };
 
 async function resolveChannel(tenantId: string): Promise<Channel | null> {
   const smtp = await resolveTenantSmtp(tenantId);
   if (smtp) return { kind: "smtp", ...smtp };
+  return resolveWonderIdChannel();
+}
+
+/** WonderID's own mail server (platform console, then PLATFORM_SMTP_*), then its provider (Resend). */
+async function resolveWonderIdChannel(): Promise<Channel | null> {
+  const platform = await resolvePlatformSmtp();
+  if (platform) return { kind: "smtp", ...platform };
   const apiKey = getResendApiKey();
   const from = getResendFromEmail();
   return apiKey && from ? { kind: "resend", apiKey, from } : null;

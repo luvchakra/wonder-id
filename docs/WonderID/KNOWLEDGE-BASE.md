@@ -53,7 +53,7 @@ The everyday cycle looks like this:
 - **People decide.** Access changes are approved by people. A request policy can approve low- and medium-risk requests automatically, recorded as such; high-risk access always needs a person. Automation credentials and AI never approve.
 
 **What WonderID is not:**
-- It is not your sign-in provider, HR system, password vault or security monitoring tool.
+- It is not your sign-in provider, HR system or security monitoring tool. It does have a vault for privileged passwords (see Privileged credentials and the vault).
 - It works alongside those systems and keeps a record of where each piece of information came from.
 
 ---
@@ -63,8 +63,10 @@ The everyday cycle looks like this:
 **Signing in**
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
-- **Forgotten password:** use "Forgot password" on the sign-in page.
-- **Methods not set up:** a sign-in method your organization hasn't set up shows as unavailable.
+- **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
+- **Changing your password:** signed in, open /update-password and enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
+- **Signing up:** after you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
+- **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
 **Organizations**
 - Each organization's data is completely separate from every other organization's.
@@ -216,7 +218,7 @@ All information from your systems reaches WonderID through **connections**. Ther
   - **Sign in with the provider:** an administrator presses **Connect** on the connection's page and approves on the system's own sign-in page. WonderID keeps the resulting sign-in encrypted and renews it by itself. If the sign-in is revoked, the connection asks to be connected again.
 
 **Syncing**
-- **Schedule:** each connection syncs on a schedule, or on demand with "Sync now".
+- **Schedule:** each connection syncs by hand ("Sync now"), daily or hourly. Hourly syncs start within 15 minutes of each hour; daily ones soon after 05:30 IST.
 - **What happens after a sync:** WonderID updates identities, then accounts, then access, without anyone pressing a button. Each step shows its progress and counts on the connection's page.
 - **Faster scheduled syncs:** a connection type can say how to ask for **only what changed** since the last good sync. Scheduled syncs then read just the changes. If no full read has succeeded in the last day, the next scheduled sync reads in full. Records are marked missing only when every record of that kind was read.
 - **Cut-short runs:** a sync whose read stopped at a limit counts as partial and says why. It never moves the starting point of the next read of only the changes, and never counts as the day's full read.
@@ -282,6 +284,12 @@ An AI assistant can **propose** an onboarding configuration; a person always rev
   - they match no one (*orphan*);
   - they match more than one identity (*ambiguous*);
   - they haven't been used for a set time (*dormant*).
+
+**Privileged credentials and the vault**
+- **The vault** (Administration › Identities › Vault) keeps privileged passwords encrypted. The password is never shown on a page.
+- **Checking one out:** ask with a reason and a time; someone else approves (never yourself); the password is then shown to you **once**, until the time ends. It is then due for rotation: change it on the system and store the new one. Check in when done. One checkout at a time per credential; every step is audited.
+- **Privileged Credentials** (same menu) lists every privileged, shared and service account and whether a vault holds it: not vaulted, rotation failed, rotation overdue, rotated by hand, or vaulted and rotated. It counts WonderID's vault and your own: a CyberArk Privilege Cloud connection, or a CSV export from any other vault. Those connections read which accounts are vaulted and when they were rotated, never a password.
+- When a credential is overdue is set under Governance Settings (90 days unless changed).
 
 **Entitlements and access**
 - Each system's permissions (groups, roles) and who holds them are imported.
@@ -395,6 +403,8 @@ An approved request is not access yet. It becomes access once the change is made
   - disable accounts;
   - add access;
   - create accounts.
+- **Which types can:** Active Directory, LDAP directory, SCIM 2.0, Generic REST API, Windows PowerShell and Saviynt. Every other type is read only: its connection page says so, and approved removals stay tasks for a person.
+- **Saviynt:** removes an entitlement from an account and suspends an account. It first looks the entitlement or account up in Saviynt, and sends nothing unless exactly one matches. A change Saviynt answers as not made fails with Saviynt's reason. Whether Saviynt then removes the access in the application itself depends on how that application is connected in Saviynt; WonderID's next read shows what Saviynt holds.
 - **Off until switched on:** this is off until an administrator turns it on for that connection (the connection's page → "Changes in the system"), and only for the changes its type supports.
 - **No account yet:** for someone with no account, the connection creates the account first, then adds the access once the account appears.
 - **One key per change:** every try at the same change sends the system the same key, so a system that supports these keys makes the change once.
@@ -470,6 +480,7 @@ Findings are raised for:
 - **Calendar and analytics:** the campaigns page has a **Calendar** tab (open campaigns by the month they are due, past due first) and an **Analytics** tab (items reviewed, completion, share revoked, open and overdue items, average time to decide, outcomes, each scope, and the reviewers with the most overdue items). Every figure is counted from the campaigns' own items; one that can't be computed shows "—".
 - **Campaign types:** a campaign starts from a type. **User manager**: managers certify their direct reports' accounts, entitlements and business roles. **Entitlement owner**: the entitlement's owner certifies everyone who holds it (the application's owner when it has none). **Application owner**: the application's business owner, else its technical owner, certifies every account, entitlement and role on it. **Role-based**: a business role's owner certifies everyone assigned to it; revoke ends the assignment. **Event-based**: saved as a template, it starts a campaign for a person when they change department, title, business unit or location, change manager, change employment type or are rehired; their manager reviews what they hold, and a person with nothing to review gets no campaign. **Micro-certification**: one person and one entitlement, reviewed now. **Custom** keeps every setting. In each, a fallback reviewer takes the items nobody else can review.
 - **Templates and preview:** a launch can be saved as a template (scope, who reviews, cadence, days to review) and launched again in one click; Preview counts the items, identities, high-risk items and reviewers a campaign would have before it is launched.
+- **Repeating reviews:** a periodic campaign saved as a template can repeat every month, every 3 months, every 6 months or every year (Repeats, under Also save as a template). The first repeat comes one period after saving; each one starts by itself early on the day it is due, reviewed as the template says, and the template shows when it next starts. A round with nothing to review is skipped. Turn off stops it.
 - **Asking someone:** when a reviewer needs more information, they choose "request information" and can name a colleague by email (the person whose access it is, its owner, anyone who knows). That person is notified, answers once on their own page, and the question and answer stay with the item as evidence. The reviewer still decides.
 - **Evidence:** each decision is captured as evidence.
 - **Who can review:** reviewers can't review their own access.
@@ -662,7 +673,7 @@ runs inside your organization and respects the viewer's permissions.
 
 ## 16. Vendor administration
 
-These pages are for the WonderID service operator only, never for customers:
+These pages are for the WonderID service operator only, never for customers. They need two-step sign-in: an operator who signed in with a password alone is asked for a code from an authenticator app, or sets one up there the first time.
 - **Organizations:** manage organizations and their subscriptions.
 - **Feature flags.**
 - **Usage and limits.**
@@ -670,6 +681,7 @@ These pages are for the WonderID service operator only, never for customers:
 - **Platform branding and health.**
 - **Billing and refunds.**
 - **Platform audit trail.**
+- **Closed organizations' data:** a decommissioned organization's page has a Data section. *Download all data* gives every record as one JSON file, with stored passwords, keys and secrets left out. *Ask to delete* records why; a second operator approves, and only then is everything deleted, with a record kept in the platform audit trail. It can't be deleted while a legal hold is in place, while it has billing invoices (kept as financial records), while one of its environments is open, within 30 days of closing, or while its audit trail is younger than the organization's audit retention (at least a year). Deleting is switched off until WonderID turns it on.
 - **Careers:** WonderID's open positions, shown on the home page and at `/careers`. They are posted in WonderJobs' Hiring section, where the operator ticks "On WonderID careers" for each job. Anyone can open a position and apply (name, email, phone, location, résumé link, LinkedIn and a note). WonderJobs stores the application, emails the applicant a confirmation with a link to see their status or withdraw, emails the hiring team, reminds them after two days without a decision, and emails the applicant at every step (review, interview, offer, hired, not moving forward). The Careers page in the vendor console connects the careers page to WonderJobs: paste the career site's key from WonderJobs, WonderID checks it with WonderJobs, saves it encrypted and uses it straight away (no deployment). It also shows what is live.
 
 ---
@@ -699,7 +711,7 @@ These pages are for the WonderID service operator only, never for customers:
 ## 18. Coming soon
 
 - **Groups pushed over SCIM**, and standard security events (RFC 9967) from identity providers.
-- **A relay** to reach systems inside your own network without opening it up.
+- **A relay** to reach systems inside your own network without opening it up. Until then, connections reach public internet addresses only, and saving a private address (10.x.x.x, or a name ending in .local or .internal) says it can't be reached yet.
 - **Ready-made connections** for Microsoft Entra ID, an HR system (Workday or SuccessFactors) and ServiceNow ticketing.
 - **Reviews for every identity type** on joiner, mover and leaver events.
 - **Your own reports:** a report builder over governed datasets, with an optional read-only SQL mode (see [Creating reports](#creating-reports)).
@@ -712,6 +724,20 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | Mail server pages (Email (SMTP) and the vendor console's Email) let you type the address a test e-mail goes to. |
+| 24 Dec 2026 | One account can create at most 10 organizations a day, and every new organization is recorded in its audit log however it was created. |
+| 24 Dec 2026 | Password and vendor-console sign-in hardened: changing your password while signed in needs your current password, a new password needs at least 8 characters, a change signs you out everywhere else and is audited, and a reset link must be used within 15 minutes. The vendor console now needs two-step sign-in; an operator without an authenticator app sets one up on the way in. |
+| 24 Dec 2026 | Periodic access reviews repeat: a periodic campaign saved as a template can repeat every month, 3 months, 6 months or year, and each repeat starts by itself on the day it is due. Before, "periodic" was only a label and nothing started the next round. |
+| 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
+| 24 Dec 2026 | A closed organization's data can be downloaded in full from its page in the vendor console, to hand back to the customer. Deleting it needs one operator to ask and a second to approve, and waits until the organization has been closed 30 days, its audit trail is past retention, and no legal hold, invoice or open environment remains. Deleting is switched off for now. |
+| 24 Dec 2026 | Sign-up confirmations, password resets and email-change links are sent through WonderID's mail server, the one set under Platform admin › Email, so the mailbox is entered in one place. |
+| 24 Dec 2026 | Sign-in: "Sign in with SSO" is hidden while single sign-on is switched off for WonderID, instead of showing a greyed-out button, and the Single Sign-On settings page says connections are not used yet. Microsoft and LinkedIn buttons stay greyed out until those providers are switched on. |
+| 24 Dec 2026 | Saviynt connections can remove an entitlement from an account and suspend an account, once changes are turned on for them. Connection pages of types that can't change anything say "Read only", and a connection type's page lists what it can change. Saving a private network address says WonderID can't reach private networks yet. |
+| 24 Dec 2026 | Sign-up: after you sign up, the page says “Check your email” and where the confirmation link went; the link brings you back to set up your organization. When too many emails were sent recently, sign-up and “Forgot password?” say the email couldn't be sent instead of failing quietly. |
+| 24 Dec 2026 | WonderID's own mail server (for example a GoDaddy mailbox) is set by WonderID staff in the vendor console under Email. Organizations without their own mail server send notifications and invitations through it. |
+| 24 Dec 2026 | Notification settings show Email as "Not set up" when neither the organization's mail server nor WonderID's email provider is on, instead of "On". Notifications then arrive in the app only. |
+| 24 Dec 2026 | When AI summaries are off, the AI button and Settings › AI say so plainly and tell an administrator to add an OpenAI or Google Gemini key, instead of showing setup steps meant for WonderID staff. When online payment is not available yet, Billing says so and points to WonderID support to change plan. |
+| 24 Dec 2026 | Privileged credentials: a vault for privileged passwords with checkout approved by a second person and shown once, then due for rotation; a Privileged Credentials page showing which privileged accounts are vaulted and rotated, from WonderID's vault, CyberArk Privilege Cloud or a CSV export from another vault. |
 | 24 Dec 2026 | Terms of Service and Privacy Policy pages at `/terms` and `/privacy`, linked from sign-in, sign-up and the home page footer. |
 | 23 Dec 2026 | Separation of duties exceptions: a combination someone holds can be accepted until a date, with a reason and a compensating control, approved by a second person; SoD Violations shows each combination as a violation, waiting, or mitigated until its end date. |
 | 21 Oct 2026 | Entitlements lists one column per attribute (type, application, risk, privilege, requestable, SOX, status, data); each name opens its application's Entitlements tab, where it is edited. Waiting request-policy changes show as one row each, in plain words, and a Tenant Administrator may approve their own with a reason. An identity's Audit history is its last tab. |

@@ -30,9 +30,8 @@ export default async function AiProviderSettingsPage() {
       <h1 className="text-xl font-semibold text-foreground">AI Provider</h1>
       <p className="text-sm text-muted-foreground">
         Powers the AI-Assisted Investigation summaries (findings, evidence bundles,
-        Approved (SHOULD) / Effective Access (CAN) / Observed (DID) comparisons, certification items). Summaries are advisory prose
-        only — no authorization, risk, or remediation decision in WonderID ever
-        depends on an AI output (non-negotiable #9). Supports OpenAI and Google Gemini.
+        Approved (SHOULD) / Effective Access (CAN) / Observed (DID) comparisons, certification items). Summaries are advice only: no access, risk or remediation decision in WonderID
+        depends on them. Works with OpenAI and Google Gemini.
       </p>
 
       <Card>
@@ -48,8 +47,8 @@ export default async function AiProviderSettingsPage() {
           </div>
           <p className="text-sm text-muted-foreground">
             {platformDefaultAvailable
-              ? "A platform-wide default key is available for tenants that don't bring their own."
-              : "No platform-wide default key is configured for this deployment. Bring your own key below, or — if you're the platform operator — set PLATFORM_OPENAI_API_KEY or PLATFORM_GEMINI_API_KEY as a deployment environment variable; there is no Platform Admin page for this setting yet."}
+              ? "WonderID provides a shared key, so summaries work without your own. Add your own key below to use it instead."
+              : "AI summaries are off until your organization adds its own OpenAI or Google Gemini key below. WonderID does not provide a shared key."}
           </p>
           {config && (
             <p className="text-xs text-muted-foreground">

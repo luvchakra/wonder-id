@@ -55,6 +55,8 @@ export const RESOURCE_KINDS = [
   "mcp_resource",
   // FOUNDATION-P0-32: people to invite as members of WonderID (imported from the users page).
   "member",
+  // ACCESS-P0-44: privileged credentials a PAM vault holds (never the secret itself).
+  "credential",
 ] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
@@ -122,6 +124,12 @@ export const CANONICAL_FIELDS: Record<ResourceKind, { required: readonly string[
     required: ["externalId", "email"],
     optional: ["displayName", "roles", "accountType", "authMethod"],
     arrays: ["roles"],
+  },
+  // ACCESS-P0-44: a credential a PAM tool vaults for an account on another system. Metadata only:
+  // which account, whether the vault rotates it, and when it last rotated, was verified and was used.
+  credential: {
+    required: ["externalId", "username"],
+    optional: ["application", "address", "platform", "safe", "managed", "rotationStatus", "lastRotatedAt", "lastVerifiedAt", "lastUsedAt"],
   },
 };
 
@@ -256,6 +264,8 @@ export type HttpRequestSpec = {
   query?: Record<string, string | string[]>;
   headers?: Record<string, string>;
   body?: unknown;
+  /** Writes only: send the body (a flat object) as `application/x-www-form-urlencoded` instead of JSON. */
+  form?: boolean;
 };
 
 export const TRANSFORMS = ["lower", "upper", "trim", "first", "join", "string", "boolean", "not", "date", "number", "split", "present", "filetime"] as const;
@@ -435,8 +445,32 @@ export type LdapWriteSpec = {
  * timeout, a 5xx) sent again without reading the system first. LDAP
  * changes are always repeatable: "already there" counts as done.
  */
+/**
+ * A read made just before an http change, for values the change needs that
+ * WonderID does not keep (Saviynt names an entitlement by endpoint, type and
+ * value, and an endpoint by its security system). Exactly one record must
+ * match; its fields become `{lookup.<as>.<field>}` for later lookups and the
+ * change. No match, several, or a missing field: the change is not sent.
+ */
+export type WriteLookup = {
+  as: string;
+  request: HttpRequestSpec;
+  records?: string | string[];
+  /** Every match must hold: the first non-empty of the paths, as text, equals the filled template. */
+  match: { path: string | string[]; equals: string }[];
+  /** A field path, or paths tried in order (the first non-empty wins). */
+  fields: Record<string, string | string[]>;
+};
+
+/**
+ * How a system that answers 200 to a change it did not make says so
+ * (Saviynt: `errorCode` "0" or "1"). Any other value fails the change as
+ * refused, with the system's message when `message` names it.
+ */
+export type WriteSuccess = { path: string; equals: (string | number | boolean)[]; message?: string | string[] };
+
 export type WriteSpec =
-  | { request: HttpRequestSpec; repeatable?: boolean; ldap?: never; powershell?: never }
+  | { request: HttpRequestSpec; repeatable?: boolean; lookup?: WriteLookup[]; success?: WriteSuccess; ldap?: never; powershell?: never }
   | { ldap: LdapWriteSpec; request?: never; repeatable?: never; powershell?: never }
   /** A PowerShell script (powershell driver); a failure it reports (an error it throws) fails the change. */
   | { powershell: PowerShellSpec; repeatable?: boolean; request?: never; ldap?: never };

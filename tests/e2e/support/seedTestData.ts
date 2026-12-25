@@ -325,6 +325,15 @@ export async function getSeededUserId(email: string): Promise<string> {
   return data.id as string;
 }
 
+async function removeMfaFactors(supabase: SupabaseClient, userId: string): Promise<void> {
+  const { data, error } = await supabase.auth.admin.mfa.listFactors({ userId });
+  if (error) throw new Error(`removeMfaFactors list failed: ${error.message}`);
+  for (const f of data?.factors ?? []) {
+    const { error: deleteError } = await supabase.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+    if (deleteError) throw new Error(`removeMfaFactors delete failed: ${deleteError.message}`);
+  }
+}
+
 export type SeededTestData = {
   tenantIds: { one: string; two: string };
   userIds: Record<TestUserKey, string>;
@@ -358,6 +367,9 @@ export async function seedTestData(): Promise<SeededTestData> {
     }
     if (spec.isPlatformAdmin) {
       await ensurePlatformAdmin(supabase, userId);
+      // ID-24: the vendor console needs two-step sign-in. Start each run
+      // with no authenticator, so auth.setup.ts sets one up and knows its key.
+      await removeMfaFactors(supabase, userId);
     }
   }
 

@@ -242,7 +242,7 @@ owner's action.
 | `windows-powershell` | infrastructure | powershell | a Windows server's local accounts, local groups (Administrators flagged admin), membership, over WinRM; **writes** (once turned on): disable an account, add and remove group members. Not yet certified against a real server with `live.test.ts` |
 | `openbao` | secrets | http | AppRoles, userpass logins, policies, assignments |
 | `kubernetes` | infrastructure | http | service accounts, Roles and ClusterRoles, bindings |
-| `saviynt` | identity provider | http | identities, accounts, endpoints, entitlements, assignments, security systems |
+| `saviynt` | identity provider | http | identities, accounts, endpoints, entitlements, assignments, security systems; **changes:** remove access, suspend account |
 | `zendesk` | application | http | staff accounts, groups, membership |
 | `scim-2` | application | http | users, groups, membership from any SCIM 2.0 service (RFC 7644 paging); **writes** (once turned on): add and remove group members by PATCH, disable a user (`active: false`), create a user (INTEGRATION-P0-22) |
 | `mcp-server` | AI runtime | mcp | server, tools (classified read/write), resources; **receives** tool calls |
@@ -380,17 +380,19 @@ A connection's `schedule` (`integrations.schedule`) is `manual` (the
 default), `daily` or `hourly`, set on every connection that reads, on its
 page (the Sync jobs card) or with `GET`/`PUT /api/v1/integrations/<id>/schedule`
 (`{ "schedule": "daily" }`; reading needs `integration.read`, changing it
-`integration.update`; audited as `integration.schedule_changed`). `GET /api/cron/connector-syncs` (Vercel Cron, bearer
+`integration.update`; audited as `integration.schedule_changed`). `GET /api/cron/connector-syncs` (a Vercel Schedule, bearer
 `CRON_SECRET`) runs every due connection as an ordinary sync job of trigger
 `scheduled`, for the connection's own tenant, audited as the system
 (`integration.scheduled_sync_started`, then `integration.sync_completed`).
 Each run is idempotent per connection and window (`d:2026-10-10` or
 `h:2026-10-10T05`): a unique index refuses a second job for the same window.
 
-The current Vercel plan allows daily crons only, so the cron runs once a day
-(20:45 UTC). A daily connection runs once per day; an hourly one runs at
-every cron run, which today is also daily. `hourly` is kept as chosen and
-takes effect when the cron runs more often. A run that does not start within
+Vercel Cron Jobs on the free plan run at most daily, so this route runs from
+a Vercel Schedule instead (`schedules` in `vercel.json`, added 2026-12-24),
+which the free plan allows every 15 minutes, with 5,000 runs a month. It runs
+every hour (`0 * * * *`) and Vercel starts it up to 15 minutes late. An
+hourly connection runs once each UTC hour; a daily one at the first run of
+each UTC day (about 00:00–00:15 UTC, 05:30–05:45 IST). A run that does not start within
 the cron's time budget waits for the next run.
 
 The same cron keeps each connection's newest five received files and
@@ -608,8 +610,52 @@ For example:
 ```
 
 Reads still may only GET or POST. Built-in writes so far (INTEGRATION-P0-22):
-`scim-2` (all four) and `ldap-directory` 1.1.0 (adding and removing group
-members).
+`scim-2` (all four), `ldap-directory` 1.1.0 (adding and removing group
+members) and `saviynt` 1.1.0 (removing an entitlement, suspending an
+account; 2026-12-24).
+
+**Lookups, success checks and forms** (http, 2026-12-24). Some systems name
+what a change touches by values WonderID does not keep. An http operation may
+list up to three `lookup` reads, made just before the change:
+
+```json
+"lookup": [{
+  "as": "entitlement",
+  "request": { "method": "POST", "path": "/ECM/api/v5/getEntitlements", "body": { "accountname": "{target.account}" } },
+  "records": ["Entitlementdetails", ""],
+  "match": [{ "path": ["entitlement_valuekey", "entitlement_value"], "equals": "{target.entitlement}" }],
+  "fields": { "endpoint": "endpoint", "type": ["entitlementType", "entitlementtype"] }
+}]
+```
+
+Exactly one record must pass every `match` (the first non-empty of the
+paths, as text, equals the filled template, which must use the target or an
+earlier lookup); each field must be found. Its values are then
+`{lookup.<as>.<field>}` in later lookups and the change. No match, several,
+or a missing field: the change is not sent and fails as refused. A lookup
+that fails (a 5xx, a timeout) counts as "not applied", since the change was
+never sent. `success: { "path", "equals": [...], "message"? }` is for a
+system that answers 200 to a change it did not make (Saviynt's
+`errorCode` "1"): any other value fails the change as refused, with the
+system's message. `"form": true` on the change sends a flat body as
+`application/x-www-form-urlencoded`.
+
+**Saviynt** (1.1.0). `revoke_access` looks up the entitlement among the
+account's (`getEntitlements`, matched on the same id the read stored) and
+its endpoint's security system (`getEndpoints`), then calls
+`removeAccountToEntitlement`. `disable_account` looks up the account
+(`getAccounts`, refused when the name is in more than one endpoint) and
+calls `updateAccount` with status `Manually Suspended`. The change is
+Saviynt's: whether Saviynt provisions it to the application depends on that
+endpoint's setup there, and the verification read shows what Saviynt holds.
+Field names are from Saviynt's published v5 reference; neither has been run
+against a live Saviynt tenant yet. Connections made with 1.0.0 upgrade from
+their page.
+
+**Private networks.** There is no relay yet (D7; owner decision 2026-12-24:
+say so rather than build it now). Every address must be reachable from the
+internet; a private one is refused with a message saying so
+(`PRIVATE_NETWORK_NOTE`, `outboundPolicy.ts`).
 
 **LDAP changes** (ldap driver, INTEGRATION-P0-22). Each operation is
 `{ "ldap": { "dn", "modify" } }`, or `{ "ldap": { "dn", "add" } }` for

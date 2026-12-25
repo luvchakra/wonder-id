@@ -237,7 +237,10 @@ test.describe("ID roles on a person's page", () => {
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Remove ID role" }).click();
       await expect(dialog.getByText("Done.")).toBeVisible({ timeout: 30_000 });
-      await dialog.getByRole("button", { name: "Close" }).click();
+      // The page's refresh can take the dialog away first; then a plain click
+      // waits for a Close button that never comes back (24 Dec, fast machine).
+      await dialog.getByRole("button", { name: "Close" }).click({ timeout: 5_000 }).catch(() => {});
+      await expect(dialog).toBeHidden();
       await expect(held).not.toContainText("Auditor", { timeout: 30_000 });
     } finally {
       await page.request.delete(`/api/v1/users/${requesterId}/roles?role=AUDITOR`);

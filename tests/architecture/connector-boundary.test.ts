@@ -57,6 +57,8 @@ const MACHINE_ROUTES_ALLOWED: Record<string, string> = {
   "app/api/cron/": "WonderID's own scheduled jobs (Vercel Cron, bearer CRON_SECRET)",
   "app/api/v1/billing/webhooks/": "WonderID's payment providers (signed webhooks), not organization data",
   "app/api/v1/sso/domain-lookup/": "sign-in routing by email domain, before a session exists",
+  // Added 2026-12-24 (owner request: SMTP settings on the platform admin page): WonderID's own auth service, not organization data.
+  "app/api/auth/email-hook/": "Supabase Auth's Send Email Hook (Standard Webhooks signature), WonderID's own sign-up and reset emails",
 };
 
 /**

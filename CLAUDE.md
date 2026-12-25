@@ -24,10 +24,10 @@ Never erode these. If a story seems to require breaking one, stop and report. Ci
 4. No cross-tenant leakage through data access, inference, caching, search, analytics, event processing, background jobs or object storage.
 5. Shared human/platform identity primitives (tenant, user, membership, role, permission) are owned by Foundation; other modules reference their contracts. The AI-agent domain (`agents`, `agent_identities`, `agent_contracts`, lifecycle) is owned by Identity. Neither duplicates the other.
 6. Modules communicate only through published contracts, services and types. Never import another module's internals.
-7. WonderID governs human, external, machine and AI-agent identities (amended 2026-09-26). It is not an identity provider, PAM vault, SIEM or SOC. Workforce authentication stays with the customer's IdP; authoritative HR and directory sources stay system of record. Where a connected system is the source of truth, record provenance and reconcile; never silently override it.
+7. WonderID governs human, external, machine and AI-agent identities (amended 2026-09-26). It is not an identity provider, SIEM or SOC. Since 2026-12-24 (owner decision) it includes a privileged credential vault (`modules/access-governance/vault.ts`) beside the customer's own PAM, which it can also read. Workforce authentication stays with the customer's IdP; authoritative HR and directory sources stay system of record. Where a connected system is the source of truth, record provenance and reconcile; never silently override it.
 8. SHOULD (approved purpose, policy, contract), CAN (effective technical capability) and DID (observed runtime behaviour) are separate concepts.
 9. Deterministic authorization, risk, policy, tenant-isolation and remediation decisions never depend solely on an LLM.
-10. Secrets, API credentials, OAuth tokens, private keys and integration credentials never reach browser code, logs or source control.
+10. Secrets, API credentials, OAuth tokens, private keys and integration credentials never reach browser code, logs or source control. One exception (owner decision, 2026-12-24): a vaulted privileged password is shown to the person whose checkout someone else approved, once, inside the approved window, audited and then due for rotation (`revealCheckout()`). Never logged, never in an audit event.
 11. Every security-sensitive action writes an immutable audit event: actor, tenant, target, action, timestamp, outcome, correlation.
 12. External integration capabilities are declared explicitly. A read-only connector never silently writes or remediates.
 13. Every schema change is a controlled migration, backward compatible with implemented contracts unless approved.
@@ -174,12 +174,12 @@ AI Agent → Ownership → Lifecycle → Purpose/Identity Contract → SHOULD
 ## 10. Product Boundaries: WonderID is NOT
 
 1. An identity provider, or a replacement for the customer's workforce IdP, directory or HR system of record. (IGA is in scope since 2026-09-26.)
-2. A replacement PAM platform.
+2. A full PAM platform. The vault (2026-12-24) stores, checks out and tracks rotation of privileged passwords; session proxying and recording stay with the customer's PAM.
 3. A replacement SIEM or SOC platform.
 4. A generic AI agent registry whose value is inventory alone.
 5. Another MCP server.
 6. An autonomous system that grants or revokes sensitive access without approved human or governance controls.
-7. A secrets vault. Machine and agent credentials are governed (ownership, rotation evidence, expiry) but never stored in plaintext or revealed. (NHI governance is in scope.)
+7. A general secrets manager. Machine and agent credentials are governed (ownership, rotation evidence, expiry). Privileged passwords may be kept in the vault (2026-12-24): encrypted, never stored in plaintext, revealed only through an approved checkout (#10).
 8. A custom LLM or model platform.
 9. A proprietary graph database platform.
 10. A basis for claiming an organization is "ISO compliant" because WonderID provides control mappings or evidence.
@@ -404,7 +404,7 @@ See §0.
 - **Path:** commit and push the task branch; open a PR and share its link (working branches have no preview); squash-merge when CI is green, without asking (§19.9 rule 0); confirm the production deploy on `id.wonderapps.biz`.
 - **Before pushing, run only:** `npm run typecheck`, `npx eslint <changed files>`, `npx vitest run <paths touched>`. PR CI (`security.yml`) runs the typecheck, lint on changed files, related unit tests, `npm audit` and the secret scan in parallel jobs.
 - A change to `package.json`, the lockfile, `tsconfig.json`, the Vitest, ESLint or Next config, or `.github/` runs every test and the whole lint. Pushes to `main` and the nightly run cover everything.
-- The full Playwright suite runs nightly (`e2e.yml`) and can be started by hand, optionally for chosen specs. Do not run end-to-end, accessibility or full-app walkthroughs unless asked or the change is genuinely risky. A look at the changed screen is enough.
+- The full Playwright suite runs nightly (`e2e-local.yml`, against a throwaway database) and can be started by hand, optionally for chosen specs. Do not run end-to-end, accessibility or full-app walkthroughs unless asked or the change is genuinely risky. A look at the changed screen is enough.
 - **Notify the owner** once per finished task (merged, or blocked on something only the owner can do), in one line. A merge notification starts "Merged #<n>: <what changed>", then one line on the user-facing effect and the IST time.
 - **Roadmap:** each merge updates `docs/WonderID/ROADMAP-PROGRESS.md` in the same PR: ✅, 🔶 or ⬜ on the items moved, plus an item for any shipped capability it lacks. Then run `npm run roadmap`, which also regenerates `docs/WonderID/ROADMAP-STORIES.md`. Never hand-edit percentages or the generated file. Pick the next story by the Priorities table in `docs/WonderID/progress/PROGRESS.md` (High, Medium, Low). Unfinished INTEGRATION stories are Low (2026-10-13).
 - **Still required:** unit tests for any change to the permission gate, to a workflow that gates AI or external-effect actions, or to billing; a tenant-filter check on any query or migration; the §14 isolation test for a new table.
@@ -423,7 +423,7 @@ See §0.
 ### 19.8 Repository layout and deployment
 - One Next.js 16 app at the repository root, npm (`package-lock.json`). Vercel project `wonder-id`, root `.`, production `id.wonderapps.biz`.
 - Schema: `supabase/migrations/` (§5 numbering), owned per `docs/design/ownership-map.md`. The permission catalogue (0097 onward) and `lib/shared/types` must match.
-- Checks: `security.yml` (feature-specific on PRs; complete on `main` and nightly). `e2e.yml` runs the full Playwright suite nightly and on demand, inside Vercel builds (`scripts/e2e-on-vercel.sh`, which reads the project's Sensitive variables); it needs no GitHub secrets. It only starts the builds: `e2e-result.yml` goes red when a part fails, and at 12:47 IST when a part is missing or stuck. Nightly it runs in four parts on `e2e/nightly-1` to `e2e/nightly-4` (cron 02:47 IST, about 03:00 start). Part 1 is connector provisioning alone. Each run first removes throwaway data from earlier runs in the two E2E organizations (`auth.setup.ts`). Chosen specs run on `e2e/nightly`.
+- Checks: `security.yml` (feature-specific on PRs; complete on `main` and nightly). `e2e-local.yml` runs the full Playwright suite nightly (cron 02:47 IST) and on demand on GitHub's machines, against a throwaway Supabase built from `supabase/migrations` (`scripts/e2e-local-db.sh`); it needs no secrets and never touches production data (since 2026-12-24: test events had filled production's `audit_logs`). Run it locally the same way (Docker). `e2e.yml` is by hand only: the suite inside Vercel builds against production's E2E organizations (`scripts/e2e-on-vercel.sh`), for checks that need the deployed edge; `e2e-result.yml` reports its parts. Chosen specs run on `e2e/nightly`, the full suite in four parts on `e2e/nightly-1` to `-4`.
 - Vercel builds production and `e2e/nightly*`. It skips builds whose changes are all docs, tests, CI, migrations or scripts (`scripts/vercel-ignore-build.sh`), and skips `next build`'s TypeScript pass, which CI covers (`next.config.ts`). Working branches `claude/**` and `module/**` never deploy (`git.deploymentEnabled` in `vercel.json`).
 
 ### 19.9 Build slot budget (adopted 2026-10-10)
@@ -433,7 +433,7 @@ The Vercel project is on the free plan: 100 deployments a day. Every deployment 
 0. **Merge without asking (2026-10-16).** Squash-merge a PR as soon as its CI is green, after bringing it up to date with `main`. Report a PR that cannot merge (red CI, or a conflict needing a decision) with the reason, and leave it open. Send the merge notification (§19.6). Each merge to `main` is a production build, so keep PRs few and combine related work. The nightly suite runs on its own at 03:00 IST. A hand-started Vercel E2E run (`e2e/nightly`) happens only when the owner asks or §17.8 requires it; prefer a local run.
 1. **Create no unneeded deployment.** Working branches never deploy, and the ignore script only saves build time. Add any new work-branch prefix to `vercel.json` first.
 2. **One merge to `main` is one production deployment.** Merge less often, in bigger pieces. Put the docs, audit log, tracker and tests in the same PR as the code. Never open a docs-only PR while a code PR is open or about to open; add the docs to it.
-3. **E2E on Vercel costs one deployment per run:** one per nightly part, four a night. Pre-merge spec runs follow §17.8 and run locally first (`E2E_CHROMIUM_PATH`, `playwright.config.ts`). Never re-run a Vercel E2E run to see whether it passes; find the cause first.
+3. **E2E on Vercel costs one deployment per run:** one per part, four for the full suite. It is by hand only since 2026-12-24 (the nightly runs on GitHub, §19.8). Pre-merge spec runs follow §17.8 and run locally first (`scripts/e2e-local-db.sh`, `E2E_CHROMIUM_PATH`, `playwright.config.ts`). Never re-run a Vercel E2E run to see whether it passes; find the cause first.
 4. **Verify before pushing:** typecheck, eslint, the touched unit tests and, for app changes, a local `next build`. Push a branch when it is ready, not after every commit. Working branches cost nothing; `main` and `e2e/*` do.
 5. **Watch the budget.** Before deployment-heavy work, count the project's deployments in the last 24 hours (`list_deployments` with `since`). Above 70, keep the rest for production: no E2E runs, no docs-only merges.
 6. **When the limit is hit,** stop pushing to `main` and `e2e/*` (a refused push does not queue), schedule a check-in for when the oldest counted deployment is 24 hours old, then redeploy the latest `main` once. A rate-limited PR status is infrastructure: one comment, no code change.

@@ -19,6 +19,8 @@ import {
   type PowerShellSpec,
   type ResourceKind,
   type ResourceSpec,
+  type WriteLookup,
+  type WriteSuccess,
 } from "./types";
 import { fillTemplate, mapRecord, matchesFilters, readPath, type TemplateScope } from "./mapping";
 import { validateDefinition, validateSettings } from "./validate";
@@ -134,6 +136,7 @@ export function capabilitiesOf(def: ConnectorDefinition): ConnectorCapabilities 
     importPolicies: Boolean(r.policy),
     // MCP declarations and received runtime events are both activity sources.
     importActivity: Boolean(r.mcp_server || r.mcp_tool || r.mcp_resource || def.receive?.runtimeEvents),
+    importCredentials: Boolean(r.credential),
     provision: false,
     deprovision: false,
   };
@@ -165,6 +168,61 @@ export function writeIsRepeatable(def: ConnectorDefinition, operation: Definitio
   if (!spec) return false;
   return spec.ldap !== undefined || spec.repeatable === true;
 }
+
+/**
+ * A lookup or a success check found the change should not, or did not,
+ * happen. `beforeChange`: the change itself was never sent, so trying
+ * again cannot make it twice.
+ */
+export class WriteCheckError extends Error {
+  constructor(
+    message: string,
+    readonly beforeChange: boolean,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
+
+/** The first non-empty value at these paths, as text ("" when none). */
+function firstText(record: unknown, paths: string | string[]): string {
+  for (const path of Array.isArray(paths) ? paths : [paths]) {
+    const v = readPath(record, path);
+    if (v !== undefined && v !== null && v !== "" && typeof v !== "object") return String(v);
+  }
+  return "";
+}
+
+/** The one record a lookup's answer holds that matches (see WriteLookup), and the fields it keeps. */
+export function pickLookupRecord(lookup: WriteLookup, records: unknown[], scope: TemplateScope): Record<string, string> {
+  const wanted = lookup.match.map((m) => ({ paths: m.path, value: fillTemplate(m.equals, scope) }));
+  const found = records.filter((r) => wanted.every((w) => w.value !== "" && firstText(r, w.paths) === w.value));
+  if (found.length !== 1) {
+    throw new WriteCheckError(
+      found.length ? `The system holds ${found.length} records matching the ${lookup.as}, so WonderID cannot tell which to change; nothing was changed` : `The system did not return the ${lookup.as} this change is for; nothing was changed`,
+      true,
+    );
+  }
+  const out: Record<string, string> = {};
+  for (const [field, paths] of Object.entries(lookup.fields)) {
+    const v = firstText(found[0], paths);
+    if (!v) throw new WriteCheckError(`The system did not say the ${lookup.as}'s ${field}; nothing was changed`, true);
+    out[field] = v;
+  }
+  return out;
+}
+
+/** Whether a change's answer says it was made (see WriteSuccess); throws when it says it was not. */
+export function checkWriteSuccess(success: WriteSuccess | undefined, answer: unknown): void {
+  if (!success) return;
+  const got = readPath(answer, success.path);
+  if (success.equals.some((e) => e === got || (got !== undefined && got !== null && String(e) === String(got)))) return;
+  const said = success.message ? firstText(answer, success.message) : "";
+  throw new WriteCheckError(`The system answered that it did not make the change${said ? `: ${said.slice(0, 200)}` : ""}`, false);
+}
+
+/** Records one write lookup may read (one page; a lookup is narrowed by its own filters). */
+const LOOKUP_MAX_RECORDS = 1000;
 
 /** Fills every string in a write body from the scope (settings and target). */
 function fillBody(value: unknown, scope: TemplateScope): unknown {
@@ -437,12 +495,26 @@ export class DefinitionConnector implements ConnectorAdapter {
       return {};
     }
     if (!session.send || !spec.request) throw new Error(`The ${this.def.driver} driver cannot write`);
+    // Values the change needs that WonderID does not keep, read first; any doubt stops it unsent.
+    const found: Record<string, Record<string, string>> = {};
+    scope.lookup = found;
+    for (const lookup of spec.lookup ?? []) {
+      let records: unknown[];
+      try {
+        const request = { ...lookup.request, ...(lookup.request.body !== undefined ? { body: fillBody(lookup.request.body, scope) } : {}) };
+        records = await session.fetch({ request, records: lookup.records, fields: {} }, scope, LOOKUP_MAX_RECORDS, "account");
+      } catch (err) {
+        const status = err instanceof ConnectorRequestError ? err.status : undefined;
+        throw new WriteCheckError(`Looking up the ${lookup.as} failed, so nothing was changed: ${err instanceof Error ? err.message : "unknown error"}`, true, status);
+      }
+      found[lookup.as] = pickLookupRecord(lookup, records, scope);
+    }
     const request: HttpRequestSpec = {
       ...spec.request,
       headers: { ...(spec.request.headers ?? {}), "Idempotency-Key": idempotencyKey },
       ...(spec.request.body !== undefined ? { body: fillBody(spec.request.body, scope) } : {}),
     };
-    await session.send(request, scope);
+    checkWriteSuccess(spec.success, await session.send(request, scope));
     return {};
   }
 

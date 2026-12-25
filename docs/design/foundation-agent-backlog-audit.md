@@ -3811,3 +3811,173 @@ in the QA entry). Not done here, owner actions: making the GitHub repository
 private, the Vercel firewall and bot protection, legal review of
 `docs/legal/TERMS-DRAFT.md`, and the sign-up decision. The terms checkbox at
 sign-up waits for the reviewed terms.
+
+## 2026-12-24 — Sign-up confirmation and password-reset emails
+
+Gap found by the 24 Dec review: Supabase Auth has no custom SMTP (built-in
+test mailer, `rate_limit_email_sent` 2 an hour, delivers only to Supabase team
+addresses), so most sign-up confirmations and reset emails never arrive. The
+delivery fix is configuration, not code: the owner's existing GoDaddy mailbox
+on wonderapps.biz (owner decision, 24 Dec) as Supabase Auth's SMTP
+(smtpout.secureserver.net:465). The domain's DMARC is p=reject with GoDaddy
+SPF and DKIM, so the sender must be an @wonderapps.biz mailbox. The app's own
+emails use the same mailbox (invitation-emails work). Owner steps are in the PR.
+
+Code changes (`app/actions/auth.ts`, `app/sign-up/page.tsx`):
+- `signUpAction` passes `emailRedirectTo: <origin>/auth/callback`. Before, the
+  confirmation link went to the site URL's home page with a `code` nothing
+  exchanged; now the shared callback exchanges it and sends a new account to
+  `/onboarding/start`.
+- `signUpAction` returns `needsConfirmation` (no session). The page then says
+  "Check your email" with the address, instead of pushing to onboarding,
+  which bounced to sign-in with no explanation. An already-registered address
+  gets the same answer (enumeration protection unchanged).
+- Sign-up and forgot-password map `over_email_send_rate_limit` to "We couldn't
+  send the email just now…" (§17.5); other errors pass through unchanged.
+
+Verified: `npx vitest run app/actions/auth.test.ts` 14/14 (6 new sign-up
+tests, 1 new reset test); eslint clean on changed files; typecheck clean apart
+from the pre-existing image-module errors of an unbuilt checkout. E2E
+`tests/e2e/auth.spec.ts` sign-up tests updated for the new screen; not run
+here (no Supabase environment in this container), left to the nightly run.
+
+## 2026-12-24 — Auth emails through WonderID's mail server (Send Email Hook)
+
+Owner request: "use godaddy email", then "smtp config should be in platform
+admin page". Instead of a second copy of the mailbox in Supabase's SMTP
+settings, Supabase Auth's Send Email Hook posts each auth email to
+`app/api/auth/email-hook/route.ts`, which sends it with Operations'
+`sendPlatformEmail()` (the Platform admin › Email server, then the
+PLATFORM_SMTP_* variables). `lib/auth/emailHook.ts` verifies the Standard
+Webhooks signature (HMAC-SHA256 over id.timestamp.raw body, constant time,
+5-minute window, "|"-separated secrets for rotation) and builds plain-text
+emails per action type, including Supabase's reversed email-change hash
+fields. Unknown types and send failures answer an error, so Supabase fails
+the sign-up or reset and the page says the email wasn't sent (§17.5).
+`connector-boundary.test.ts` gains one sessionless-route entry (owner
+approval asked in the thread). Turning the hook on in Supabase is a live
+setting, done only with the owner's OK and after the platform mail server
+works.
+
+Verified: `npx vitest run lib/auth/emailHook.test.ts app/api/auth/email-hook
+tests/architecture` (12 + 6 new; 26 architecture), eslint clean.
+
+## 2026-12-24 — Microsoft, LinkedIn and SSO sign-in: what is on, and what the screen says
+
+Gap-review item: the live sign-in page greyed out Microsoft, LinkedIn and SSO
+("Not available yet") while the roadmap marked Microsoft and LinkedIn done.
+Checked read-only through the Supabase Management API: Auth has only email and
+Google on (`external_azure_enabled`, `external_linkedin_oidc_enabled` and
+`saml_enabled` are all false, no client ids). The org is on the Free plan, and
+Supabase offers project SAML only on Pro and above, so SSO cannot be turned on
+for free (owner limit: nothing that costs money).
+
+- The app code for Microsoft and LinkedIn was already complete; they need an
+  app registration and secret that only the owner can create. Owner steps are
+  in the PR. No code change: the buttons turn on by themselves once enabled.
+- `app/sign-in/SignInForm.tsx`: "Sign in with SSO" is hidden while
+  `saml_enabled` is confirmed false, instead of a greyed-out button promising
+  something that is not coming. Unknown settings still show it (never hide a
+  working method on a failed check).
+- `app/(customer)/settings/sso/page.tsx`: a notice that SSO is off, so saved
+  connections are not used yet; replaces the developer note pointing at this
+  log.
+- Roadmap: Microsoft and LinkedIn moved to 🔶 (keys pending).
+
+Verified: `npx vitest run app/sign-in modules/ui/SocialAuthButtons.test.tsx`
+13/13 (3 new); eslint clean; typecheck clean apart from the pre-existing
+image-module errors of an unbuilt checkout. New E2E check in
+`tests/e2e/auth.spec.ts` (SSO never shown as a dead button) left to the
+nightly run. No database or Auth configuration was changed.
+
+## 2026-12-24 — Honest wording when AI or online payment is not set up
+
+Production has no shared AI key and no Stripe or Razorpay keys (owner: no
+paid services before April 2027), so customers saw setup steps meant for
+WonderID staff. Changed only the wording: `AiNotConfiguredError` (lib/ai)
+and `AiSummaryPanel` now say AI summaries are off and that an administrator
+can add an OpenAI or Gemini key in Settings › AI; Settings › AI no longer
+names deployment variables or non-negotiables; the Rogue Agents intro no
+longer cites a non-negotiable; Billing hides the Stripe/Razorpay sentence
+when neither is set up and points to WonderID support, and the three
+`PROVIDER_NOT_CONFIGURED` errors (stripeClient, razorpayClient, service)
+say the same. No behaviour change. Help section `ai-provider` and the
+knowledge base updated. Verified: `npx vitest run lib/ai modules/billing
+modules/ui` (all passed after updating one assertion in
+AiSummaryPanel.test.tsx; new test that the message names no deployment
+setting), eslint on changed files, typecheck (no new errors).
+
+## 2026-12-24 — Password change and vendor-console two-step sign-in (gap review ID-25, ID-24)
+
+From the 24 Dec gap review (WonderApps tickets ID-25, ID-24).
+
+**ID-25, password change.** `updatePasswordAction` accepted any signed-in
+session, needed no current password, kept other sessions and wrote no audit
+event; the 8-character rule was only in the form.
+- `lib/auth/passwordChange.ts`: `isFreshRecoverySession()` — a session whose
+  token `amr` has method `recovery` (Supabase's PKCE recovery flow, checked
+  in supabase/auth `recover.go`) less than 15 minutes old.
+- `app/actions/auth.ts`: such a session sets the password without the
+  current one; any other session must give it, checked on a separate
+  in-memory client (`supabaseSignInClient`) whose session is then ended,
+  rate-limited 5 per 15 minutes per user. Server minimum 8 characters.
+  After the change: `signOut({ scope: "others" })`, then one
+  `auth.password_changed` audit event in each organization the person is an
+  active member of (no organization, nothing to audit against).
+- `/update-password` shows a Current password field when needed.
+- No Supabase Auth setting was changed (`secure_password_change` stays off;
+  the app enforces it instead).
+
+**ID-24, vendor console MFA.** `requirePlatformAdmin()` and
+`requirePlatformAdminOrBootstrap()` now refuse a session below aal2 with
+403 `MFA_REQUIRED`; the console layout redirects such a session to
+`/verify-mfa?for=platform`, where an administrator with no authenticator
+app sets one up (Supabase TOTP, as FOUNDATION-P0-27), so nobody is locked
+out. The PLATFORM_ADMIN_EMAILS bootstrap needs it too. A lost authenticator
+is removed from the Supabase dashboard (Authentication › Users).
+
+E2E: the seed removes the E2E platform admin's authenticators and
+`auth.setup.ts` sets one up through `/verify-mfa?for=platform`, so the saved
+state is aal2; TOTP helper moved to `tests/e2e/support/totp.ts`. New specs:
+`auth.spec.ts` "ID-25" (wrong current password changes nothing),
+`platform-admin.spec.ts` "ID-24" (password-only session sent to two-step,
+platform API 403 MFA_REQUIRED); the bootstrap spec now sets up an
+authenticator first.
+
+Verified: `npx vitest run app/actions lib/tenant lib/auth lib/rbac/requirePlatformAdmin.test.ts`
+(all passed; 9 new password tests, 3 rule tests, 5 platform-gate tests for
+allowed and refused users); eslint on changed files clean; typecheck clean
+apart from the pre-existing image-module errors of an unbuilt checkout. E2E
+cannot run here (no Supabase keys in this environment): started by hand on
+`e2e/nightly` for the affected specs after merge.
+
+## 2026-12-24 — Organization creation limited and audited in the database (gap review ID-27)
+
+Any signed-in account could call `create_tenant_with_owner()` straight
+through the REST API, without limit, and an organization made that way had
+no `tenant.created` audit event (only the app action wrote one).
+
+Migration `0221_foundation_org_creation_guard.sql` (numbered after the
+open 0219s of PRs 308 and 309) replaces the bodies of
+`create_tenant_with_owner` (2- and 3-argument) and
+`create_first_tenant_for_current_user` (both), same signatures and grants:
+- at most 10 new organizations per account in any 24 hours (most so far in a
+  day: 8), counted under a per-account advisory lock; refused with SQLSTATE
+  `P0429`;
+- the `tenant.created` audit event is written in the same transaction, with
+  slug, environment and `automatic` for the first-sign-in organization
+  (passed by transaction-local settings a REST caller cannot set).
+The app no longer writes its own `tenant.created` (`app/actions/tenant.ts`,
+`lib/tenant/firstOrganization.ts`), so there is one per organization; the
+onboarding form says "You have created too many organizations today".
+
+Not done: CAPTCHA. Supabase's CAPTCHA would also gate every password
+sign-in (automation credentials, nightly E2E); decision asked of the owner.
+
+Verified: `npx vitest run app/actions/tenant.test.ts` 2/2 (new); eslint
+clean; typecheck clean apart from pre-existing image-module errors. Owner approved applying 0221 (25 Dec); applied to the live database
+through the management API, then `tests/foundation/org-creation-guard.sql`
+(rollback-only) returned "audited=1 env=development | first automatic=true |
+10th=ok | 11th=refused P0429 | other account=ok". Grants unchanged
+(authenticated only, not anon); security advisors list the same
+security-definer warnings as before, now limited and audited.

@@ -1,0 +1,126 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+/**
+ * Supabase Auth's Send Email Hook (owner request 2026-12-24: "smtp config
+ * should be in platform admin page"). Instead of its own mailer, Supabase
+ * Auth posts each sign-up, password-reset, invite, magic-link and
+ * email-change email here, and WonderID sends it through the mail server
+ * saved under Platform admin › Email. One place to enter the mailbox.
+ *
+ * The request is signed per Standard Webhooks (https://www.standardwebhooks.com):
+ * HMAC-SHA256 over `${webhook-id}.${webhook-timestamp}.${raw body}`, keyed
+ * with the base64 secret after `v1,whsec_`. Checked on the raw body, in
+ * constant time, within five minutes (§17.6, §18.5).
+ */
+
+const TOLERANCE_SECONDS = 5 * 60;
+
+export type HookHeaders = { get(name: string): string | null };
+
+export function verifyHookSignature(rawBody: string, headers: HookHeaders, secret: string, nowMs = Date.now()): boolean {
+  const id = headers.get("webhook-id");
+  const timestamp = headers.get("webhook-timestamp");
+  const signatures = headers.get("webhook-signature");
+  if (!id || !timestamp || !signatures || !secret) return false;
+  const ts = Number(timestamp);
+  if (!Number.isInteger(ts) || Math.abs(nowMs / 1000 - ts) > TOLERANCE_SECONDS) return false;
+
+  // Several secrets may be configured, separated by "|", to rotate without downtime.
+  for (const one of secret.split("|")) {
+    const key = Buffer.from(one.trim().replace(/^v1,/, "").replace(/^whsec_/, ""), "base64");
+    if (key.length === 0) continue;
+    const want = createHmac("sha256", key).update(`${id}.${timestamp}.${rawBody}`).digest();
+    for (const part of signatures.split(" ")) {
+      const [version, value] = part.split(",", 2);
+      if (version !== "v1" || !value) continue;
+      const got = Buffer.from(value, "base64");
+      if (got.length === want.length && timingSafeEqual(got, want)) return true;
+    }
+  }
+  return false;
+}
+
+export type EmailHookPayload = {
+  user: { email?: string | null; new_email?: string | null };
+  email_data: {
+    token?: string;
+    token_hash?: string;
+    redirect_to?: string;
+    email_action_type: string;
+    site_url?: string;
+    token_new?: string;
+    token_hash_new?: string;
+  };
+};
+
+export type AuthEmail = { to: string; subject: string; text: string };
+
+const FOOTER = "\n\nIf you didn't ask for this, you can ignore this email.\n\nWonderID";
+
+const NOTIFICATIONS: Record<string, string> = {
+  password_changed_notification: "The password for your WonderID account was changed.",
+  email_changed_notification: "The email address on your WonderID account was changed.",
+  phone_changed_notification: "The phone number on your WonderID account was changed.",
+  identity_linked_notification: "A new sign-in method was linked to your WonderID account.",
+  identity_unlinked_notification: "A sign-in method was removed from your WonderID account.",
+  mfa_factor_enrolled_notification: "A new two-step verification method was added to your WonderID account.",
+  mfa_factor_unenrolled_notification: "A two-step verification method was removed from your WonderID account.",
+};
+
+function verifyLink(supabaseUrl: string, tokenHash: string, type: string, redirectTo?: string): string {
+  const url = new URL("/auth/v1/verify", supabaseUrl);
+  url.searchParams.set("token", tokenHash);
+  url.searchParams.set("type", type);
+  if (redirectTo) url.searchParams.set("redirect_to", redirectTo);
+  return url.toString();
+}
+
+function linkEmail(to: string, subject: string, intro: string, link: string, code?: string): AuthEmail {
+  const codeLine = code ? `\n\nOr enter this code: ${code}` : "";
+  return { to, subject, text: `${intro}\n\n${link}${codeLine}${FOOTER}` };
+}
+
+/**
+ * The emails one hook call asks for. Returns null for an action type this
+ * code does not know, so the route refuses it rather than report a send
+ * that never happened (§17.5).
+ */
+export function buildAuthEmails(payload: EmailHookPayload, supabaseUrl: string): AuthEmail[] | null {
+  const { user, email_data: d } = payload;
+  const type = d.email_action_type;
+  const to = user.email ?? "";
+  const link = (hash: string | undefined, linkType = type) => verifyLink(supabaseUrl, hash ?? "", linkType, d.redirect_to);
+
+  switch (type) {
+    case "signup":
+      return [linkEmail(to, "Confirm your email address", "Open this link to confirm your email address and finish creating your WonderID account:", link(d.token_hash), d.token)];
+    case "recovery":
+      return [linkEmail(to, "Reset your WonderID password", "Open this link to set a new password for your WonderID account:", link(d.token_hash), d.token)];
+    case "invite":
+      return [linkEmail(to, "You've been invited to WonderID", "You've been invited to WonderID. Open this link to accept and set up your account:", link(d.token_hash))];
+    case "magiclink":
+      return [linkEmail(to, "Your WonderID sign-in link", "Open this link to sign in to WonderID:", link(d.token_hash), d.token)];
+    case "email":
+      return [{ to, subject: "Your WonderID sign-in code", text: `Your sign-in code is ${d.token ?? ""}.${FOOTER}` }];
+    case "reauthentication":
+      return [{ to, subject: "Your WonderID verification code", text: `Your verification code is ${d.token ?? ""}.${FOOTER}` }];
+    case "email_change": {
+      // Supabase's field names are reversed for backward compatibility:
+      // token_hash_new goes with the CURRENT address, token_hash with the NEW one.
+      const emails: AuthEmail[] = [];
+      const newAddress = user.new_email ?? "";
+      if (d.token_hash_new && to) {
+        emails.push(linkEmail(to, "Confirm your email change", `Open this link to confirm changing your WonderID email address to ${newAddress}:`, link(d.token_hash_new), d.token));
+      }
+      if (d.token_hash && newAddress) {
+        emails.push(linkEmail(newAddress, "Confirm your new email address", "Open this link to confirm this as your WonderID email address:", link(d.token_hash), d.token_hash_new ? d.token_new : d.token || d.token_new));
+      }
+      return emails.length ? emails : null;
+    }
+    default:
+      if (type in NOTIFICATIONS) {
+        return [{ to, subject: "A change to your WonderID account", text: `${NOTIFICATIONS[type]}\n\nIf this wasn't you, contact your administrator straight away.\n\nWonderID` }];
+      }
+      return null;
+  }
+}

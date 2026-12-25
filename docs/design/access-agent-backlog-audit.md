@@ -4945,3 +4945,66 @@ already showed "Exception waiting", but the test expected the transient
 shows the new state instead of that message. The test now waits for each state
 (Exception waiting, Mitigated until, Violation) instead of the messages. No
 product change.
+
+## 2026-12-24 — ACCESS-P0-44 and ACCESS-P0-45: privileged credentials and the vault
+
+Owner request (thread "Build privileged credential management module"):
+research PAM tools and build privileged credential management. Owner
+decisions the same day: build a real vault, and show a checked-out password
+once to the approved requester. CLAUDE.md §1 #7, #10 and §10 #2, #7 amended
+to match.
+
+**Changed:**
+- 0215: `integration_objects` and `connector_files` accept the family
+  `credential` (Integration's tables; widening recorded in its log too).
+- Readers: `cyberark.ts` (Privilege Cloud accounts, read only) and the CSV
+  connector's `credential` kind. Metadata only.
+- `privilegedCredentialRules.ts` / `privilegedCredentials.ts`: posture per
+  privileged, shared and service account; exact matching; both sets read in
+  parallel under RLS, capped at 5,000 each (the page says when).
+- 0216: the vault tables, permissions and role grants; four-eyes, one open
+  checkout, reveal-once and append-only enforced in the database too.
+- `vaultRules.ts` / `vault.ts`: create, rotate (new version), retire,
+  request, decide, reveal (the only decrypt), check in, cancel; every step
+  and refusal audited, never with the password.
+- Pages `/access/privileged-credentials`, `/access/vault`, `/access/vault/[n]`
+  (provenance line, number URLs); sidebar entries under Identities.
+- Setting `access.privilegedRotationDays` (default 90).
+
+**Verified:** `npm run typecheck` clean (apart from the existing
+`assets/product` image declarations); eslint clean on changed files;
+`npx vitest run modules/access-governance modules/integrations lib
+tests/architecture modules/ui`: 146 files, 1,508 passed, including the new
+`vaultRules.test.ts` (allowed and denied: approver with and without the
+permission, self-approval, reveal by someone else) and
+`privilegedCredentialRules.test.ts`. Help tests 18 passed.
+`tests/access/vault-isolation.sql` and E2E `vault.spec.ts` are written but
+not run: 0215 and 0216 are not on the database yet (owner's go-ahead).
+
+**Left:** rotation pushed to the target system by a connector; break-glass
+checkout; session launch and recording stay with the customer's PAM; risk
+findings for unvaulted privileged accounts (Risk Agent).
+
+## 2026-12-24 — ACCESS-P0-45: migrations applied, isolation verified
+
+Owner approved applying 0215 and 0216 (decision card, 14:35 UTC). Both
+applied through the Management API (recorded in `schema_migrations`); 4
+vault permissions and 10 system-role grants present.
+`tests/access/vault-isolation.sql` run live: 12 of 12 as expected (one check
+changed from "0 rows updated" to "denied 42501", because members hold no
+update grant at all); fixtures deleted, 0 left. Advisors: security flags
+only `vault_credential_versions` with no policy (by design); performance
+flagged a missing tenant index and a per-row `auth.uid()`, fixed in 0217
+(not applied yet). PR #298 merged and deployed (production `cd4621e` READY).
+
+## 2026-12-24 (night) — Vault: the password no longer vanishes after "Show password"
+
+Found by the first nightly run against the throwaway E2E database (QA audit
+log, same date). Revealing a checkout's password records `revealed_at`, and
+the page's refresh after the action then stopped rendering `RevealForm`
+(`!c.revealedAt`), which dropped the password before it could be read.
+`RevealForm` now stays mounted for an approved checkout of the requester's own
+and takes `shown`; a fresh render with the reveal recorded offers nothing, as
+before. `vault.spec.ts` :60 covers it (passed 4 of 4 here, failed before).
+Changed by the QA session to unblock the nightly; no contract change.
+

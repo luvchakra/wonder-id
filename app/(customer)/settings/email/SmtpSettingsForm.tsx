@@ -40,7 +40,25 @@ function FieldError({ state, name }: { state: SmtpFormState; name: string }) {
 }
 
 /** The organization's outgoing mail server: one form, Save; Send test and Remove once saved. */
-export function SmtpSettingsForm({ saved, presets, initialPreset }: { saved: Saved | null; presets: SmtpPreset[]; initialPreset: string }) {
+type Action = (prev: SmtpFormState, formData: FormData) => Promise<SmtpFormState>;
+
+/**
+ * Also WonderID's own mail server in the vendor console, with its own actions
+ * (`actions`) and no on/off switch (`switchLabel` null).
+ */
+export function SmtpSettingsForm({
+  saved,
+  presets,
+  initialPreset,
+  actions,
+  switchLabel = "Send this organization's e-mail through this server",
+}: {
+  saved: Saved | null;
+  presets: SmtpPreset[];
+  initialPreset: string;
+  actions?: { save: Action; test: Action; remove: () => Promise<SmtpFormState> };
+  switchLabel?: string | null;
+}) {
   const [presetId, setPresetId] = useState(initialPreset);
   const preset = presets.find((p) => p.id === presetId) ?? null;
   // A provider fills in its server, security, port and (where it has one) user name; every field stays editable.
@@ -57,9 +75,9 @@ export function SmtpSettingsForm({ saved, presets, initialPreset }: { saved: Sav
     set("port", String(p.port));
     if (p.username) set("username", p.username);
   };
-  const [state, save] = useActionState(saveSmtpSettingsAction, initial);
-  const [testState, test] = useActionState(testSmtpSettingsAction, initial);
-  const [removeState, remove] = useActionState(removeSmtpSettingsAction, initial);
+  const [state, save] = useActionState(actions?.save ?? saveSmtpSettingsAction, initial);
+  const [testState, test] = useActionState(actions?.test ?? testSmtpSettingsAction, initial);
+  const [removeState, remove] = useActionState(actions?.remove ?? removeSmtpSettingsAction, initial);
 
   return (
     <div className="space-y-4">
@@ -112,10 +130,12 @@ export function SmtpSettingsForm({ saved, presets, initialPreset }: { saved: Sav
           <TextField label="From name" name="fromName" defaultValue={saved?.fromName ?? ""} placeholder="Optional" />
           <FieldError state={state} name="fromName" />
         </div>
-        <label className="flex items-center gap-2 text-sm text-foreground sm:col-span-2">
-          <input type="checkbox" name="enabled" defaultChecked={saved?.enabled ?? true} />
-          Send this organization&apos;s e-mail through this server
-        </label>
+        {switchLabel ? (
+          <label className="flex items-center gap-2 text-sm text-foreground sm:col-span-2">
+            <input type="checkbox" name="enabled" defaultChecked={saved?.enabled ?? true} />
+            {switchLabel}
+          </label>
+        ) : null}
         <div className="space-y-3 sm:col-span-2">
           <Message state={state} />
           <PendingSubmitButton size="sm" pendingLabel="Saving…">
@@ -126,10 +146,15 @@ export function SmtpSettingsForm({ saved, presets, initialPreset }: { saved: Sav
 
       {saved ? (
         <div className="flex flex-wrap items-start gap-3 border-t border-border pt-4">
-          <form action={test} className="space-y-2">
-            <PendingSubmitButton size="sm" variant="secondary" pendingLabel="Sending…">
-              Send test e-mail
-            </PendingSubmitButton>
+          <form action={test} className="w-full max-w-xl space-y-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <TextField label="Send test to" name="to" type="email" autoComplete="email" placeholder="Your own address if left blank" />
+              </div>
+              <PendingSubmitButton size="sm" variant="secondary" pendingLabel="Sending…">
+                Send test e-mail
+              </PendingSubmitButton>
+            </div>
             <Message state={testState} />
           </form>
           <form action={remove} className="space-y-2">

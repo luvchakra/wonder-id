@@ -108,6 +108,24 @@ export {
   type ReconciliationRun,
 } from "./accounts";
 export { DORMANT_WINDOWS, DEFAULT_DORMANT_DAYS, parseDormantDays } from "./accountRules";
+export { getPrivilegedCredentialReport, type PrivilegedCredentialReport } from "./privilegedCredentials";
+export {
+  listVaultCredentials,
+  getVaultCredential,
+  listCheckouts,
+  createVaultCredential,
+  rotateVaultCredential,
+  retireVaultCredential,
+  requestCheckout,
+  decideCheckout,
+  revealCheckout,
+  checkInCheckout,
+  cancelCheckout,
+  type VaultCredential,
+  type VaultCheckout,
+} from "./vault";
+export { listPrivilegedAccounts } from "./privilegedCredentials";
+export { POSTURE_VIEWS, parsePostureView, type CredentialPosture, type PostureView } from "./privilegedCredentialRules";
 export {
   listRequestPolicies,
   saveRequestPolicy,

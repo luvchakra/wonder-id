@@ -1697,3 +1697,47 @@ rule tests; `next build` passed.
 **Left out.** No scheduler for periodic templates (unchanged); IT roles
 (WonderID roles) stay under the custom "WonderID roles" scope; accounts
 with no entitlement are not separate items.
+
+## 2026-12-24 — Periodic campaigns repeat (gap 8 of the 24 Dec review)
+
+**Why.** "Periodic" was offered as a cadence, and most campaign types set
+it, but nothing ever launched the next round: the word was only a label.
+
+**What changed.**
+- Migration `0222_compliance_periodic_campaigns.sql` (additive):
+  `certification_campaign_templates` gains `repeat_every_months` (1, 3, 6
+  or 12) and `next_launch_at`, a check that both are set together and only
+  on a periodic, non-event template, and a partial index on
+  `next_launch_at` for live repeating templates. Existing templates keep
+  both null and never repeat (their earlier behaviour). No RLS change.
+- `templateRules.ts`: `repeatEveryMonths` validated (periodic only);
+  `addMonthsUtc()` and `nextLaunchAfter()` (pure): the next launch is one
+  period after it was due, missed periods skipped, never bursted.
+- `templates.ts`: a repeating template's first repeat is one period after
+  it is saved; the save audit records the repeat and next launch.
+- `periodicCampaigns.ts` `launchDuePeriodicCampaigns()`: called by the
+  daily `/api/cron/compliance-escalate-overdue` job (06:00 UTC, 11:30
+  IST; `maxDuration` 300). Up to 25 due templates per run. Each is claimed
+  first by moving `next_launch_at` on only if it still holds the value read
+  (tenant and id pinned, service role, §14), so concurrent runs never
+  launch the same repeat twice and a failure waits for the next period.
+  Then it launches as the system, accountable to the template's reviewer
+  (else whoever saved it), skips a round with nothing to review, and audits
+  every outcome as `compliance.template_repeated`.
+- UI: "Repeats" appears under "Also save as a template" only for a periodic
+  campaign. A repeating template's list row says how often and when it next
+  starts, and its one action is "Turn off" (like event-based ones).
+- Help (certification section) and knowledge base updated.
+
+**Verified.** `npx vitest run modules/certification-compliance`: 17 files,
+100 tests pass, including new `periodicCampaigns.test.ts` (4: launch and
+claim pinned to tenant; a concurrent claim launches nothing; nothing to
+review and an invalid template are skipped and still moved on; one failure
+does not stop the next tenant) and 3 new template rule tests. Typecheck
+clean apart from the PNG module types `next build` generates; eslint clean
+on changed files.
+
+**Left out.** No way to change the repeat of an existing template (save a
+new one and turn the old one off). An open campaign from the previous
+round does not hold back the next one. Migration not applied to the live
+database: waits for Kunal's go-ahead.

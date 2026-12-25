@@ -36,9 +36,8 @@ export function AiSummaryPanel({ kind, data, label = "Summarize with AI" }: { ki
       });
       if (res.status === 501) {
         // AiNotConfiguredError's own message (lib/ai/summarize.ts) already
-        // says where to fix this — bring your own key in Settings → AI, or
-        // ask a platform administrator to set the deployment's default
-        // — so surface it rather than a generic notice.
+        // says what the customer can do (add a key in Settings › AI).
+        // Surface it rather than a generic notice.
         const json = await res.json().catch(() => null);
         setUnavailableMessage(json?.error?.message ?? null);
         setState("unavailable");
@@ -78,7 +77,7 @@ export function AiSummaryPanel({ kind, data, label = "Summarize with AI" }: { ki
   if (state === "unavailable") {
     return (
       <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" role="note">
-        {unavailableMessage ?? "AI summaries aren't configured for this workspace yet."}
+        {unavailableMessage ?? "AI summaries are off for this organization."}
       </div>
     );
   }

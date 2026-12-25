@@ -171,12 +171,18 @@ export function checkOutboundUrl(raw: string | URL, policy: OutboundPolicy): URL
   if (!hostAllowed(host, policy.allowedHosts)) throw new OutboundBlockedError(`${host} is not on this organization's list of hosts connections may reach`);
   if (!policy.allowPrivateNetworks) {
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".home.arpa")) {
-      throw new OutboundBlockedError(`${host} is not a public address`);
+      throw new OutboundBlockedError(`${host} is not a public address. ${PRIVATE_NETWORK_NOTE}`);
     }
-    if (isIpLiteral(host) && isPrivateAddress(host)) throw new OutboundBlockedError(`${host} is not a public address`);
+    if (isIpLiteral(host) && isPrivateAddress(host)) throw new OutboundBlockedError(`${host} is not a public address. ${PRIVATE_NETWORK_NOTE}`);
   }
   return url;
 }
+
+/**
+ * WonderID cannot reach a system inside a private network yet: there is no
+ * relay (owner decision, 24 Dec 2026: say so rather than build one now).
+ */
+export const PRIVATE_NETWORK_NOTE = "WonderID can't reach systems inside a private network yet; use an address reachable from the internet.";
 
 /** Whether a resolved address may be connected to. */
 export function isBlockedAddress(ip: string, policy: OutboundPolicy): boolean {

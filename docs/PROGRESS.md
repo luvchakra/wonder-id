@@ -8,13 +8,13 @@ by hand.** Update the owning module's backlog table, then regenerate:
 npm run progress
 ```
 
-Generated 2026-12-23 from 11 module backlogs.
+Generated 2026-12-24 from 11 module backlogs.
 
 ---
 
 ## Overall
 
-**244 of 281 tracked stories complete — 87%**
+**245 of 283 tracked stories complete — 87%**
 
 ```
 ███████████████████████████████████░░░░░  87%
@@ -22,11 +22,11 @@ Generated 2026-12-23 from 11 module backlogs.
 
 | Status | Stories |
 |---|---|
-| Done | 244 |
-| Partial | 22 |
+| Done | 245 |
+| Partial | 23 |
 | Deferred | 2 |
 | Not Started | 13 |
-| **Total tracked** | **281** |
+| **Total tracked** | **283** |
 
 Beyond these, the backlogs list **53 P1** and **32 P2** forward-looking items.
 Those are prose scope bullets rather than tracked stories, so they carry no status
@@ -41,7 +41,7 @@ and are deliberately excluded from the counts above.
 | 01 | [Foundation Agent](plan/01-FOUNDATION-AGENT-BACKLOG.md) | 43 | 2 | 0 | 2 | 47 | `████████████████░░` 91% |
 | 02 | [Identity Agent](plan/02-IDENTITY-AGENT-BACKLOG.md) | 20 | 0 | 0 | 1 | 21 | `█████████████████░` 95% |
 | 03 | [Integration Agent](plan/03-INTEGRATION-AGENT-BACKLOG.md) | 29 | 3 | 0 | 0 | 32 | `████████████████░░` 91% |
-| 04 | [Access Agent](plan/04-ACCESS-AGENT-BACKLOG.md) | 32 | 1 | 0 | 0 | 33 | `█████████████████░` 97% |
+| 04 | [Access Agent](plan/04-ACCESS-AGENT-BACKLOG.md) | 33 | 2 | 0 | 0 | 35 | `█████████████████░` 94% |
 | 05 | [Runtime Agent](plan/05-RUNTIME-AGENT-BACKLOG.md) | 13 | 0 | 0 | 0 | 13 | `██████████████████` 100% |
 | 06 | [Risk Agent](plan/06-RISK-AGENT-BACKLOG.md) | 14 | 2 | 0 | 0 | 16 | `████████████████░░` 88% |
 | 07 | [Compliance Agent](plan/07-COMPLIANCE-AGENT-BACKLOG.md) | 19 | 0 | 0 | 0 | 19 | `██████████████████` 100% |
@@ -185,7 +185,7 @@ and are deliberately excluded from the counts above.
 
 **Module:** Effective Access & Access Governance (the CAN side, plus policy)  
 **Backlog status:** DORMANT — do not start until the user says "Run Access Agent"  
-**Stories:** 32 done · 1 partial · 0 deferred · 0 not started (33 tracked) · 4 P1 / 3 P2 ahead
+**Stories:** 33 done · 2 partial · 0 deferred · 0 not started (35 tracked) · 4 P1 / 3 P2 ahead
 
 | Story | Title | Status |
 |---|---|---|
@@ -221,6 +221,8 @@ and are deliberately excluded from the counts above.
 | ACCESS-P0-29 | Fulfilment tasks: owner or group, claim, complete, fail, SLA, auto-close on reconciliation (F2, #51) | Done — 2026-10-11: migration 0122 (isolation SQL 8/8); tasks go to the application's technical (else business) owner, any access manager may work them; a group as assignee waits for applications to have a fulfilment group |
 | ACCESS-P0-30 | Remove-access and account requests; per-line approval (F2, #52) | Done — 2026-10-11: migration 0123; remove access (revoked when a full run no longer finds it), new account (placeholder until it appears), disable account (until the source shows it disabled or gone); each request is one line with its own approval route |
 | ACCESS-P0-31 | Requests for non-human identities; AI agents within their contract (F2, #53) | Done — 2026-10-11: owners request for what they own; an agent's business owner only within its contract; non-human requests go to the resource's owners |
+| ACCESS-P0-44 | Privileged credential posture: is every privileged account vaulted and rotated (owner request, 2026-12-24) | Done — 2026-12-24: migration 0215 (`credential` objects); CyberArk Privilege Cloud and CSV readers; `/access/privileged-credentials`; setting `access.privilegedRotationDays`; `privilegedCredentialRules.test.ts`. Migration applied 2026-12-24 |
+| ACCESS-P0-45 | Privileged credential vault: encrypted storage, four-eyes checkout, one-time reveal, rotation due (owner decisions, 2026-12-24) | Partial — 2026-12-24: migration 0216; `/access/vault`; `vaultRules.test.ts`; applied 2026-12-24; isolation `tests/access/vault-isolation.sql` 12/12 live; E2E `vault.spec.ts` runs in the nightly. Left: rotation pushed to the target system by a connector |
 | ACCESS-P0-32 | Time-bound access: end dates, reminders, removal task at expiry (F2, #54) | Done — 2026-10-11: migration 0124; extend requests through approval; one removal task per grant at the end date; ledger EXPIRED once the source confirms |
 
 ### 05 — Runtime Agent

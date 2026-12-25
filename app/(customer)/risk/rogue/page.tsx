@@ -48,8 +48,8 @@ export default async function RogueAgentsPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Rogue Agents</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Agents with open behavioral deviation, identity anomaly, ownership, or lifecycle findings — deterministic detection
-          from Risk Agent, never an LLM judgment (non-negotiable #9).
+          Agents with open behavioral deviation, identity anomaly, ownership, or lifecycle findings — found by fixed rules,
+          never by AI.
         </p>
       </div>
 

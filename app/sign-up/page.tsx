@@ -12,6 +12,7 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   // FOUNDATION-P0-05.3 — routed through a server action so a per-email/
   // per-IP rate limit can be enforced before Supabase Auth is called.
@@ -25,7 +26,35 @@ export default function SignUpPage() {
       setError(result.error);
       return;
     }
+    // Email confirmation required: no session yet, so moving on would
+    // only bounce to sign-in. Say where the link went instead.
+    if (result.needsConfirmation) {
+      setSentTo(email);
+      return;
+    }
     router.push("/onboarding/start");
+  }
+
+  if (sentTo) {
+    return (
+      <AuthShell
+        title="Check your email"
+        subtitle="Confirm your address to finish creating your account."
+        footer={
+          <>
+            Already confirmed?{" "}
+            <Link href="/sign-in" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+          </>
+        }
+      >
+        <p role="status" className="text-sm text-muted-foreground">
+          We&apos;ve sent a confirmation link to {sentTo}. Open it on this device to continue. If it doesn&apos;t arrive in a few
+          minutes, check your spam folder.
+        </p>
+      </AuthShell>
+    );
   }
 
   return (

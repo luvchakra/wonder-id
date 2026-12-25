@@ -15,7 +15,7 @@ const API = "https://api.razorpay.com/v1";
 
 function requireConfig() {
   const cfg = razorpayConfig();
-  if (!cfg) throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", "Razorpay is not configured for this deployment");
+  if (!cfg) throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", "Online payment isn't available yet. Contact WonderID support to change your plan.");
   return cfg;
 }
 

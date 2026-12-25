@@ -92,6 +92,8 @@ export default async function ConnectionTypePage({ params }: { params: Promise<{
                   ))
                 : none}
             </Row>
+            <Row label="Changes">{t.changes.length ? `Can ${t.changes.join(", ")}, once an administrator turns changes on for a connection` : "None: read only. Approved removals become tasks for a person."}</Row>
+            {reads ? <Row label="Network">Public internet addresses only. Systems inside a private network can&apos;t be reached yet.</Row> : null}
             <Row label="Category">{t.categoryLabel}</Row>
             {t.vendor ? <Row label="Vendor">{t.vendor}</Row> : null}
             {t.documentationUrl ? (

@@ -131,6 +131,9 @@ excluded (list in the migration's header).
 | `integrations` | INT | Configured integration instances |
 | `integration_types` | INT | Catalog of supported connector types |
 | `integration_credentials` | INT | Encrypted, server-only credential storage |
+| `vault_credentials` | AA | ACCESS-P0-45 (0216): privileged credentials in WonderID's vault (metadata; never the password) |
+| `vault_credential_versions` | AA | ACCESS-P0-45 (0216): the vault's encrypted passwords, append-only, service role only |
+| `vault_checkouts` | AA | ACCESS-P0-45 (0216): checkout requests, four-eyes decisions, one-time reveal, check-in |
 | `integration_sync_jobs` | INT | Async job records (status, counts, errors, correlation id) |
 | `integration_objects` | INT | Raw imported objects prior to normalization. Since 0125 (FOUNDATION-P0-32) also `member` records (people to invite), applied by Foundation |
 | `integration_mappings` | INT | Field/object mapping configuration per integration |
@@ -144,6 +147,7 @@ excluded (list in the migration's header).
 | `platform_tenants` | PA | Platform-admin view/metadata of tenants (subscription, limits, status) |
 | `environment_orders` | PA | Paid environments an organization's owner bought (migration 0161; test-mode payments while no provider is configured) |
 | `platform_organization_profiles` | PA | Vendor-side organization details: description, contacts, company details (migration 0162; no client policies) |
+| `organization_purge_requests` | PA | Four-eyes requests to delete a closed organization (ID-26, migration 0219); no client policies; outlives the organization. Functions `organization_purge_plan`, `purge_organization`, `export_organization_rows`, `organization_data_tables` (service role only) |
 | `platform_feature_flags` | PA | Global feature flag catalog |
 | `feature_flags` | PA | Per-tenant feature flag state |
 | `subscriptions` | PA | Per-tenant plan/subscription record. Since 0102 (PLATFORM-P1-04) also the billing provider link: provider, provider customer/subscription ids, price, interval, currency, period, cancel-at-period-end, `provider_state_at` (stale-event guard); status adds trialing/incomplete/paused |
@@ -166,6 +170,7 @@ excluded (list in the migration's header).
 | `platform_announcements` | PA | Planned — PLATFORM-P0-05.4 (maintenance mode/platform announcements); Experience Agent will need a read-only contract to render these in the customer shell once built |
 | `notification_preferences` | OA | OPERATIONS-P0-05.1 (notification preferences) — migration `0048`, built 2026-09-14 |
 | `tenant_smtp_settings` | OA | The organization's own outgoing mail server (owner test feedback item 14) — migration `0208`, built 2026-10-20; service role only, password encrypted |
+| `platform_smtp_settings` | OA | WonderID's own outgoing mail server, set in the vendor console (`/platform-admin/email`, owner request 2026-12-24) — migration `0218`; one row, service role only, password encrypted |
 | `governance_attestations` | CA | Planned — COMPLIANCE-P0-08 (broad Governance Attestation, resolved 2026-09-15), not yet implemented |
 
 ### Pending ownership/architecture decisions (2026-09-14 requirements refresh — not resolved, flagged for the user)

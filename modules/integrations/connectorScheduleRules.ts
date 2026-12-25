@@ -3,11 +3,10 @@
  * I/O): which connections are due, the window a run belongs to, and which
  * received files the retention purge removes.
  *
- * Vercel runs /api/cron/connector-syncs once a day on this plan. A daily
- * connection runs once per UTC day; an hourly one runs whenever no
- * scheduled job exists for the current UTC hour, which on a daily cron
- * means at every cron run. `hourly` is stored as the owner chose it, so it
- * takes effect as soon as the cron runs more often.
+ * A Vercel Schedule calls /api/cron/connector-syncs every hour (vercel.json
+ * `schedules`), starting up to 15 minutes past the hour. A daily connection
+ * runs at the first run of each UTC day; an hourly one whenever no
+ * scheduled job exists for the current UTC hour.
  */
 
 export const CONNECTION_SCHEDULES = ["manual", "hourly", "daily"] as const;

@@ -53,13 +53,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "what-is-wonderid",
     title: "What WonderID is",
     category: "Getting started",
-    updated: "2026-10-16",
+    updated: "2026-12-24",
     summary:
       "WonderID is an identity governance and security platform for people, external users, machine identities and AI agents: who holds access, why, who approved it, and whether it is still appropriate.",
     body: [
       "WonderID treats anything that can receive, use, delegate or lose access as an identity: employees, contractors, external users, service accounts, workloads, APIs and AI agents. For each one it answers who it is, what access it has, why it has it, who approved it, and whether it is still appropriate.",
       "WonderID was formerly called WonderAgent, when it governed AI agents only, and that remains its deepest area: every agent gets an owner, an approved purpose, a known set of permissions and an observable record of what it actually did. People, applications, access requests and administration are now governed with the same deterministic controls.",
-      "WonderID is not an identity provider, a PAM vault, a secrets vault or a SIEM. Your IdP still signs people in to your systems, and your HR and directory systems remain the source of truth for what they own. WonderID reads from them, keeps a vendor-neutral picture, and shows where approved access, actual capability and real behaviour disagree.",
+      "WonderID is not an identity provider or a SIEM. It has its own vault for privileged passwords, with approved checkout, and reads the PAM vault you already run. Your IdP still signs people in to your systems, and your HR and directory systems remain the source of truth for what they own. WonderID reads from them, keeps a vendor-neutral picture, and shows where approved access, actual capability and real behaviour disagree.",
     ],
     keywords: ["overview", "introduction", "what is", "purpose", "product", "about", "wonderagent"],
   },
@@ -323,6 +323,22 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     keywords: ["entitlement", "entitlements", "all entitlements", "account", "accounts", "orphan", "orphaned", "dormant", "unused", "privileged", "data source", "database", "sensitivity", "classification", "correlate", "reconciliation"],
     href: "/access/accounts",
   },
+  {
+    id: "privileged-credentials",
+    title: "Privileged credentials and the vault",
+    category: "Applications",
+    updated: "2026-12-24",
+    summary:
+      "Store privileged passwords in WonderID's vault, check them out with a second person's approval, and see whether every privileged account is vaulted and rotated.",
+    body: [
+      "Administration › Identities › Vault holds privileged passwords, encrypted. A vault manager adds one from Actions › Add credential…, optionally naming the account it signs in as, how often it should be rotated and the longest checkout. The password is never shown on the page.",
+      "To use one, open it and choose Request checkout with the reason and how long you need it. Someone else with Approve checkouts approves or rejects it; you can never approve your own. Once approved, Show password shows it to you once, until the checkout's time ends. It is then due for rotation: change it on the system, then store the new one under Rotate or retire. Check in when you are done. Only one checkout of a credential is open at a time, and every step is in the audit log.",
+      "Administration › Identities › Privileged Credentials lists every privileged, shared and service account and whether a vault holds it: not vaulted, rotation failed, rotation overdue, rotated by hand, or vaulted and rotated. It counts WonderID's vault and the vault you already run: connect CyberArk Privilege Cloud, or send a CSV export from another vault (Delinea, BeyondTrust, Keeper and others) to a CSV file connection. Those connections read only which accounts are vaulted and when they were rotated, never a password. A credential is matched to an account by its login and its application or address; one that matches no account, or more than one, is listed under Not in inventory.",
+      "When a credential counts as overdue is set under Administration › Organization Settings › Governance Settings (Privileged credential overdue for rotation after, 90 days unless changed).",
+    ],
+    keywords: ["privileged", "pam", "vault", "password", "checkout", "check out", "check in", "rotation", "rotate", "cyberark", "delinea", "beyondtrust", "keeper", "secret", "shared account", "service account", "break glass"],
+    href: "/access/vault",
+  },
   // --------------------------------------------------------------------- Access
   {
     id: "effective-access",
@@ -559,12 +575,12 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "certification",
     title: "Access reviews (certification campaigns)",
     category: "Compliance",
-    updated: "2026-10-20",
+    updated: "2026-12-24",
     summary:
       "Access reviews ask reviewers to keep or remove access, recording each decision with a justification and evidence for audit.",
     body: [
       "Access Reviews › Create Campaigns starts from a campaign type. User manager: each manager certifies their direct reports' accounts, entitlements and business roles. Entitlement owner: the entitlement's owner certifies everyone who holds it. Application owner: the application's business owner (else its technical owner) certifies every account, entitlement and role on it. Role-based: a business role's owner certifies everyone assigned to it, and revoke ends the assignment. Event-based: saved as a template, it starts a campaign by itself when a person changes department, title, business unit or location, changes manager, changes employment type or is rehired, and their manager reviews what they hold; Turn off stops it. Micro-certification: one person and one entitlement, now. Each type asks only for its target; the fallback reviewer takes items nobody else can review, and nobody reviews their own access.",
-      "Custom launches a round from all the settings: a name, a scope, an optional criticality filter, a cadence (one time, periodic or event driven) and a reviewer. A scope can cover AI agents' access (by agent, application, entitlement, privileged access or high-risk agent), people's access, WonderID roles, what access packages contain (reviewed by each package's owner) or an application's entitlements (reviewed by each entitlement's or the application's owner). People's access can be reviewed by each person's manager or the application's owner. Also save as a template keeps the settings for next time.",
+      "Custom launches a round from all the settings: a name, a scope, an optional criticality filter, a cadence (one time, periodic or event driven) and a reviewer. A scope can cover AI agents' access (by agent, application, entitlement, privileged access or high-risk agent), people's access, WonderID roles, what access packages contain (reviewed by each package's owner) or an application's entitlements (reviewed by each entitlement's or the application's owner). People's access can be reviewed by each person's manager or the application's owner. Also save as a template keeps the settings for next time. A periodic campaign saved as a template can repeat every month, every 3 months, every 6 months or every year: Repeats sets it, the first repeat comes one period after you save, and each repeat starts by itself early in the day it is due. The template shows when it next starts; Turn off stops it.",
       "Review Campaigns lists them with how many items are pending and overdue. Open one to see its items, each with the evidence a reviewer needs; the counts at the top show pending, decided, overdue and escalated items.",
       "The Calendar tab puts open campaigns under the month they are due, past due first. The Analytics tab shows how many items were reviewed, the share revoked, what is open and overdue, the average time to a decision, the outcomes, each scope, and the reviewers with the most overdue items. Each item counts once, by its final decision.",
       "Only the item's assigned reviewer can decide it. The decisions are Approve, Revoke, Modify, Delegate and Request information, and each needs a justification. Revoke removes the access through a task or the connection, and counts as done once a sync no longer finds it; Request information can ask a named person, who is told and answers once. Every decision is recorded once, with who made it, when and what the evidence looked like at that moment.",
@@ -578,13 +594,15 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "integrations",
     title: "Connecting source systems",
     category: "Integrations",
-    updated: "2026-10-20",
+    updated: "2026-12-24",
     summary:
       "Connections bring identities, access and runtime events in from your existing systems; their credentials are encrypted and shown masked, and a connection is read-only unless explicitly granted write access.",
     body: [
       "Every flow of your organization's data into or out of WonderID goes through a connection. Administration › Integrations › Connector Library lists what WonderID can connect to: HR systems, identity providers, directories (any LDAP directory, and Active Directory with its people, disabled and privileged accounts and managed service accounts), applications, infrastructure such as Kubernetes and Windows servers (over PowerShell), secrets stores, databases, SCIM, webhooks, CSV files, MCP runtimes and agent runtimes. Choose one and connect to create a connection; an administrator can also write a connection type, in a guided Form beside the JSON (both edit the same text, and Try it against a system lets you pick field paths from a sample response), or upgrade a connection to a newer version of its type. Connections lists yours, and people come in through Authoritative Sources.",
       "A connection's page shows every setting and credential its type declares. With permission to manage integrations you can change them there; a credential field left empty keeps the saved value. Saved credentials are shown masked and never in full; they are encrypted at rest and never returned by any API or written to logs. Outbound calls are checked so a connection can't be pointed at internal network addresses, and Governance Settings can limit which hosts connections reach.",
       "A connection declares its capabilities explicitly. One configured read-only cannot write or remediate, and that boundary is enforced. A connection that may make changes is limited to a number of changes an hour, and a sync that finds too much gone waits for a person. Connector Gateway shows the traffic every connection sends and receives.",
+      "Only some connection types can change access: Active Directory, LDAP directory, SCIM 2.0, Generic REST API, Windows PowerShell and Saviynt. A connection type's page lists them under Changes, and a connection's page says Read only when its type can't. Saviynt can remove an entitlement from an account and suspend an account; it first looks the entitlement or account up in Saviynt, and sends nothing unless exactly one matches. For every other type, an approved removal becomes a task for a person. Changes stay off until an administrator turns them on for a connection, and each one still needs an approval.",
+      "Connections reach systems at public internet addresses only. A system inside a private network (an address such as 10.x.x.x, or a name ending in .local or .internal) can't be reached yet, and saving such an address says so.",
       "Databases connect over verified encryption only, and every query reads in a read-only session with a time and row limit. Microsoft SQL Server, Oracle Database and MySQL each have a type that reads their logins, roles and who holds which role. Database (your own queries) reads any of them, or MariaDB, with SELECT statements you write for people, accounts, entitlements and access, each returning the column names its field lists; a statement that could change anything is refused when you save it.",
       "From a connection's page you can test it and run a sync, or set it to sync on a schedule. Sync runs appear under Sync Jobs with their status and errors; a failed sync also notifies you. MCP Servers inventories the servers, tools and resources your agents use and marks each tool as read or write. A tool that is itself an AI agent (it drafts, answers or generates) is listed under AI agents with the reason, or marked Declared by the server when the server says so, with what the server says it may do; such tools also appear in Agent Discovery so you can register them.",
     ],
@@ -626,14 +644,14 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "notifications",
     title: "Notifications",
     category: "Operations",
-    updated: "2026-10-20",
+    updated: "2026-12-24",
     summary:
       "Notifications alert the right people to critical findings, approvals waiting on them, overdue reviews, tasks and failed syncs, in-app and by email when email is configured.",
     body: [
       "The bell in the header lists your in-app notifications. Administration › Organization Settings › Notifications lists the notification types that are always sent: certification due and overdue, critical finding, rogue agent, missing owner, integration failure, lifecycle expiry, runtime alert, approval required, billing alert and privacy deadline. They can't be turned off.",
       "You are also told about your own work: lifecycle and provisioning tasks assigned to you, and access about to end.",
-      "In-app notifications always work; email delivery also needs the deployment's email provider. Without it you still get the in-app copy.",
-      "To send your organization's e-mail (notifications and invitations) from your own address, open Administration › Organization Settings › Email (SMTP). Choose your provider (GoDaddy, Gmail / Google Workspace, Microsoft 365 / Exchange Online, Outlook.com, SendGrid, Mailgun, Zoho Mail and others) to fill in the server, security and port, or Other to enter them yourself. Enter your mail server, its security (SSL/TLS, usually port 465, or STARTTLS, usually port 587), user name and password, and the From address, then Save and Send test e-mail; the test goes to your own address and the page shows whether it was sent. The password is stored encrypted and is never shown again. Untick “Send this organization's e-mail through this server”, or Remove server, to go back to WonderID's own provider.",
+      "In-app notifications always work. Email goes out through your organization's mail server, or WonderID's own when you have none. With neither set up, the Notifications page shows Email as “Not set up” and you get the in-app copy only.",
+      "To send your organization's e-mail (notifications and invitations) from your own address, open Administration › Organization Settings › Email (SMTP). Choose your provider (GoDaddy, Gmail / Google Workspace, Microsoft 365 / Exchange Online, Outlook.com, SendGrid, Mailgun, Zoho Mail and others) to fill in the server, security and port, or Other to enter them yourself. Enter your mail server, its security (SSL/TLS, usually port 465, or STARTTLS, usually port 587), user name and password, and the From address, then Save and Send test e-mail; the test goes to the address you type in “Send test to”, or to your own if you leave it blank, and the page shows whether it was sent. The password is stored encrypted and is never shown again. Untick “Send this organization's e-mail through this server”, or Remove server, to go back to WonderID's own provider.",
     ],
     keywords: ["notification", "notifications", "bell", "email", "alert", "mandatory", "subscribe", "announcement", "smtp", "mail server", "from address"],
     href: "/settings/notifications",
@@ -740,7 +758,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       "Administration › Organization Settings › Governance Settings holds the settings that change how WonderID behaves for your whole organization; every save is a version you can restore.",
     body: [
       "Sessions and sign-in: sign out after inactivity (5 to 30 minutes), the longest session (1 to 12 hours), and whether multi-factor authentication is required. Your organization can make sessions shorter than WonderID's own limits of 30 minutes and 12 hours, never longer, and if you belong to several organizations the strictest applies to you. With MFA required, every member verifies with an authenticator app before seeing anything; API clients are exempt.",
-      "Access: when an account counts as dormant (30, 60, 90, 180 or 365 days), how long an invitation stays usable, how long approved access has to be set up, and how long before time-bound access ends its holder is reminded. AI agents and runtime: how similar a new agent must be to wait in Duplicate Review, how far back unregistered agent activity is shown, and how often at most a runtime alert is raised for one agent. Risk: when an agent's gateway key is overdue for rotation and how many active keys it may have. Reviews: the risk score from which an agent counts as high-risk. Separation of duties: the period the Controls Dashboard's conflict count covers.",
+      "Access: when an account counts as dormant (30, 60, 90, 180 or 365 days), when a vaulted privileged credential is overdue for rotation, how long an invitation stays usable, how long approved access has to be set up, and how long before time-bound access ends its holder is reminded. AI agents and runtime: how similar a new agent must be to wait in Duplicate Review, how far back unregistered agent activity is shown, and how often at most a runtime alert is raised for one agent. Risk: when an agent's gateway key is overdue for rotation and how many active keys it may have. Reviews: the risk score from which an agent counts as high-risk. Separation of duties: the period the Controls Dashboard's conflict count covers.",
       "Connections: the share of a kind gone from a source above which a full sync waits for a person, the most changes a connection may make in an hour, and the only hosts connections may reach.",
       "Each setting shows its default, which is how WonderID behaved before the setting existed. A value outside a setting's range is refused, and one invalid value means nothing is saved. Change history lists every saved version, who saved it and what changed; Restore puts an earlier version back as a new version. If two people save at once, the second is told to reload rather than overwriting the first.",
       "Export and import moves these settings, and your identity attributes, between your environments, for example from Dev to production. Export these settings downloads a signed file. In the other environment, choose the file and Preview: it lists each setting the import would change, from and to, and each attribute it would add, restore or retire. Import applies the settings as a new version, which you can restore like any other. An attribute defined differently in the other environment is left as it is, and attributes the file doesn't mention are not touched. A file edited after export, or from another WonderID, is refused; each setting still needs its own permission, and attributes need permission to manage identities.",
@@ -752,13 +770,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "sso-security",
     title: "Sign-in, SSO and security settings",
     category: "Settings",
-    updated: "2026-10-16",
+    updated: "2026-12-24",
     summary:
       "Sign in with your email and password, with single sign-on, or with Google, Microsoft or LinkedIn where WonderID has switched that provider on; add an authenticator app for MFA. Sessions expire, and signing out ends your sessions everywhere.",
     body: [
-      "The sign-in and sign-up pages offer email and password, “Sign in with SSO”, and Google, Microsoft and LinkedIn buttons. A Google, Microsoft or LinkedIn button works only once that provider has been enabled for WonderID. If it hasn't, the page says so (“Google sign-in is not enabled for WonderID yet”) and you can use your email and password or ask your administrator; if a sign-in is cancelled or doesn't finish, you are returned to the sign-in page with a message. On an organization's own address only email and password and SSO are offered.",
+      "The sign-in and sign-up pages offer email and password and Google, Microsoft and LinkedIn buttons; the sign-in page also offers “Sign in with SSO” once single sign-on is switched on for WonderID (until then it is not shown, and Administration › Users & Roles › Single Sign-On says connections are not used yet). A Google, Microsoft or LinkedIn button works only once that provider has been enabled for WonderID. If it hasn't, the page says so (“Google sign-in is not enabled for WonderID yet”) and you can use your email and password or ask your administrator; if a sign-in is cancelled or doesn't finish, you are returned to the sign-in page with a message. On an organization's own address only email and password and SSO are offered.",
       "For SSO, type your work email first, then choose Sign in with SSO. It works for email domains that have an active connection and otherwise says “No SSO connection configured” for the domain. Only an SSO sign-in joins you to your organization automatically; Google, Microsoft and LinkedIn sign in your own account, and an administrator invites you to an organization.",
-      "Forgot your password? Use “Forgot password?” on the sign-in screen; the emailed link lets you set a new one. Repeated reset requests are rate-limited.",
+      "When you sign up with an email and password, the page says “Check your email”: open the confirmation link we sent to finish creating your account and set up your organization. Forgot your password? Use “Forgot password?” on the sign-in screen; the emailed link lets you set a new one within 15 minutes. To change your password while signed in, open /update-password and enter your current password too. A new password has at least 8 characters, and changing it signs you out everywhere else. Repeated requests are rate-limited, and if too many emails were sent recently the page says the email couldn't be sent, so try again later.",
       "My Workspace › Sign-in Security lets you set up an authenticator app (TOTP) for multi-factor authentication, and remove it again. Your organization can require it for everyone in Governance Settings, and an administrator can require an MFA session for one role assignment (see “Scoped and time-limited role assignments”).",
       "Sessions end after inactivity (30 minutes) and after an absolute lifetime (12 hours), or sooner if your organization set shorter limits; you are told “Your session expired” and asked to sign in again. Signing out ends your other sessions too. Administration › Users & Roles › Single Sign-On is where administrators add a SAML or OIDC connection for an email domain; a new connection does not grant access by itself.",
     ],
@@ -782,12 +800,12 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "ai-provider",
     title: "AI features and provider keys",
     category: "Settings",
-    updated: "2026-10-16",
+    updated: "2026-12-24",
     summary:
-      "AI summaries and suggestions are advisory only; a tenant can bring its own OpenAI or Gemini key, otherwise the deployment's platform default key is used.",
+      "AI summaries and suggestions are advisory only. They are on when your organization adds its own OpenAI or Gemini key, or when WonderID provides a shared one.",
     body: [
       "AI in WonderID writes summaries and drafts proposals from data that has already been computed. It never makes an authorization, risk, policy or remediation decision.",
-      "Administration › Organization Settings › AI Assistance selects the provider and, optionally, your own API key, stored encrypted and shown masked. Without one, the platform default is used when the deployment has one. If neither exists, AI features say so rather than failing silently.",
+      "Administration › Organization Settings › AI Assistance selects the provider and, optionally, your own API key, stored encrypted and shown masked. Without one, WonderID's shared key is used when WonderID provides one; the page says whether it does. If neither exists, AI summaries say they are off rather than failing silently.",
       "WonderID AI in the account menu, and the “Ask the guide” box on this page, answer only from this guide and link the sections they used. Without an AI provider for your organization, they show the matching guide text itself and say it is not AI-generated.",
     ],
     keywords: ["ai", "openai", "gemini", "api key", "byok", "summary", "chatbot", "assistant", "ask the guide", "model"],

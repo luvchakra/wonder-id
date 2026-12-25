@@ -3,6 +3,8 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 const mockGetResendApiKey = vi.fn();
 const mockGetResendFromEmail = vi.fn();
+const mockGetPlatformSmtp = vi.fn();
+vi.mock("./platformSmtp", () => ({ resolvePlatformSmtp: async () => mockGetPlatformSmtp() ?? null }));
 vi.mock("@/lib/db/env", () => ({
   getResendApiKey: () => mockGetResendApiKey(),
   getResendFromEmail: () => mockGetResendFromEmail(),
@@ -52,7 +54,7 @@ vi.mock("./smtpSettings", () => ({ resolveTenantSmtp: (tenantId: string) => mock
 const mockSendSmtpMail = vi.fn();
 vi.mock("@/modules/integrations/service", () => ({ sendSmtpMail: (...args: unknown[]) => mockSendSmtpMail(...args) }));
 
-import { sendNotificationEmail, sendTenantEmail, tenantEmailSender } from "./email";
+import { emailDeliveryConfigured, sendNotificationEmail, sendPlatformEmail, sendTenantEmail, tenantEmailSender } from "./email";
 
 describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
   const originalFetch = global.fetch;
@@ -225,5 +227,75 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
     mockSendSmtpMail.mockResolvedValue(undefined);
     const send = await tenantEmailSender("tenant-1");
     await expect(send!({ to: "a@b.example", subject: "s", text: "t" })).resolves.toBe(true);
+  });
+
+  it("emailDeliveryConfigured is false with neither a mail server nor the provider, true with either", async () => {
+    mockResolveTenantSmtp.mockResolvedValue(null);
+    mockGetResendApiKey.mockReturnValue(null);
+    mockGetResendFromEmail.mockReturnValue(null);
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(false);
+
+    mockGetResendApiKey.mockReturnValue("re_test");
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(false); // a key without a sender is not enough
+
+    mockGetResendFromEmail.mockReturnValue("WonderID <no-reply@id.example>");
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(true);
+
+    mockGetResendApiKey.mockReturnValue(null);
+    mockResolveTenantSmtp.mockResolvedValue({ server: { host: "smtp.example.com", port: 587, security: "starttls", username: null, password: null }, from: "it@acme.example" });
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(true);
+  });
+
+  it("emailDeliveryConfigured is false, not an error, when the mail server setting can't be read", async () => {
+    mockResolveTenantSmtp.mockRejectedValue(new Error("db down"));
+    mockGetResendApiKey.mockReturnValue("re_test");
+    mockGetResendFromEmail.mockReturnValue("x@y.example");
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(false);
+  });
+
+  it("uses WonderID's own mail server when the organization has none, ahead of the provider", async () => {
+    mockResolveTenantSmtp.mockResolvedValue(null);
+    mockGetResendApiKey.mockReturnValue("re_test");
+    mockGetResendFromEmail.mockReturnValue("x@y.example");
+    mockGetPlatformSmtp.mockReturnValue({ server: { host: "smtpout.secureserver.net", port: 465, security: "ssl", username: "no-reply@id.example", password: "pw" }, from: "WonderID <no-reply@id.example>" });
+    mockSendSmtpMail.mockResolvedValue(undefined);
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    await expect(sendTenantEmail("tenant-1", { to: "a@b.example", subject: "s", text: "t" })).resolves.toBe(true);
+    expect(mockSendSmtpMail).toHaveBeenCalledWith(
+      { host: "smtpout.secureserver.net", port: 465, security: "ssl", username: "no-reply@id.example", password: "pw" },
+      { from: "WonderID <no-reply@id.example>", to: "a@b.example", subject: "s", text: "t" },
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(true);
+    fetchSpy.mockRestore();
+    mockGetPlatformSmtp.mockReturnValue(null);
+  });
+
+  it("the organization's own mail server still wins over WonderID's", async () => {
+    mockResolveTenantSmtp.mockResolvedValue({ server: { host: "smtp.acme.example", port: 587, security: "starttls", username: null, password: null }, from: "it@acme.example" });
+    mockGetPlatformSmtp.mockReturnValue({ server: { host: "smtpout.secureserver.net", port: 465, security: "ssl", username: "u", password: "p" }, from: "f@id.example" });
+    mockSendSmtpMail.mockResolvedValue(undefined);
+    await sendTenantEmail("tenant-1", { to: "a@b.example", subject: "s", text: "t" });
+    expect(mockSendSmtpMail).toHaveBeenCalledWith(expect.objectContaining({ host: "smtp.acme.example" }), expect.objectContaining({ from: "it@acme.example" }));
+    mockGetPlatformSmtp.mockReturnValue(null);
+  });
+
+  it("sendPlatformEmail ignores the organization's server and reports not_configured or failed truthfully", async () => {
+    mockResolveTenantSmtp.mockResolvedValue({ server: { host: "smtp.acme.example", port: 587, security: "starttls", username: null, password: null }, from: "it@acme.example" });
+    mockGetResendApiKey.mockReturnValue(null);
+    mockGetResendFromEmail.mockReturnValue(null);
+    mockGetPlatformSmtp.mockReturnValue(null);
+    await expect(sendPlatformEmail({ to: "a@b.example", subject: "s", text: "t" })).resolves.toEqual({ ok: false, reason: "not_configured" });
+    expect(mockSendSmtpMail).not.toHaveBeenCalled();
+
+    mockGetPlatformSmtp.mockReturnValue({ server: { host: "smtpout.secureserver.net", port: 465, security: "ssl", username: "u", password: "p" }, from: "f@id.example" });
+    mockSendSmtpMail.mockResolvedValue(undefined);
+    await expect(sendPlatformEmail({ to: "a@b.example", subject: "s", text: "t" })).resolves.toEqual({ ok: true });
+    expect(mockSendSmtpMail).toHaveBeenCalledWith(expect.objectContaining({ host: "smtpout.secureserver.net" }), expect.objectContaining({ from: "f@id.example" }));
+
+    mockSendSmtpMail.mockRejectedValue(new Error("535 auth failed"));
+    await expect(sendPlatformEmail({ to: "a@b.example", subject: "s", text: "t" })).resolves.toEqual({ ok: false, reason: "failed" });
+    mockGetPlatformSmtp.mockReturnValue(null);
   });
 });
