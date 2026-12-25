@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signUpAction } from "@/app/actions/auth";
 import { AuthShell, Button, SocialAuthButtons, TextField } from "@/modules/ui";
+import { TURNSTILE_SITE_KEY, TurnstileWidget } from "./TurnstileWidget";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -13,6 +14,8 @@ export default function SignUpPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   // FOUNDATION-P0-05.3 — routed through a server action so a per-email/
   // per-IP rate limit can be enforced before Supabase Auth is called.
@@ -20,10 +23,12 @@ export default function SignUpPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    const result = await signUpAction(email, password);
+    const result = await signUpAction(email, password, captchaToken ?? undefined);
     setSubmitting(false);
     if (!result.ok) {
       setError(result.error);
+      // A Turnstile token is accepted once; get a fresh one for the next try.
+      if (TURNSTILE_SITE_KEY) setCaptchaReset((n) => n + 1);
       return;
     }
     // Email confirmation required: no session yet, so moving on would
@@ -94,13 +99,15 @@ export default function SignUpPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
+        {TURNSTILE_SITE_KEY ? <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
+
         {error ? (
           <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         ) : null}
 
-        <Button type="submit" disabled={submitting} className="w-full">
+        <Button type="submit" disabled={submitting || (!!TURNSTILE_SITE_KEY && !captchaToken)} className="w-full">
           {submitting ? "Creating account…" : "Sign up"}
         </Button>
       </form>

@@ -65,7 +65,7 @@ The everyday cycle looks like this:
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
 - **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
 - **Changing your password:** signed in, open /update-password and enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
-- **Signing up:** after you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
+- **Signing up:** once WonderID turns it on, the sign-up form asks for a short robot check (Cloudflare Turnstile) first. After you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
 - **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
 **Organizations**
@@ -724,6 +724,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | The sign-up form can ask for a short robot check (Cloudflare Turnstile) before an account is created. It is on once WonderID sets its keys; signing in is unchanged. |
 | 25 Dec 2026 | Mail server pages (Email (SMTP) and the vendor console's Email) let you type the address a test e-mail goes to. |
 | 24 Dec 2026 | One account can create at most 10 organizations a day, and every new organization is recorded in its audit log however it was created. |
 | 24 Dec 2026 | Password and vendor-console sign-in hardened: changing your password while signed in needs your current password, a new password needs at least 8 characters, a change signs you out everywhere else and is audited, and a reset link must be used within 15 minutes. The vendor console now needs two-step sign-in; an operator without an authenticator app sets one up on the way in. |
