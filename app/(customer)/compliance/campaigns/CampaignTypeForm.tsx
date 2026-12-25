@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, SelectField, TextField } from "@/modules/ui";
 import { CAMPAIGN_TRIGGER_EVENTS, CAMPAIGN_TYPE_INFO, CAMPAIGN_TYPES, TRIGGER_LABEL, campaignFromType, type CampaignType } from "@/modules/certification-compliance/campaignTypes";
+import { REPEAT_LABEL, REPEAT_MONTHS } from "@/modules/certification-compliance/templateRules";
 import { CampaignPreviewButton } from "./CampaignPreviewButton";
 
 type Option = { id: string; name: string };
@@ -56,6 +57,8 @@ export function CampaignTypeForm({ action, autoFocus }: { action: (formData: For
   const [triggers, setTriggers] = useState<string[]>(["mover", "manager_change"]);
   const [microReviewer, setMicroReviewer] = useState("manager");
   const [reviewerId, setReviewerId] = useState("");
+  const [customCadence, setCustomCadence] = useState("one_time");
+  const [saveTemplate, setSaveTemplate] = useState(false);
 
   useEffect(() => {
     getJson<Targets>("/api/v1/compliance/campaign-targets").then((t) => setTargets(t ?? { applications: [], packages: [], members: [] }));
@@ -71,6 +74,8 @@ export function CampaignTypeForm({ action, autoFocus }: { action: (formData: For
   const typed = type === "custom" ? null : campaignFromType(type, { applicationId, entitlementId, packageId, identityId, privilegedOnly, triggerEvents: triggers, microReviewer });
   const ready = type === "custom" || (typed !== null && !("error" in typed));
   const isEvent = type === "event_based";
+  // A periodic template may repeat by itself; one-time and event-driven ones never do.
+  const periodic = type === "custom" ? customCadence === "periodic" : typed !== null && !("error" in typed) && typed.cadence === "periodic";
 
   return (
     <form action={action} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -180,7 +185,7 @@ export function CampaignTypeForm({ action, autoFocus }: { action: (formData: For
             <option value="application_contents">applications (owner review)</option>
           </SelectField>
           <TextField label="Criticality filter" name="criticality" placeholder="e.g. high,critical" />
-          <SelectField label="Cadence" name="cadence" defaultValue="one_time">
+          <SelectField label="Cadence" name="cadence" value={customCadence} onChange={(e) => setCustomCadence(e.target.value)}>
             <option value="one_time">one time</option>
             <option value="periodic">periodic</option>
             <option value="event_driven">event driven</option>
@@ -206,8 +211,18 @@ export function CampaignTypeForm({ action, autoFocus }: { action: (formData: For
 
       {!isEvent ? (
         <label className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-2">
-          <input type="checkbox" name="saveTemplate" /> Also save as a template
+          <input type="checkbox" name="saveTemplate" checked={saveTemplate} onChange={(e) => setSaveTemplate(e.target.checked)} /> Also save as a template
         </label>
+      ) : null}
+      {!isEvent && saveTemplate && periodic ? (
+        <SelectField label="Repeats" name="repeatEveryMonths" defaultValue="">
+          <option value="">does not repeat</option>
+          {REPEAT_MONTHS.map((m) => (
+            <option key={m} value={m}>
+              {REPEAT_LABEL[m]}
+            </option>
+          ))}
+        </SelectField>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={!ready}>

@@ -1229,7 +1229,8 @@ alerts above.
   (syncs that could not start, syncs that finished failed), identity-lifecycle
   (leavers not processed), access-governance (ledger refresh failures),
   compliance-escalate-overdue and access-exception-expiry-reminders
-  (organizations not swept), privacy (organizations not processed, failed
+  (organizations not swept; the compliance job also counts repeating
+  campaigns not launched), privacy (organizations not processed, failed
   traffic purge). A job that throws is still reported by `reportCrash()`,
   whose subject now reads "WonderID job failed: <job>" for `/api/cron/*`.
 - Integration change, recorded in its audit log: `ScheduledRunSummary` gains

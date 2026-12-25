@@ -123,6 +123,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Reviews for every identity type
 - ✅ Reviews of administrators
 - ✅ Review templates and SLA reporting
+- ✅ Periodic reviews that repeat on their schedule
 - ✅ Merging duplicate people
 - ✅ Field-level audit detail
 

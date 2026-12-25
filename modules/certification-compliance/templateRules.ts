@@ -13,7 +13,7 @@ const REVIEWER_KINDS = ["named", "manager", "application_owner", "entitlement_ow
 const CADENCES = ["one_time", "periodic", "event_driven"] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type TemplateInput = { name?: unknown; scopeType?: unknown; scope?: unknown; reviewerKind?: unknown; reviewerId?: unknown; cadence?: unknown; dueInDays?: unknown; campaignType?: unknown; triggerEvents?: unknown };
+export type TemplateInput = { name?: unknown; scopeType?: unknown; scope?: unknown; reviewerKind?: unknown; reviewerId?: unknown; cadence?: unknown; dueInDays?: unknown; campaignType?: unknown; triggerEvents?: unknown; repeatEveryMonths?: unknown };
 export type ValidTemplate = {
   name: string;
   scope_type: (typeof SCOPE_TYPES)[number];
@@ -24,7 +24,13 @@ export type ValidTemplate = {
   due_in_days: number | null;
   campaign_type: CampaignType;
   trigger_events: CampaignTriggerEvent[];
+  /** A periodic template may repeat every 1, 3, 6 or 12 months; null never repeats. */
+  repeat_every_months: RepeatMonths | null;
 };
+
+export const REPEAT_MONTHS = [1, 3, 6, 12] as const;
+export type RepeatMonths = (typeof REPEAT_MONTHS)[number];
+export const REPEAT_LABEL: Record<RepeatMonths, string> = { 1: "every month", 3: "every 3 months", 6: "every 6 months", 12: "every year" };
 
 export function validateTemplate(input: TemplateInput): ValidTemplate | { error: string } {
   const name = typeof input.name === "string" ? input.name.trim() : "";
@@ -63,6 +69,13 @@ export function validateTemplate(input: TemplateInput): ValidTemplate | { error:
   if (type === "event_based" && (!triggers.length || cadence !== "event_driven")) return { error: "triggerEvents: at least one event, with an event-driven cadence" };
   if (type !== "event_based" && triggers.length) return { error: "triggerEvents: only an event-based template has them" };
   if (scopeType === "role_membership" && !scope.packageId) return { error: "scope.packageId: the role to review" };
+  let repeat: RepeatMonths | null = null;
+  if (input.repeatEveryMonths !== undefined && input.repeatEveryMonths !== null && input.repeatEveryMonths !== "" && input.repeatEveryMonths !== 0 && input.repeatEveryMonths !== "0") {
+    const n = Number(input.repeatEveryMonths);
+    if (!(REPEAT_MONTHS as readonly number[]).includes(n)) return { error: "repeatEveryMonths: 1, 3, 6 or 12" };
+    if (cadence !== "periodic" || type === "event_based") return { error: "repeatEveryMonths: only a periodic template repeats" };
+    repeat = n as RepeatMonths;
+  }
   return {
     name,
     scope_type: scopeType,
@@ -73,7 +86,27 @@ export function validateTemplate(input: TemplateInput): ValidTemplate | { error:
     due_in_days: due,
     campaign_type: type as CampaignType,
     trigger_events: triggers,
+    repeat_every_months: repeat,
   };
+}
+
+/** The date `months` calendar months after `from`, in UTC; a day the month lacks becomes its last day (31 Jan + 1 → 28 Feb). */
+export function addMonthsUtc(from: Date, months: number): Date {
+  const y = from.getUTCFullYear();
+  const m = from.getUTCMonth() + months;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(from.getUTCDate(), last), from.getUTCHours(), from.getUTCMinutes(), from.getUTCSeconds()));
+}
+
+/**
+ * The next launch after a due one: one period on from when it was due, not
+ * from when the job ran, so the schedule does not drift. Periods missed
+ * while nothing ran are skipped, never launched in a burst.
+ */
+export function nextLaunchAfter(due: Date, months: RepeatMonths, now: Date): Date {
+  let next = addMonthsUtc(due, months);
+  for (let i = 0; next <= now && i < 1200; i++) next = addMonthsUtc(next, months);
+  return next;
 }
 
 /** A launch from a template: dated name, due date from the template's days. */
