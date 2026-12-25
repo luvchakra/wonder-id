@@ -3950,3 +3950,34 @@ allowed and refused users); eslint on changed files clean; typecheck clean
 apart from the pre-existing image-module errors of an unbuilt checkout. E2E
 cannot run here (no Supabase keys in this environment): started by hand on
 `e2e/nightly` for the affected specs after merge.
+
+## 2026-12-24 — Organization creation limited and audited in the database (gap review ID-27)
+
+Any signed-in account could call `create_tenant_with_owner()` straight
+through the REST API, without limit, and an organization made that way had
+no `tenant.created` audit event (only the app action wrote one).
+
+Migration `0221_foundation_org_creation_guard.sql` (numbered after the
+open 0219s of PRs 308 and 309) replaces the bodies of
+`create_tenant_with_owner` (2- and 3-argument) and
+`create_first_tenant_for_current_user` (both), same signatures and grants:
+- at most 10 new organizations per account in any 24 hours (most so far in a
+  day: 8), counted under a per-account advisory lock; refused with SQLSTATE
+  `P0429`;
+- the `tenant.created` audit event is written in the same transaction, with
+  slug, environment and `automatic` for the first-sign-in organization
+  (passed by transaction-local settings a REST caller cannot set).
+The app no longer writes its own `tenant.created` (`app/actions/tenant.ts`,
+`lib/tenant/firstOrganization.ts`), so there is one per organization; the
+onboarding form says "You have created too many organizations today".
+
+Not done: CAPTCHA. Supabase's CAPTCHA would also gate every password
+sign-in (automation credentials, nightly E2E); decision asked of the owner.
+
+Verified: `npx vitest run app/actions/tenant.test.ts` 2/2 (new); eslint
+clean; typecheck clean apart from pre-existing image-module errors. Owner approved applying 0221 (25 Dec); applied to the live database
+through the management API, then `tests/foundation/org-creation-guard.sql`
+(rollback-only) returned "audited=1 env=development | first automatic=true |
+10th=ok | 11th=refused P0429 | other account=ok". Grants unchanged
+(authenticated only, not anon); security advisors list the same
+security-definer warnings as before, now limited and audited.

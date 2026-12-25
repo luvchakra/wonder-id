@@ -9,7 +9,6 @@ import { getSessionUser } from "@/lib/tenant/session";
 import { SESSION_LAST_SEEN_COOKIE, SESSION_STARTED_COOKIE } from "@/lib/tenant/sessionSecurity";
 import { ORGANIZATION_NAME_MAX, PREFIX_MAX, environmentSlug, isOrganizationEnvironment } from "@/lib/tenant/organizationName";
 import { slugProblem } from "@/lib/tenant/host";
-import { writeAudit } from "@/lib/audit/writeAudit";
 import { renameOrganization } from "@/lib/tenant/organization";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -50,11 +49,15 @@ export async function setUpOrganizationAction(_prev: SetUpOrganizationState, for
     tenant_slug: slug,
     p_environment: environment,
   });
-  if (error) return { ok: false, error: error.code === "23505" ? `${slug} is already taken. Choose another prefix.` : "The organization could not be created. Try again." };
+  if (error) {
+    if (error.code === "23505") return { ok: false, error: `${slug} is already taken. Choose another prefix.` };
+    // ID-27: the database allows 10 new organizations per account in 24 hours.
+    if (error.code === "P0429") return { ok: false, error: "You have created too many organizations today. Try again tomorrow." };
+    return { ok: false, error: "The organization could not be created. Try again." };
+  }
   if (typeof tenantId !== "string") return { ok: false, error: "The organization could not be created. Try again." };
 
-  const user = await getSessionUser();
-  await writeAudit({ tenantId, actorId: user?.id ?? null, actorType: "user", action: "tenant.created", objectType: "tenant", objectId: tenantId, outcome: "success", metadata: { automatic: false, environment, slug } });
+  // ID-27: the database wrote the `tenant.created` audit event (migration 0221).
 
   const cookieStore = await cookies();
   cookieStore.set(TENANT_COOKIE_NAME, tenantId, {
