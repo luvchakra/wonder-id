@@ -64,7 +64,7 @@ The everyday cycle looks like this:
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
 - **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
-- **Changing your password:** signed in, open /update-password and enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
+- **Changing your password:** signed in, open your account menu and choose Change password, then enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
 - **Signing up:** once WonderID turns it on, the sign-up form asks for a short robot check (Cloudflare Turnstile) first. After you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
 - **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
@@ -727,6 +727,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | The account menu has Change password, which opens the page where you set a new password with your current one. |
 | 25 Dec 2026 | The sign-up robot check is set up in the vendor console (Robot check): save the Cloudflare Turnstile keys, pass the check once, then turn it on. |
 | 25 Dec 2026 | The vendor console has its own Log Out, under its menu. Like the account menu's Log Out, it signs you out on every device. |
 | 25 Dec 2026 | Runtime Gateway hardened after attack tests: a request id reused for a different request is refused, an emergency control engaged after the first answer also blocks its repeats, and a request that calls a destructive tool counts as a change even when it is described as a read. |

@@ -492,6 +492,20 @@ test.describe("password reset — forgot/update password", () => {
   // above this file's rate-limiting tests. Flagged rather than faked.
 });
 
+test("the account menu opens Change password, which asks for the current password", async ({ browser }) => {
+  // Owner decision 2026-12-25 (HUB-18). Opens the page only; changing the
+  // password would sign this shared identity out elsewhere.
+  const context = await browser.newContext({ storageState: authFile("readOnly") });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("button", { name: TEST_USERS.readOnly.email }).click();
+  await page.getByRole("menuitem", { name: "Change password" }).click();
+  await expect(page).toHaveURL(/\/update-password$/);
+  await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
+  await expect(page.getByLabel("Current password")).toBeVisible();
+  await context.close();
+});
+
 test.describe("sign-out", () => {
   // Every test here signs the same identity out globally, so they must not
   // overlap: one test's sign-out would end another's session mid-test.
