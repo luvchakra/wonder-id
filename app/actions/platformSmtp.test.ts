@@ -14,6 +14,7 @@ vi.mock("@/modules/operations/service", async () => {
   const rules = await import("@/modules/operations/smtpRules");
   return {
     checkSmtpSettings: rules.checkSmtpSettings,
+    smtpTestRecipient: rules.smtpTestRecipient,
     getPlatformSmtpSettings: () => getPlatformSmtpSettings(),
     savePlatformSmtpSettings: (...a: unknown[]) => savePlatformSmtpSettings(...(a as [])),
     removePlatformSmtpSettings: (...a: unknown[]) => removePlatformSmtpSettings(...(a as [])),
@@ -40,7 +41,7 @@ describe("WonderID's mail server in the vendor console", () => {
   it("is refused to anyone who isn't a platform administrator, and nothing changes", async () => {
     requirePlatformAdmin.mockRejectedValue(new Error("FORBIDDEN"));
     await expect(savePlatformSmtpAction(idle, form(GODADDY))).rejects.toThrow("FORBIDDEN");
-    await expect(testPlatformSmtpAction()).rejects.toThrow("FORBIDDEN");
+    await expect(testPlatformSmtpAction(idle, form({}))).rejects.toThrow("FORBIDDEN");
     await expect(removePlatformSmtpAction()).rejects.toThrow("FORBIDDEN");
     expect(savePlatformSmtpSettings).not.toHaveBeenCalled();
     expect(sendPlatformSmtpTest).not.toHaveBeenCalled();
@@ -62,8 +63,19 @@ describe("WonderID's mail server in the vendor console", () => {
 
   it("reports a failed test as failed, never as sent", async () => {
     sendPlatformSmtpTest.mockResolvedValueOnce({ ok: false, error: "535 authentication failed" });
-    const r = await testPlatformSmtpAction();
+    const r = await testPlatformSmtpAction(idle, form({ to: "" }));
     expect(r).toEqual({ ok: false, message: "The test failed: 535 authentication failed" });
     expect(sendPlatformSmtpTest).toHaveBeenCalledWith("admin-1", "admin@wonderapps.example");
+  });
+
+  it("sends the test to the address typed in, or refuses one that isn't an address", async () => {
+    const r = await testPlatformSmtpAction(idle, form({ to: " kunal@example.com " }));
+    expect(r).toEqual({ ok: true, message: "Test e-mail sent to kunal@example.com. Check that it arrived." });
+    expect(sendPlatformSmtpTest).toHaveBeenCalledWith("admin-1", "kunal@example.com");
+
+    sendPlatformSmtpTest.mockClear();
+    const bad = await testPlatformSmtpAction(idle, form({ to: "not an address" }));
+    expect(bad.ok).toBe(false);
+    expect(sendPlatformSmtpTest).not.toHaveBeenCalled();
   });
 });
