@@ -14,6 +14,7 @@ export { listCampaignTargets, listPersonAccessForReview, searchEntitlementTarget
 export { listRevocations, type RevocationRow } from "./revocations";
 export { askConsultation, answerConsultation, listConsultationsForItem, getConsultationForAnswer, type Consultation } from "./consultations";
 export { listCampaignTemplates, saveCampaignTemplate, archiveCampaignTemplate, launchCampaignFromTemplate, type CampaignTemplate } from "./templates";
+export { launchDuePeriodicCampaigns, type PeriodicRunResult } from "./periodicCampaigns";
 export {
   recordDecision,
   listDecisionsForItem,

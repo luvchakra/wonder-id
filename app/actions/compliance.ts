@@ -37,7 +37,7 @@ export async function launchCampaignAction(formData: FormData) {
   const campaign = await launchCampaign(ctx.tenantId!, ctx.userId, input);
   // COMPLIANCE-P0-14: optionally kept as a template for the next launch (the reviewer stays as typed; blank means whoever launches).
   if (formData.get("saveTemplate") === "on") {
-    await saveCampaignTemplate(ctx.tenantId!, ctx.userId, { ...input, dueInDays, reviewerId: String(formData.get("reviewerId") ?? "").trim() || null });
+    await saveCampaignTemplate(ctx.tenantId!, ctx.userId, { ...input, dueInDays, reviewerId: String(formData.get("reviewerId") ?? "").trim() || null, repeatEveryMonths: formData.get("repeatEveryMonths") });
   }
   redirect(`/compliance/campaigns/${campaign.ref ?? campaign.id}`);
 }
@@ -76,7 +76,7 @@ async function launchTypedCampaign(ctx: { tenantId: string | null; userId: strin
     reviewerId: chosenReviewer ?? ctx.userId,
     dueDate: dueInDays ? new Date(Date.now() + dueInDays * 86_400_000).toISOString() : undefined,
   });
-  if (formData.get("saveTemplate") === "on") await saveCampaignTemplate(ctx.tenantId!, ctx.userId, template);
+  if (formData.get("saveTemplate") === "on") await saveCampaignTemplate(ctx.tenantId!, ctx.userId, { ...template, repeatEveryMonths: formData.get("repeatEveryMonths") });
   redirect(`/compliance/campaigns/${campaign.ref ?? campaign.id}`);
 }
 
