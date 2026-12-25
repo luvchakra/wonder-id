@@ -125,6 +125,7 @@ type DecisionRow = {
   application: string | null;
   resource: string | null;
   tool: string | null;
+  data_classification?: string | null;
   decision: GatewayDecision["decision"];
   code: string;
   reason: string;
@@ -183,6 +184,21 @@ function toGatewayDecision(row: DecisionRow, replayed: boolean): GatewayDecision
   };
 }
 
+const same = (a: string | null | undefined, b: string | null | undefined) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+/** Whether a repeated request id carries the same request as the stored decision (spelling aside). */
+function sameRequest(row: DecisionRow, request: RuntimeRequest): boolean {
+  return (
+    same(row.action, request.action) &&
+    same(row.application, request.application) &&
+    same(row.resource, request.resource) &&
+    same(row.tool, request.tool) &&
+    same(row.data_classification, request.dataClassification) &&
+    // A rejected identity is not stored (see insertDecision), so it cannot be compared.
+    (row.code === "UNKNOWN_IDENTITY" || same(row.identity_id, request.identityId))
+  );
+}
+
 async function findExisting(principal: RuntimePrincipal, requestId: string): Promise<DecisionRow | null> {
   const { data, error } = await supabaseServiceRole()
     .from("runtime_decisions")
@@ -213,7 +229,18 @@ export async function authorizeRuntimeRequest(
   ]);
   // A tenant without the gateway gets an error, never a decision to act on.
   if (!gatewayState.enabled) throw new ApiError(403, "GATEWAY_DISABLED", "The Runtime Gateway is not enabled for this organization");
-  if (existing) return toGatewayDecision(existing, true);
+  if (existing) {
+    // QA-P0-18: a request id answers one request. Reused for a different
+    // request, it is refused rather than answered with the first decision.
+    if (!sameRequest(existing, request)) {
+      throw new ApiError(409, "REQUEST_ID_REUSED", "This request id was already used for a different request");
+    }
+    const replay = toGatewayDecision(existing, true);
+    // An emergency control engaged since the first answer still blocks, in
+    // every mode (WID-C03). The stored decision itself is not changed.
+    if (effectiveDecisionOf(decision.decision, decision.code, false, decision.steps) === "DENY") return { ...replay, effectiveDecision: "DENY" };
+    return replay;
+  }
 
   const { mode } = gatewayState;
   const enforced = mode === "ENFORCE";

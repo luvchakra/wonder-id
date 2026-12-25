@@ -968,3 +968,17 @@ the tenant filter still applied). Anything else gets 400 `INVALID_CURSOR`.
 Tests: `events.test.ts` "decodeCursor"; `mcp-bridge.spec.ts`, which covers
 the forged cursor and replay-window quarantine. See the QA entry of the same
 date.
+
+### 2026-12-25 — Request id reuse and replays under emergency controls (QA-P0-18)
+
+Found by the QA gateway attack suite (QA entry of the same date).
+`authorizeRuntimeRequest` (`gateway.ts`): a stored decision is returned only
+for the same request (action, application, resource, tool, data class and
+confirmed identity, compared trimmed and case-insensitive); a different
+request under a used id is 409 `REQUEST_ID_REUSED`. A repeat whose fresh
+evaluation is blocked by an emergency control (or cannot be evaluated) is
+answered `effectiveDecision: DENY`; the stored row is not changed. The fresh
+evaluation already ran in parallel, so no extra round trip. Tests:
+`tests/runtime/gateway-attacks.test.ts` "replay and duplicates";
+`gateway.test.ts`; `runtime-gateway.spec.ts` "QA-P0-18". Changed by the QA
+session; no schema or type change.

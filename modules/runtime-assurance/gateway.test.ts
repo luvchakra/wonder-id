@@ -110,7 +110,7 @@ describe("parseGatewayRequest", () => {
 describe("authorizeRuntimeRequest", () => {
   it("OPERATIONS-P0-08: hands each new decision to the notifier once, never a replay", async () => {
     await authorizeRuntimeRequest(principal, parseGatewayRequest({ requestId: "n-1", action: "READ", tool: "delete_customer" }));
-    await authorizeRuntimeRequest(principal, parseGatewayRequest({ requestId: "n-1", action: "READ" }));
+    await authorizeRuntimeRequest(principal, parseGatewayRequest({ requestId: "n-1", action: "READ", tool: "delete_customer" }));
     await new Promise((r) => setTimeout(r, 0));
     expect(notified).toHaveBeenCalledTimes(1);
     expect(notified).toHaveBeenCalledWith(

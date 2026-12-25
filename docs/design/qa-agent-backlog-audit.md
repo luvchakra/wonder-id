@@ -3129,6 +3129,56 @@ database, has the same exposure). The workflow now runs four jobs, each
 with its own throwaway database and one worker, so no two tests share a
 database at the same moment.
 
+### 2026-12-25 — QA-P0-18 Runtime Gateway security suite (tracker ID-10)
+
+New suite `tests/runtime/gateway-attacks.test.ts`: attack cases on the
+gateway's real decision path, composed end to end (`verifyAgentApiKey` →
+`parseGatewayRequest` → feature-flag mode → emergency controls → Identity's
+runtime profile → Access's loader and engine → the decision record). Only
+the database is replaced, by an in-memory store with two organizations that
+records every query; each case can assert that every read and write was
+scoped to the key's organization (§14). Runs on every PR (vitest), touches
+no live database.
+
+Covered: forged tenant, agent, identity, delegator and api-key ids; another
+organization's key, revoked, expired, suspended-organization and
+agent-mismatched keys; another organization's grants, delegations, policies
+and kill switch on the same agent id; replay, reuse and five concurrent
+duplicates; spelling around prohibitions, suspensions and block policies;
+unapproved application, tool, data and action; SHOULD without CAN; no
+contract, retired and deleted agents; restricted agents; environment
+mismatch; unevaluable block policy; observe-only never blocking (DENY and
+REQUIRE_APPROVAL) except emergency controls; enforce per organization;
+gateway switched off; fail-safe DENY for each of the seven fact tables,
+flags, key store, decision write and tool visibility.
+
+Three bypasses found and fixed (each test failed before the fix):
+1. A request id reused for a different request returned the first
+   decision: an ALLOW for READ answered a later DELETE. Now 409
+   `REQUEST_ID_REUSED` (`sameRequest`, `gateway.ts`); spelling alone is the
+   same request. Runtime entry of the same date.
+2. A repeat of an allowed request still answered ALLOW after a kill switch
+   or tool suspension was engaged. The repeat now answers DENY when the
+   fresh evaluation is blocked by an emergency control, in every mode
+   (WID-C03); the stored record is unchanged. Runtime entry.
+3. Read-only and risk rules looked only at the declared action, so a
+   RESTRICTED agent passed with `action: READ, tool: drop_table`. A tool
+   name that is a state-change verb now makes the request mutating
+   (`runtimeDecision.ts`). Access entry of the same date.
+
+Also: `gateway.test.ts` OPERATIONS-P0-08 case now repeats the same request;
+`runtime-gateway.spec.ts` gains reuse (409), concurrent duplicates and a
+foreign identity id.
+
+Verified: `npx vitest run tests/runtime/gateway-attacks.test.ts
+modules/runtime-assurance modules/access-governance` 52 files, 541 + the
+suite's 45 passed; typecheck clean apart from the 14 missing-PNG errors that
+main shows locally too; eslint clean on changed files. E2E: see the PR.
+
+Left out: the gateway trusts the names a caller reports (a caller that
+lies about the tool, or skips the gateway, is only caught after the fact by
+bypass detection; accepted residual of WID-C03). No replay time window:
+request ids stay idempotent for good.
 ## 2026-12-25 — Code schema compared with the live database (ID-12)
 
 Built an empty database from `supabase/migrations` (all 220, on the

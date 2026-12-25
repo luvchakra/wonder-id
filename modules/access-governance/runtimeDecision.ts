@@ -155,7 +155,10 @@ export function decideRuntimeRequest(facts: RuntimeDecisionFacts): RuntimeDecisi
   }
 
   const fatal = !facts.tenantActive || !agent;
-  const mutating = isMutatingAction(request.action);
+  // QA-P0-18: a request is a state change if its action or the tool it
+  // calls says so. An agent that names READ while calling drop_table is
+  // not reading, so the read-only and risk rules still apply.
+  const mutating = isMutatingAction(request.action) || (!!request.tool && isMutatingAction(request.tool));
 
   // 3. Lifecycle.
   if (fatal || !agent) {

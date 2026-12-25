@@ -468,7 +468,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "runtime",
     title: "Runtime activity — Observed (DID)",
     category: "Runtime",
-    updated: "2026-10-16",
+    updated: "2026-12-25",
     summary:
       "Runtime shows what each agent actually did — the tools, resources and actions observed — and compares it against SHOULD and CAN.",
     body: [
@@ -490,7 +490,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     body: [
       "An agent calls the gateway with its API key and the action it intends. The decision (Allow, Allow with restrictions, Require approval or Deny, with the reason) is recorded and appears under Authorization decisions on Agent Activity and in the agent's activity. The decision comes from rules, never from a model.",
       "In observe-only mode the gateway records what it would have decided without blocking, except for emergency controls, which always block, and the page marks those decisions “observed”. Enforcement is not a setting on any customer screen; when it is on for an organization, a Deny or Require-approval decision is returned to the agent and the organization is notified.",
-      "Repeating a request id returns the same decision rather than a second one. The organization and agent always come from the API key, never from the request body.",
+      "Repeating a request id returns the same decision rather than a second one; reusing an id for a different request is refused, and an emergency control engaged since the first answer still blocks the repeat. The organization and agent always come from the API key, never from the request body.",
+      "A request counts as a change if its action or the tool it calls says so (a tool named delete_… or drop_…, for example), so a restricted agent cannot call such a tool by calling it a read.",
     ],
     keywords: ["gateway", "runtime gateway", "enforce", "enforcement", "observe mode", "observe only", "observed", "allow", "deny", "require approval", "decision", "authorization decisions"],
     href: "/runtime",
