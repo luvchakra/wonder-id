@@ -155,8 +155,12 @@ export function DecideForm({ checkoutId, credentialId }: { checkoutId: string; c
 
 const REVEAL_IDLE: RevealState = { status: "idle" };
 
-/** Shows the password once. It stays only in this component, and is hidden at the window's end. */
-export function RevealForm({ checkoutId }: { checkoutId: string }) {
+/**
+ * Shows the password once. It stays only in this component, and is hidden at
+ * the window's end. `shown`: the server has recorded the reveal, so a fresh
+ * render (another visit) offers nothing; this render keeps what it was given.
+ */
+export function RevealForm({ checkoutId, shown }: { checkoutId: string; shown: boolean }) {
   const [state, action, pending] = useActionState(revealCheckoutAction, REVEAL_IDLE);
   const [hidden, setHidden] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -191,6 +195,7 @@ export function RevealForm({ checkoutId }: { checkoutId: string }) {
       </div>
     );
   }
+  if (shown) return null;
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="checkoutId" value={checkoutId} />

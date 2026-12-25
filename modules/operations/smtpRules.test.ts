@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSmtpSettings, presetForHost, SMTP_PRESETS, smtpFrom } from "./smtpRules";
+import { checkSmtpSettings, presetForHost, SMTP_PRESETS, smtpFrom, smtpTestRecipient } from "./smtpRules";
 
 const valid = { host: "smtpout.secureserver.net", security: "ssl", port: "465", username: "connect@example.com", password: "secret", fromEmail: "connect@example.com", fromName: "Example IT", enabled: "on" };
 
@@ -62,5 +62,15 @@ describe("provider presets", () => {
     expect(presetForHost(" SMTP.gmail.com ")?.id).toBe("gmail");
     expect(presetForHost("mail.example.com")).toBeNull();
     expect(presetForHost(null)).toBeNull();
+  });
+});
+
+describe("smtpTestRecipient", () => {
+  it("uses the typed address, else the person's own, and refuses what isn't an address", () => {
+    expect(smtpTestRecipient(" a@b.example ", "me@x.example")).toEqual({ ok: true, address: "a@b.example" });
+    expect(smtpTestRecipient("", "me@x.example")).toEqual({ ok: true, address: "me@x.example" });
+    expect(smtpTestRecipient(undefined, null).ok).toBe(false);
+    expect(smtpTestRecipient("nope", "me@x.example").ok).toBe(false);
+    expect(smtpTestRecipient("a@b.example\r\nBcc: x@y.example", null).ok).toBe(false);
   });
 });

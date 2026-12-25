@@ -23,6 +23,7 @@ import type { PlatformTenant } from "@/lib/shared/types/platform";
 import { Badge, Button, Card, CardBody, CardHeader, EnvironmentBadge, ENVIRONMENT_COLOR, StatCard, StatusBadge, TableContainer, Td, Th, Thead, Tr, fieldInputClass } from "@/modules/ui";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/app/platform-admin/PageHeading";
+import { OrganizationDataCard } from "./OrganizationDataCard";
 import { AddressForm, EnvironmentForm, NotesForm, OrganizationNameForm, OrganizationProfileForm, PlanForm } from "./TenantSettingsForms";
 
 // See app/platform-admin/page.tsx for why this is forced.
@@ -207,6 +208,7 @@ async function EnvironmentPage({ tenant, organization, base }: { tenant: Platfor
           </CardBody>
         ) : null}
       </Card>
+      {tenant.status === "deprovisioned" ? <OrganizationDataCard tenantId={tenant.tenantId} /> : null}
     </>
   );
 }
@@ -373,6 +375,7 @@ export default async function PlatformTenantPage({ params, searchParams }: { par
           <OrganizationProfileForm tenantId={tenantId} profile={profile} industries={INDUSTRIES} sizes={USER_BASE_SIZES} countries={BILLING_COUNTRIES} />
         </CardBody>
       </Card>
+      {tenant.status === "deprovisioned" ? <OrganizationDataCard tenantId={tenantId} /> : null}
     </>
   );
 }

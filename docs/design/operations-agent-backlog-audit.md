@@ -1177,3 +1177,13 @@ page (18 files, 132 passed, including denied-user tests), eslint clean,
 typecheck clean apart from the known `app/welcome` image errors. Migration
 not yet applied: waiting for the owner's go-ahead (single database, so it
 reaches production).
+
+## 2026-12-25 — Test e-mail goes to an address you type
+
+Owner asked for a test button where he can enter his own address. Both mail
+server forms (organization Email (SMTP) and Platform admin › Email) now have
+"Send test to"; blank means the signed-in person's own address, as before.
+`smtpTestRecipient()` (`smtpRules.ts`, pure) validates it, rejecting
+anything that is not one address (no header injection). Verified: vitest on
+modules/operations, app/actions and the email settings page (130 passed),
+eslint clean, typecheck clean apart from the known `app/welcome` images.
