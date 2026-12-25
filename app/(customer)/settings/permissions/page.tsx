@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import { MODULE_LABEL, PERMISSION_MODULES, SENSITIVITIES, filterCatalog, listPermissionCatalog, type Sensitivity } from "@/lib/rbac/permissionCatalog";
 import { roleLabel } from "@/lib/users/userRules";
 import { Badge, Card, CardBody, CardHeader, EmptyState, TableContainer, Td, Th, Thead, Tr, fieldInputClass, fieldLabelClass, type BadgeTone } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // FOUNDATION-P0-24 — the permission catalog (spec §13–14, 28; mockup
 // "Permission catalog"): every permission WonderID knows, grouped by
@@ -38,7 +39,7 @@ export default async function PermissionCatalogPage({ searchParams }: { searchPa
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Permission catalog</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Every permission in WonderID, by product area. ID roles are built from these; the identifiers are fixed by the product so policies and audits stay comparable.
+          Every permission in <BrandName />, by product area. ID roles are built from these; the identifiers are fixed by the product so policies and audits stay comparable.
         </p>
       </div>
 

@@ -5,6 +5,7 @@ import { getRogueAccessTrend, listOpenAccessFindingsPage } from "@/modules/risk/
 import { ApiError } from "@/lib/shared/types/foundation";
 import { TrendChart } from "@/modules/ui/charts.lazy";
 import { Card, CardBody, CardHeader, EmptyState, LinkButton, SeverityBadge, TableContainer, Thead, Th, Tr, Td } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 export const metadata = { title: "Rogue Accounts" };
 
@@ -41,7 +42,7 @@ export default async function RogueAccountsPage({ searchParams }: { searchParams
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold text-foreground">Rogue Accounts</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Access found in a connected system that nothing in WonderID explains.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Access found in a connected system that nothing in <BrandName /> explains.</p>
       </div>
       {/* RISK-P0-13: the trend, per week. */}
       {trend.some((w) => w.found || w.resolved || w.open) ? (

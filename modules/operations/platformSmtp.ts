@@ -8,6 +8,8 @@ import { safeErrorMessage } from "@/lib/security/redact";
 import { sendSmtpMail, type SmtpServer } from "@/modules/integrations/service";
 import { writePlatformAudit } from "@/modules/platform-admin/service";
 import { smtpFrom, type SmtpSecurity, type SmtpSettingsInput } from "./smtpRules";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
+import { brandEmail } from "./emailBrand";
 
 /**
  * WonderID's own outgoing mail server (owner request, 2026-12-24: GoDaddy
@@ -158,12 +160,14 @@ export async function sendPlatformSmtpTest(actorId: string, to: string): Promise
   if (!row) return { ok: false, error: "Save the server settings first." };
   let result: { ok: true } | { ok: false; error: string };
   try {
-    await sendSmtpMail(await serverOf(row), {
-      from: smtpFrom(row.from_email, row.from_name),
-      to,
-      subject: "WonderID test e-mail",
-      text: "This message was sent through WonderID's mail server settings in the platform console. If you can read it, the settings work.\n\nWonderID\n",
-    });
+    const message = brandEmail(
+      {
+        subject: "WonderID test e-mail",
+        text: "This message was sent through WonderID's mail server settings in the platform console. If you can read it, the settings work.\n\nWonderID\n",
+      },
+      await getBrand(),
+    );
+    await sendSmtpMail(await serverOf(row), { from: smtpFrom(row.from_email, row.from_name), to, ...message });
     result = { ok: true };
   } catch (err) {
     result = { ok: false, error: safeErrorMessage(err).slice(0, 500) };

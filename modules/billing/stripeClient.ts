@@ -42,7 +42,7 @@ export function formEncode(params: Params, prefix = ""): string {
 
 function requireConfig() {
   const cfg = stripeConfig();
-  if (!cfg) throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", "Online payment isn't available yet. Contact WonderID support to change your plan.");
+  if (!cfg) throw new ApiError(503, "PROVIDER_NOT_CONFIGURED", "Online payment isn't available yet. Contact support to change your plan.");
   return cfg;
 }
 

@@ -4603,3 +4603,19 @@ No sign-in or session server code changed.
 Verified: `npx vitest run modules/ui/SocialAuthButtons.test.tsx` 10/10 (the
 OAuth-start test now expects the chooser for Google and Microsoft); eslint
 clean.
+
+## 2026-12-25 — The shell follows Platform Admin › Branding
+
+Cross-module with Platform (see its audit log, same date). `modules/ui`:
+`brandResolve.ts` (pure: stored settings over the built-in brand, CSS for
+colours, `withBrandName`), `BrandContext.tsx` (`BrandProvider`,
+`useBrand`, `BrandName`, `BrandText`, `BrandHomeLink`), `brandNode.tsx`.
+`WonderIDLogo` is now a client component reading the brand (an uploaded
+logo with a tagline lockup sets the tagline as text). `AuthShell`,
+`EmptyState`, `CardHeader` and the console `PageHeading` show text written
+with "WonderID" under the configured name. The root layout provides the
+brand, sets the colour CSS and names the icons (app/icon.png and
+app/apple-icon.png moved to public/brand/app/, app/favicon.ico to public/,
+so an uploaded icon is the only one a page links). Page copy, titles,
+manifest, install banner, help guide and assistant, legal pages and the
+landing page use the brand name. Verified with the Platform entry's checks.

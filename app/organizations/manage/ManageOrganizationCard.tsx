@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { orderEnvironmentAction, renameOrganizationAction, setOrganizationDisabledAction, type ManageState } from "@/app/actions/organizations";
 import { Button, EnvironmentBadge, environmentColor, fieldInputClass, fieldLabelClass } from "@/modules/ui";
 import { cn } from "@/lib/utils";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 export type ManageRow = { tenantId: string; name: string; environment: string; status: "active" | "suspended"; disabledByOwner: boolean; url: string | null };
 export type PriceOption = { id: string; label: string };
@@ -33,7 +34,7 @@ function DisableToggle({ row, label }: { row: ManageRow; label: string }) {
   const disabled = row.status === "suspended";
   const [state, action, pending] = useActionState(setOrganizationDisabledAction.bind(null, row.tenantId, !disabled), INITIAL);
   const [confirming, setConfirming] = useState(false);
-  if (disabled && !row.disabledByOwner) return <span className="text-xs text-muted-foreground">Suspended by WonderID</span>;
+  if (disabled && !row.disabledByOwner) return <span className="text-xs text-muted-foreground">Suspended by <BrandName /></span>;
   return (
     <form action={action} className="flex flex-wrap items-center justify-end gap-2">
       {state.error ? (

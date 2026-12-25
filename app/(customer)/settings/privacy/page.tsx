@@ -27,6 +27,7 @@ import {
   setProcessingActivityStatusAction,
 } from "@/app/actions/privacy";
 import { PrivacyForm } from "./PrivacyForm";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // COMPLIANCE-P0-12 — the privacy programme (GDPR / UK GDPR / DPDP / CCPA):
 // contacts, rights requests with statutory deadlines, records of
@@ -302,7 +303,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
         <div className="min-w-0">
           <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Privacy &amp; Data Protection</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Run your GDPR and DPDP obligations for the people whose identity data WonderID governs: rights requests on statutory clocks, records of processing, consent, retention and breach notification.
+            Run your GDPR and DPDP obligations for the people whose identity data <BrandName /> governs: rights requests on statutory clocks, records of processing, consent, retention and breach notification.
           </p>
         </div>
         <ObjectActionsMenu create={create} />

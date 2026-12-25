@@ -8,6 +8,7 @@ import { Badge, Card, EmptyState, LinkButton, ObjectActionsMenu, SelectField, Ta
 import { objectActionsFor } from "@/modules/operations/exportRegistry";
 import { DIRECTORY_VIEWS, IDENTITY_TYPE_LABEL, STATUS_LABEL, STATUS_TONE, type DirectoryView } from "./labels";
 import { DirectorySearch } from "./IdentityForms";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // IDENTITY-P0-17 — one directory table for every identity view. Filters
 // and paging are URL-driven and paged at the database (§15).
@@ -144,7 +145,7 @@ export async function IdentityDirectory({ view, searchParams }: { view: Director
                         <span className="tabular-nums">{r.endDate ?? "—"}</span>
                       </Td>
                     ) : (
-                      <Td hideBelow="2xl">{r.sourceSystem === "wonderid" ? "WonderID member" : (r.sourceSystem ?? "—")}</Td>
+                      <Td hideBelow="2xl">{r.sourceSystem === "wonderid" ? <><BrandName /> member</> : (r.sourceSystem ?? "—")}</Td>
                     )}
                   </Tr>
                 ))}

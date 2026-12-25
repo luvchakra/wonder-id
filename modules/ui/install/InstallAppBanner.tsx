@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Share, X } from "lucide-react";
 import { Button } from "../Button";
-import { wonderIdBrand } from "../brand";
+import { useBrand } from "../BrandContext";
 import {
   canAddToHomeScreenOnIOS,
   installBannerVariant,
@@ -91,6 +91,7 @@ export function InstallAppBanner() {
   const [howTo, setHowTo] = useState(false);
   const [busy, setBusy] = useState(false);
   const stepsId = useId();
+  const brand = useBrand();
 
   const { variant, shouldCheckRelated } = version < 0 || closed ? { variant: "hidden" as const, shouldCheckRelated: false } : decide(pathname, related);
 
@@ -146,12 +147,10 @@ export function InstallAppBanner() {
     }
   }
 
-  const app = wonderIdBrand.app;
-
   return (
     <div
       role="region"
-      aria-label={`Install the ${wonderIdBrand.name} app`}
+      aria-label={`Install the ${brand.name} app`}
       data-slot="install-banner"
       data-variant={variant}
       className="install-banner-enter grid border-b border-border bg-card pt-[env(safe-area-inset-top)] text-card-foreground print:hidden"
@@ -159,7 +158,7 @@ export function InstallAppBanner() {
       <div className="min-h-0 overflow-hidden">
         <div className="mx-auto flex max-w-3xl items-center gap-3 py-2 pl-4 pr-2 sm:pl-6 sm:pr-4">
           <Image
-            src={app.icon192.src}
+            src={brand.assets.icon192.src}
             width={40}
             height={40}
             alt=""
@@ -168,7 +167,7 @@ export function InstallAppBanner() {
             className="size-10 shrink-0 rounded-[10px] shadow-sm ring-1 ring-border"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold leading-5">{wonderIdBrand.name}</p>
+            <p className="text-sm font-semibold leading-5">{brand.name}</p>
             <p className="text-xs leading-4 text-muted-foreground">Approvals and findings on your home screen, full screen.</p>
           </div>
           {variant === "prompt" ? (

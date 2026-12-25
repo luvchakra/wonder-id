@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import { Card, EmptyState } from "@/modules/ui";
 import { CorrelationDecision } from "../sources/SourceForms";
 import { TARGET_LABEL } from "../sources/labels";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // INTEGRATION-P0-09 — source records that matched more than one identity.
 // Nothing happens to them until a person decides (§17.6).
@@ -41,7 +42,7 @@ export default async function PendingCorrelationsPage() {
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Pending matches</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Source records that match more than one identity. WonderID never picks one for you: link the record to the right identity, create a
+          Source records that match more than one identity. <BrandName /> never picks one for you: link the record to the right identity, create a
           new one, or dismiss it.
         </p>
       </div>

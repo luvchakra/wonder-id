@@ -1,7 +1,7 @@
 import type { IdentityRule } from "@/modules/agent-identity/service";
 
 export const TRIGGER_LABEL: Record<string, string> = {
-  "identity.created": "Created in WonderID",
+  "identity.created": "Created here",
   "identity.imported": "Imported from a source",
   "identity.attribute_changed": "An attribute changed",
   "identity.activated": "A person becomes active",

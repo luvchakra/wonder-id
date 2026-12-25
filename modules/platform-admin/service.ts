@@ -30,6 +30,8 @@ export { createSubscription, changePlan, getSubscription, updateSubscriptionStat
 export { isFeatureEnabled, getFeatureFlags, requireFeature, resolveFlags, listFlagCatalog, listTenantFlagOverrides, setFeatureFlag } from "./featureFlags";
 export { grantPlatformAdmin, revokePlatformAdmin, listPlatformAdmins } from "./admins";
 export { getBranding, updateBranding, type UpdateBrandingInput } from "./branding";
+export { getBrand } from "./brandSettings";
+export { saveBrandAsset, removeBrandAsset } from "./brandAssets";
 export { getPlatformHealth } from "./health";
 export { getWonderappsDashboardAccess, setWonderappsDashboardAccess } from "./wonderappsAccess";
 export { checkUsageLimit, getUsageSummary, classifyUsage, type UsageResource, type UsageCheck } from "./usage";

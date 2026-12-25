@@ -28,7 +28,7 @@ const ACTION: Record<string, string> = {
   "access.request_refused": "Access request refused",
   "access.approval_chain_started": "Approval started",
   "account.reconciled": "Account reconciled",
-  "user.invited": "Invited to WonderID",
+  "user.invited": "Invited to sign in",
   "user.invitation_accepted": "Invitation accepted",
   "user.updated": "Account details changed",
   "user.sessions_revoked": "Signed out everywhere",

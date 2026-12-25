@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { deletePolicyAction, savePolicyAction, setPolicyStatusAction, type PolicyActionState } from "@/app/actions/authorizationPolicies";
 import { Button, PendingSubmitButton, fieldInputClass, fieldLabelClass } from "@/modules/ui";
 import { cn } from "@/lib/utils";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /**
  * FOUNDATION-P0-19 — create and edit an authorization policy: what it
@@ -158,7 +159,7 @@ export function PolicyForm({
             </div>
           ) : null}
           {errors.scopeValues ? <p className="mt-1 text-xs text-destructive">{errors.scopeValues}</p> : null}
-          {scope !== "tenant" ? <p className="mt-1 text-xs text-muted-foreground">A scoped policy applies where WonderID checks that specific environment, application or agent.</p> : null}
+          {scope !== "tenant" ? <p className="mt-1 text-xs text-muted-foreground">A scoped policy applies where <BrandName /> checks that specific environment, application or agent.</p> : null}
         </div>
         <fieldset>
           <legend className={fieldLabelClass}>Exempt roles (break glass)</legend>

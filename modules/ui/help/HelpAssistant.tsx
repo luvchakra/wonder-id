@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { Sparkles, CornerDownLeft } from "lucide-react";
 import { Button } from "../Button";
+import { BrandName, useBrand } from "@/modules/ui/BrandContext";
+import { withBrandName } from "@/modules/ui/brandResolve";
 
 type Turn = {
   question: string;
@@ -37,6 +39,7 @@ const SUGGESTIONS = [
  */
 export function HelpAssistant() {
   const [question, setQuestion] = useState("");
+  const brand = useBrand();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +91,7 @@ export function HelpAssistant() {
             <li key={i} className="space-y-2">
               <p className="text-sm font-medium text-foreground">{turn.question}</p>
               <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
-                <p className="text-sm text-foreground">{turn.answer}</p>
+                <p className="text-sm text-foreground">{withBrandName(turn.answer, brand)}</p>
                 {turn.sections.length > 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="text-xs text-muted-foreground">In this guide:</span>
@@ -98,7 +101,7 @@ export function HelpAssistant() {
                         href={s.href}
                         className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                       >
-                        {s.title}
+                        {withBrandName(s.title, brand)}
                       </a>
                     ))}
                   </div>
@@ -122,7 +125,7 @@ export function HelpAssistant() {
         className="mt-4 flex gap-2"
       >
         <label htmlFor="help-question" className="sr-only">
-          Ask a question about WonderID
+          Ask a question about <BrandName />
         </label>
         <div className="relative flex-1">
           <input
@@ -130,7 +133,7 @@ export function HelpAssistant() {
             ref={inputRef}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask a question about WonderID…"
+            placeholder={`Ask a question about ${brand.name}…`}
             className="block h-10 w-full rounded-md border border-input bg-background px-3 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           />
           <CornerDownLeft

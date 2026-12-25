@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import { listRoles, type RoleSummary } from "@/lib/rbac/customRoles";
 import { Badge, Card, CardBody, CardHeader, EmptyState, LinkButton, TableContainer, Td, Th, Thead, Tr, ObjectActionsMenu } from "@/modules/ui";
 import { objectActionsFor } from "@/modules/operations/exportRegistry";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // FOUNDATION-P0-25 — Roles (spec §15, 22; mockups 4–8): the system roles
 // WonderID defines, read-only, and this organization's custom roles, with
@@ -70,7 +71,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
         <div className="min-w-0">
           <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">ID Roles</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            ID roles decide who can manage WonderID. Each bundles permissions from the{" "}
+            ID roles decide who can manage <BrandName />. Each bundles permissions from the{" "}
             <Link href="/settings/permissions" className="text-primary hover:underline">
               permission catalog
             </Link>

@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { careerApplicationStatus } from "@/modules/careers/wonderjobs";
 import { WithdrawForm } from "./WithdrawForm";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
 
 export const dynamic = "force-dynamic";
 
 // The address carries the applicant's status token: never indexed, never sent on as a referrer.
-export const metadata: Metadata = { title: { absolute: "Your application · WonderID" }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await getBrand();
+  return { title: { absolute: `Your application · ${name}` }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+}
 
 type Props = { searchParams: Promise<{ t?: string }> };
 

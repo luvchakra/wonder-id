@@ -8,6 +8,8 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import type { RecordProvenanceData } from "@/modules/ui/RecordProvenance";
 import { sendSmtpMail, type SmtpServer } from "@/modules/integrations/service";
 import { smtpFrom, type SmtpSecurity, type SmtpSettingsInput } from "./smtpRules";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
+import { brandEmail } from "./emailBrand";
 
 /**
  * The organization's own outgoing mail server (owner test feedback item
@@ -165,8 +167,13 @@ export async function sendSmtpTest(actorId: string, tenantId: string, to: string
       {
         from: smtpFrom(row.from_email, row.from_name),
         to,
-        subject: "WonderID test e-mail",
-        text: "This message was sent through your organization's mail server settings in WonderID. If you can read it, the settings work.\n\nWonderID\n",
+        ...brandEmail(
+          {
+            subject: "WonderID test e-mail",
+            text: "This message was sent through your organization's mail server settings in WonderID. If you can read it, the settings work.\n\nWonderID\n",
+          },
+          await getBrand(),
+        ),
       },
     );
     result = { ok: true };

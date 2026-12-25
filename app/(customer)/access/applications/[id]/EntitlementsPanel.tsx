@@ -12,6 +12,7 @@ import { EmptyState } from "@/modules/ui/States";
 import { TableContainer, Thead, Th, Td, Tr } from "@/modules/ui/Table";
 import { fieldInputClass, fieldLabelClass } from "@/modules/ui/Field";
 import type { ApplicationEntitlementType, Entitlement } from "@/lib/shared/types/access-governance";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /**
  * The application's Entitlements tab (owner feedback, 2026-10-14):
@@ -356,7 +357,7 @@ function ConfirmDelete({ what, url, onDone, onDeleted }: { what: string; url: st
       }}
     >
       <p className="text-sm text-muted-foreground">
-        {what} is deleted permanently. If it is in use, WonderID refuses and you can disable it instead.
+        {what} is deleted permanently. If it is in use, <BrandName /> refuses and you can disable it instead.
       </p>
       <FormActions pending={pending} label="Delete" error={error} onCancel={onDone} />
     </form>

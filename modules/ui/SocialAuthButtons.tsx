@@ -5,6 +5,7 @@ import { getSupabasePublishableKey, getSupabaseUrl } from "@/lib/db/env";
 import { supabaseBrowser } from "@/lib/db/supabaseBrowser";
 import { Button } from "./Button";
 import { fetchAuthProviderStatus, type AuthProviderStatus } from "./authProviderStatus";
+import { brandNode } from "./brandNode";
 
 /**
  * Social sign-in for /sign-in and /sign-up: Google, Microsoft and LinkedIn.
@@ -150,7 +151,7 @@ export function OAuthProviderButton({ provider, verb, available = null }: { prov
       </Button>
       {error ? (
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
+          {brandNode(error)}
         </p>
       ) : null}
     </div>

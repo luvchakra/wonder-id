@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { BillingPrice, BillingProfile } from "@/lib/shared/types/platform";
 import { BILLING_COUNTRIES } from "@/modules/billing/countries";
 import { GST_STATE_CODES, formatMoney, planLabel } from "@/modules/billing/rules";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /**
  * PLATFORM-P1-04 — the Billing screen's forms. Each waits for the server's
@@ -249,7 +250,7 @@ export function PlanPicker({
             <li>7-year audit retention for SOX evidence</li>
             <li>Data processing agreement and security review</li>
           </ul>
-          <p className="mt-auto text-xs text-muted-foreground">Contact your WonderID account team.</p>
+          <p className="mt-auto text-xs text-muted-foreground">Contact your <BrandName /> account team.</p>
         </div>
       </div>
     </div>

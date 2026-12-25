@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader, LinkButton, PendingSubmitButton, StatusBadg
 import { PageHeading } from "@/app/platform-admin/PageHeading";
 import { ConnectionForm } from "./ConnectionForm";
 import { refreshCareersAction } from "@/app/actions/platformCareers";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // See app/platform-admin/page.tsx for why this is forced.
 export const dynamic = "force-dynamic";
@@ -60,7 +61,7 @@ export default async function PlatformCareersPage() {
           ) : jobs.state !== "ok" ? (
             <p className="text-sm text-muted-foreground">WonderJobs could not be reached or refused the key. Check that the career site isn&rsquo;t revoked, or paste a new key above.</p>
           ) : jobs.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No positions are live. In WonderJobs, open a job and tick &ldquo;On WonderID careers&rdquo;.</p>
+            <p className="text-sm text-muted-foreground">No positions are live. In WonderJobs, open a job and tick &ldquo;On <BrandName /> careers&rdquo;.</p>
           ) : (
             <ul className="divide-y divide-border text-sm">
               {jobs.data.map((j) => (

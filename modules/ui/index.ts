@@ -25,6 +25,8 @@ export { AnnouncementsBanner } from "./AnnouncementsBanner";
 export { AuthShell } from "./AuthShell";
 export { WonderIDLogo, TenantLogo, type WonderIDLogoVariant, type WonderIDLogoSize } from "./Logo";
 export { wonderIdBrand, brandTitle, type BrandAsset } from "./brand";
+export { BrandProvider, useBrand, BrandName, BrandText } from "./BrandContext";
+export { defaultBrand, withBrandName, titleFor, type Brand } from "./brandResolve";
 export { OAuthProviderButton, SocialAuthButtons, useAuthProviderStatus, NOT_AVAILABLE_HINT } from "./SocialAuthButtons";
 export type { AuthProviderStatus } from "./authProviderStatus";
 export { BrowserFrame, PhoneFrame } from "./ProductShot";

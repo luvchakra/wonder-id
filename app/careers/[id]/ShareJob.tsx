@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Link2, Mail, Share2 } from "lucide-react";
+import { useBrand } from "@/modules/ui/BrandContext";
 
 /**
  * Share a job. On a phone it opens the device's own share sheet; elsewhere a small menu with Copy link,
@@ -9,6 +10,7 @@ import { Check, Link2, Mail, Share2 } from "lucide-react";
  */
 export function ShareJob({ title, path }: { title: string; path: string }) {
   const [open, setOpen] = useState(false);
+  const brand = useBrand();
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -26,7 +28,7 @@ export function ShareJob({ title, path }: { title: string; path: string }) {
   }, [open]);
 
   const url = () => new URL(path, window.location.origin).toString();
-  const text = `${title} at WonderID`;
+  const text = `${title} at ${brand.name}`;
 
   const share = async () => {
     const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;

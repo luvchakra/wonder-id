@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { brandNode } from "./brandNode";
 
 /**
  * EXPERIENCE-P0-09.1 — rounded-xl + shadow-md (was rounded-lg + shadow-sm)
@@ -24,8 +25,8 @@ export function CardHeader({ title, description, actions }: { title: string; des
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-3">
       <div>
-        <h3 className="text-sm font-semibold text-card-foreground">{title}</h3>
-        {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+        <h3 className="text-sm font-semibold text-card-foreground">{brandNode(title)}</h3>
+        {description && <p className="mt-0.5 text-xs text-muted-foreground">{brandNode(description)}</p>}
       </div>
       {actions}
     </div>

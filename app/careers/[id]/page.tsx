@@ -6,25 +6,26 @@ import { descriptionBlocks, jobFacts } from "@/modules/careers/format";
 import { getCareerJob } from "@/modules/careers/wonderjobs";
 import { ApplyForm } from "./ApplyForm";
 import { ShareJob } from "./ShareJob";
-import { wonderIdBrand } from "@/modules/ui";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
 
 export const revalidate = 300;
 
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const r = await getCareerJob((await params).id);
-  if (r.state !== "ok") return { title: { absolute: "Careers · WonderID" } };
+  const [r, brand] = await Promise.all([params.then((p) => getCareerJob(p.id)), getBrand()]);
+  if (r.state !== "ok") return { title: { absolute: `Careers · ${brand.name}` } };
   // What a shared link shows in LinkedIn, WhatsApp, Slack and the like.
-  const title = `${r.data.title} · WonderID`;
+  const title = `${r.data.title} · ${brand.name}`;
+  const social = brand.assets.social;
   const description = `${jobFacts(r.data)}. ${r.data.description.replace(/\s+/g, " ").slice(0, 160)}`;
   return {
-    title: { absolute: `${r.data.title} · Careers · WonderID` },
+    title: { absolute: `${r.data.title} · Careers · ${brand.name}` },
     description,
     alternates: { canonical: `/careers/${encodeURIComponent(r.data.id)}` },
     // A page's openGraph replaces the site's, so the brand image is named again here.
-    openGraph: { title, description, type: "website", url: `/careers/${encodeURIComponent(r.data.id)}`, images: [{ url: wonderIdBrand.assets.social.src, width: wonderIdBrand.assets.social.width, height: wonderIdBrand.assets.social.height, alt: wonderIdBrand.name }] },
-    twitter: { card: "summary_large_image", title, description, images: [wonderIdBrand.assets.social.src] },
+    openGraph: { title, description, type: "website", url: `/careers/${encodeURIComponent(r.data.id)}`, images: [{ url: social.src, width: social.width, height: social.height, alt: brand.name }] },
+    twitter: { card: "summary_large_image", title, description, images: [social.src] },
   };
 }
 

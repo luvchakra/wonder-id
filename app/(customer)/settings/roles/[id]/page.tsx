@@ -12,6 +12,7 @@ import { RecordProvenance, Badge, Card, CardBody, CardHeader, EmptyState, LinkBu
 import { cn } from "@/lib/utils";
 import { STATUS_TONE, formatDate } from "../../users/labels";
 import { RoleStatusActions } from "./RoleStatusActions";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // FOUNDATION-P0-25 — role details (spec §22, mockup 4): what the role is,
 // how much of each product module it covers, exactly which permissions it
@@ -71,7 +72,7 @@ export default async function RoleDetailPage({ params, searchParams }: { params:
           <RecordProvenance record={provenance} className="mt-1" />
           {role.description ? <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{role.description}</p> : null}
           <p className="mt-1 text-xs text-muted-foreground">
-            {role.custom ? `Updated ${formatDate(role.updatedAt)}` : "Defined by WonderID; can't be edited."}
+            {role.custom ? `Updated ${formatDate(role.updatedAt)}` : <>Defined by <BrandName />; can&apos;t be edited.</>}
             {role.copiedFrom ? (
               <>
                 {" "}

@@ -61,7 +61,7 @@ export function noTenantError(ctx: TenantContext): ApiError {
  * decision, 2026-10-17): refused, and said truthfully, not "forbidden".
  */
 export function unavailableError(): ApiError {
-  return new ApiError(503, "TEMPORARILY_UNAVAILABLE", "WonderID could not check your access just now. Try again in a moment.");
+  return new ApiError(503, "TEMPORARILY_UNAVAILABLE", "Your access could not be checked just now. Try again in a moment.");
 }
 
 /**

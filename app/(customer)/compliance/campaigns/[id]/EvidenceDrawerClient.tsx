@@ -100,7 +100,7 @@ export function EvidenceDrawerClient({ items }: { items: ItemForEvidence[] }) {
             </div>
           )}
           <div>
-            <p className="text-xs text-muted-foreground">{snapshot.role ? "WonderID role" : "Access grant"}</p>
+            <p className="text-xs text-muted-foreground">{snapshot.role ? "ID role" : "Access grant"}</p>
             {snapshot.role ? (
               <p className="text-foreground">
                 {snapshot.role.displayName}

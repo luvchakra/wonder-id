@@ -87,7 +87,7 @@ export const LIFECYCLE_TASK_LABEL: Record<string, { title: string; help: string 
   review_access: { title: "Review access", help: "Remove access the new role or return no longer justifies." },
   transfer_ownership: { title: "Transfer ownership", help: "Hand everything this person owns, sponsors or manages to someone else." },
   revoke_access: { title: "Revoke access", help: "Remove this person's access in every connected system." },
-  disable_sign_in: { title: "Disable sign-in", help: "Suspend their WonderID membership under Administration → Organization." },
+  disable_sign_in: { title: "Disable sign-in", help: "Suspend their membership under Administration → Organization." },
   rule_task: { title: "Task from a rule", help: "An identity rule asked for this." },
   rule_grant: { title: "Approve a grant from a rule", help: "An identity rule asks to give this access. Approving gives it; rejecting needs a reason." },
 };

@@ -12,6 +12,17 @@ test.describe("Platform-admin authorization boundary (non-negotiable #3)", () =>
     await context.close();
   });
 
+  test("owner request 2026-12-25: a customer administrator can neither open Branding nor change it through the API", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: authFile("adminOne") });
+    const page = await context.newPage();
+    expect((await page.goto("/platform-admin/branding"))?.status()).toBe(404);
+    const api = await page.request.patch("/api/platform/v1/branding", { data: { productName: "Hijacked" } });
+    expect(api.ok()).toBe(false);
+    await page.goto("/sign-in");
+    await expect(page.getByText("Hijacked")).toHaveCount(0);
+    await context.close();
+  });
+
   test("a TENANT_SUPER_ADMIN (the most powerful customer role) still gets 404 for platform-admin sub-routes", async ({ browser }) => {
     const context = await browser.newContext({ storageState: authFile("adminOne") });
     const page = await context.newPage();
@@ -147,6 +158,27 @@ test.describe("Platform-admin console", () => {
     await expect(page.getByRole("heading", { name: "Features" })).toBeVisible();
   });
 
+  test("owner request 2026-12-25: the support email saved in Branding is the one the Terms page offers, and clearing it restores the built-in one", async ({ page }) => {
+    const address = `brand-${Date.now().toString(36)}@example.com`;
+    await page.goto("/platform-admin/branding");
+    await expect(page.getByRole("heading", { level: 1, name: "Branding" })).toBeVisible();
+    const field = page.getByLabel("Support email");
+    try {
+      await field.fill(address);
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.getByRole("status")).toContainText("Saved");
+      await page.goto("/terms");
+      await expect(page.getByRole("link", { name: "email us" })).toHaveAttribute("href", `mailto:${address}`);
+    } finally {
+      await page.goto("/platform-admin/branding");
+      await page.getByLabel("Support email").fill("");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.getByRole("status")).toContainText("Saved");
+    }
+    await page.goto("/terms");
+    await expect(page.getByRole("link", { name: "email us" })).toHaveAttribute("href", "mailto:connect@wonderapps.biz");
+  });
+
   test("owner request 2026-10-13: a notice can be ended by hand", async ({ page }) => {
     const title = `E2E notice ${Date.now().toString(36)}`;
     await page.goto("/platform-admin/announcements");
@@ -163,7 +195,7 @@ test.describe("Platform-admin console", () => {
     await expect(row.getByText("Ended", { exact: true })).toBeVisible();
   });
 
-  for (const path of ["/platform-admin/features", "/platform-admin/branding", "/platform-admin/announcements", "/platform-admin/health", "/platform-admin/admins"]) {
+  for (const path of ["/platform-admin/features", "/platform-admin/branding", "/platform-admin/configuration", "/platform-admin/announcements", "/platform-admin/health", "/platform-admin/admins"]) {
     test(`${path} loads without the app's error boundary`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.ok(), `${path} returned ${response?.status()}`).toBe(true);

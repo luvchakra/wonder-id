@@ -27,7 +27,7 @@ describe("brand assets", () => {
   });
 
   it("the site icons exist, and the artwork comes from the supplied brand sheet", () => {
-    for (const p of ["app/favicon.ico", "app/icon.png", "app/apple-icon.png", "docs/requirements/wonderid-brand-sheet.png", "scripts/brand/extract-assets.py"]) {
+    for (const p of ["public/favicon.ico", "public/brand/app/icon.png", "public/brand/app/apple-icon.png", "docs/requirements/wonderid-brand-sheet.png", "scripts/brand/extract-assets.py"]) {
       expect(existsSync(join(root, p)), p).toBe(true);
     }
     for (const a of Object.values(wonderIdBrand.assets)) expect(a.src.startsWith("/brand/")).toBe(true);

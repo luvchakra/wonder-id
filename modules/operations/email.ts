@@ -7,6 +7,8 @@ import { sendSmtpMail, type SmtpServer } from "@/modules/integrations/service";
 import type { NotifyEvent } from "@/lib/shared/types/operations";
 import { resolveTenantSmtp } from "./smtpSettings";
 import { resolvePlatformSmtp } from "./platformSmtp";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
+import { brandEmail, brandedFrom } from "./emailBrand";
 
 const RESEND_SEND_URL = "https://api.resend.com/emails";
 
@@ -94,7 +96,8 @@ export async function sendPlatformEmail(message: Message): Promise<{ ok: true } 
 }
 
 type Message = { to: string; subject: string; text: string };
-type Channel = { kind: "smtp"; server: SmtpServer; from: string } | { kind: "resend"; apiKey: string; from: string };
+/** `own`: WonderID's own channel, which takes the branding's sender name. */
+type Channel = ({ kind: "smtp"; server: SmtpServer; from: string } | { kind: "resend"; apiKey: string; from: string }) & { own?: boolean };
 
 async function resolveChannel(tenantId: string): Promise<Channel | null> {
   const smtp = await resolveTenantSmtp(tenantId);
@@ -105,16 +108,20 @@ async function resolveChannel(tenantId: string): Promise<Channel | null> {
 /** WonderID's own mail server (platform console, then PLATFORM_SMTP_*), then its provider (Resend). */
 async function resolveWonderIdChannel(): Promise<Channel | null> {
   const platform = await resolvePlatformSmtp();
-  if (platform) return { kind: "smtp", ...platform };
+  if (platform) return { kind: "smtp", ...platform, own: true };
   const apiKey = getResendApiKey();
   const from = getResendFromEmail();
-  return apiKey && from ? { kind: "resend", apiKey, from } : null;
+  return apiKey && from ? { kind: "resend", apiKey, from, own: true } : null;
 }
 
-async function deliver(channel: Channel, message: Message, label: string): Promise<boolean> {
+async function deliver(channel: Channel, original: Message, label: string): Promise<boolean> {
   try {
+    // The product name and sender name from Platform Admin › Branding; getBrand() never throws.
+    const brand = await getBrand();
+    const message = brandEmail(original, brand);
+    const from = channel.own ? brandedFrom(channel.from, brand.emailSenderName) : channel.from;
     if (channel.kind === "smtp") {
-      await sendSmtpMail(channel.server, { from: channel.from, ...message });
+      await sendSmtpMail(channel.server, { from, ...message });
       return true;
     }
     const response = await fetch(RESEND_SEND_URL, {
@@ -123,7 +130,7 @@ async function deliver(channel: Channel, message: Message, label: string): Promi
         "Content-Type": "application/json",
         Authorization: `Bearer ${channel.apiKey}`,
       },
-      body: JSON.stringify({ from: channel.from, ...message }),
+      body: JSON.stringify({ from, ...message }),
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => "");

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getHostTenant } from "@/lib/tenant/hostTenant";
-import { brandTitle } from "@/modules/ui/brand";
+import { titleFor } from "@/modules/ui/brandResolve";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
 import { fetchAuthProviderStatus } from "@/modules/ui/authProviderStatus";
 import { SignInFormBoundary } from "./SignInForm";
 
@@ -12,8 +13,8 @@ import { SignInFormBoundary } from "./SignInForm";
 // organization, and access still needs an active membership.
 // §16: "ACME · Sign in · WonderID" on an organization's address.
 export async function generateMetadata(): Promise<Metadata> {
-  const host = await getHostTenant();
-  return { title: { absolute: host.tenant ? brandTitle("Sign in", host.tenant.name) : brandTitle("Sign in") } };
+  const [host, brand] = await Promise.all([getHostTenant(), getBrand()]);
+  return { title: { absolute: titleFor(brand, "Sign in", host.tenant?.name) } };
 }
 
 export default async function SignInPage() {

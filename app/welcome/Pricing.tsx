@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { Check, Mail } from "lucide-react";
 import { LinkButton } from "@/modules/ui";
 import { cn } from "@/lib/utils";
+import { brandNode } from "@/modules/ui/brandNode";
+import { useBrand } from "@/modules/ui/BrandContext";
 
 /**
  * The landing page's plans and prices. Prices come from WonderID's own
@@ -43,6 +45,7 @@ function limitLines(l: PlanLimits) {
 export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limits: Record<"free" | "pro" | "max" | "enterprise", PlanLimits> }) {
   const currencies = useMemo(() => [...new Set((prices ?? []).map((p) => p.currency))].sort((a, b) => (a === "USD" ? -1 : b === "USD" ? 1 : a.localeCompare(b))), [prices]);
   const [interval, setInterval] = useState<"month" | "year">("month");
+  const brand = useBrand();
   const [currency, setCurrency] = useState(currencies[0] ?? "USD");
   const priceOf = (plan: "pro" | "max", i: "month" | "year") => prices?.find((p) => p.plan === plan && p.interval === i && p.currency === currency) ?? null;
   const hasPrices = !!prices?.length;
@@ -70,7 +73,7 @@ export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limi
       blurb: "For large organizations that need custom terms and scale.",
       price: { amount: "Custom", per: "", note: "Priced for your organization" },
       lines: ["Limits sized to your organization", `${retention(limits.enterprise.auditRetentionDays)} of audit history`, "Annual contract and invoicing"],
-      cta: { label: "Talk to us", href: "mailto:connect@wonderapps.biz?subject=WonderID%20Enterprise" },
+      cta: { label: "Talk to us", href: `mailto:${brand.supportEmail}?subject=${encodeURIComponent(`${brand.name} Enterprise`)}` },
     },
   ] as const;
 
@@ -108,7 +111,7 @@ export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limi
         {plans.map((plan) => (
           <li key={plan.key} className={cn("flex flex-col rounded-xl border bg-card p-6", plan.key === "pro" ? "border-primary/50 shadow-[var(--shadow-sm)]" : "border-border")}>
             <h3 className="text-base font-semibold text-foreground">{plan.name}</h3>
-            <p className="mt-1 min-h-10 text-sm text-muted-foreground">{plan.blurb}</p>
+            <p className="mt-1 min-h-10 text-sm text-muted-foreground">{brandNode(plan.blurb)}</p>
             <p className="mt-5 flex items-baseline gap-1.5">
               <span className={cn("font-semibold tracking-[-0.02em] text-foreground", plan.price.amount ? "text-3xl" : "text-lg")}>{plan.price.amount ?? "—"}</span>
               {"per" in plan.price && plan.price.per ? <span className="text-sm text-muted-foreground">{plan.price.per}</span> : null}

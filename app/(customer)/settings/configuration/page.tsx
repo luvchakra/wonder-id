@@ -5,6 +5,7 @@ import { getTenantConfig, listTenantConfigVersions } from "@/lib/config/tenantCo
 import { formatConfigValue, settingFor } from "@/lib/config/registry";
 import { Card, CardBody } from "@/modules/ui";
 import { ConfigBundleImport, ConfigForm, RestoreVersionButton } from "./ConfigForms";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // Admin › Global Configuration (owner request, 2026-10-10): the settings
 // that change how WonderID behaves for this organization (lib/config).
@@ -31,7 +32,7 @@ export default async function GlobalConfigurationPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Global Configuration</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Settings that change how WonderID behaves for this organization. Changes apply right away.</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Settings that change how <BrandName /> behaves for this organization. Changes apply right away.</p>
       </div>
 
       <ConfigForm config={config} permissions={ctx.permissions} />

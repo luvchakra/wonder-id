@@ -30,7 +30,6 @@ import {
   renameOrganization,
   setWonderappsDashboardAccess,
   suspendTenant,
-  updateBranding,
   updateFeatureFlagDefault,
   type AnnouncementScope,
   type AnnouncementType,
@@ -135,17 +134,6 @@ export async function setFeatureFlagAction(tenantId: string, formData: FormData)
   revalidatePath("/platform-admin/tenants", "layout");
 }
 
-export async function updateBrandingAction(formData: FormData) {
-  const { userId } = await requirePlatformAdmin();
-  await updateBranding(userId, {
-    productName: String(formData.get("productName") ?? "") || undefined,
-    supportUrl: String(formData.get("supportUrl") ?? "") || undefined,
-    docsUrl: String(formData.get("docsUrl") ?? "") || undefined,
-    defaultTheme: (formData.get("defaultTheme") as "light" | "dark" | "system") || undefined,
-  });
-  revalidatePath("/platform-admin/branding");
-}
-
 export async function grantPlatformAdminAction(formData: FormData) {
   // WID-H10: the one thing a PLATFORM_ADMIN_EMAILS address may do is add an entry to platform_admins (audited).
   const { userId } = await requirePlatformAdminOrBootstrap();
@@ -162,7 +150,8 @@ export async function updateFeatureFlagDefaultAction(formData: FormData) {
 export async function rollbackConfigVersionAction(returnPath: string, formData: FormData) {
   const { userId } = await requirePlatformAdmin();
   await rollbackConfigVersion(userId, String(formData.get("versionId") ?? ""));
-  revalidatePath(returnPath);
+  // A branding rollback changes every page.
+  revalidatePath(returnPath === "/platform-admin/branding" ? "/" : returnPath, returnPath === "/platform-admin/branding" ? "layout" : undefined);
 }
 
 export async function createAnnouncementAction(formData: FormData) {

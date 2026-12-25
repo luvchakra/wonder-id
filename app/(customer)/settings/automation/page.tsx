@@ -5,6 +5,7 @@ import { listAssignableRoles } from "@/lib/rbac/roles";
 import { listApplicationIdentities, listAutomationCredentials, listGivableRoles, type AutomationCredential } from "@/lib/security/automationCredentials";
 import { Badge, Card, CardBody, CardHeader, EmptyState, TableContainer, Td, Th, Thead, Tr, ObjectActionsMenu, type BadgeTone } from "@/modules/ui";
 import { CreateCredentialForm, CredentialManage, PrimaryCredentialAction } from "./AutomationForms";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // FOUNDATION-P0-31 — automation credentials for the administration API
 // (design §8.2): a pipeline or an ITSM calls /api/v1/* with one instead of
@@ -39,7 +40,7 @@ export default async function AutomationCredentialsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Automation credentials</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Let a pipeline or a service call the WonderID API with its own roles. Another administrator approves each one.</p>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Let a pipeline or a service call the <BrandName /> API with its own roles. Another administrator approves each one.</p>
         </div>
         {/* The new secret is shown once, in the dialog, so it stays open after a create. */}
         <ObjectActionsMenu create={{ label: "New credential…", title: "New credential", content: <CreateCredentialForm identities={identities} roles={roles} /> }} />

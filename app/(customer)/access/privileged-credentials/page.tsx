@@ -6,6 +6,7 @@ import { getPrivilegedCredentialReport, parsePostureView, type CredentialPosture
 import { Badge, Card, EmptyState, KpiCard, LinkButton, TableContainer, Td, Th, Thead, Tr } from "@/modules/ui";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_TYPE_LABEL, when } from "../accounts/labels";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // ACCESS-P0-44 — privileged credential governance: every privileged, shared
 // and service account against what the organization's PAM vault reports.
@@ -69,7 +70,7 @@ export default async function PrivilegedCredentialsPage({ searchParams }: { sear
       <div className="min-w-0">
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Privileged Credentials</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Whether your vault holds and rotates each privileged, shared and service account. Overdue after {report.maxDays} days. WonderID never sees a password.
+          Whether your vault holds and rotates each privileged, shared and service account. Overdue after {report.maxDays} days. <BrandName /> never sees a password.
         </p>
       </div>
 
