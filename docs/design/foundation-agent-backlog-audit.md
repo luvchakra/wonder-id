@@ -4000,7 +4000,7 @@ answers only about the caller or checks ownership itself. The reasons are
 in the migration's header. `resolve_tenant_host` is also open to `anon`,
 because an organization's sign-in page finds it before anyone signs in.
 
-Migration `0223_foundation_restrict_open_functions.sql` (0220 is PR 308's):
+Migration `0224_foundation_restrict_open_functions.sql` (0220 is PR 308's, 0223 is PR 317's):
 - revokes `is_organization_owner(uuid)` from `authenticated`; only other
   SECURITY DEFINER functions call it;
 - revokes `my_tenant_environments()` from `authenticated`; replaced by

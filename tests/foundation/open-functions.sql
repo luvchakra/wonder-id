@@ -1,4 +1,4 @@
--- Foundation — verification of migration 0223 (ID-11): which SECURITY
+-- Foundation — verification of migration 0224 (ID-11): which SECURITY
 -- DEFINER functions a signed-in user may call directly, and that the two
 -- restricted ones are refused while the paths that use them still work.
 -- Self-cleaning: one block ending in an exception, so every fixture rolls
