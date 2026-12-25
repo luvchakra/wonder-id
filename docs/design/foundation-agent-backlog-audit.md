@@ -4114,3 +4114,16 @@ still gates itself: platform admins only, two-step sign-in). Verified:
 lib/tenant/host.test.ts` (34 passed, new cases for the console return path and
 for refusing `/platform-administration` and `//platform-admin`), eslint clean,
 typecheck clean apart from the known `app/welcome` images.
+
+## 2026-12-25 — No "Show images" prompt in any WonderID email
+
+Owner request (from the WonderApps review): no email should make Gmail ask
+to show images. Checked: every WonderID email (invitations, approvals,
+notifications, test email via `modules/operations/email.ts`; the SMTP
+driver; the auth email hook `lib/auth/emailHook.ts`) is plain text, with no
+HTML body, so nothing loads from the web. The live Supabase Auth templates
+(used until the Send Email Hook is on) are Supabase's short defaults: links
+only, no images, pixels or hidden preview text. No change was needed.
+Added `tests/architecture/email-plain-text.test.ts` (fails if an HTML body
+or a remote resource enters any of those files) and a plain-text check on
+every hook email. Verified: 16/16 in those two files, eslint clean.
