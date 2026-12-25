@@ -31,7 +31,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { BrowserFrame, FlowDiagram, LinkButton, WonderIDLogo, PhoneFrame } from "@/modules/ui";
+import { BrowserFrame, FlowDiagram, FreeUntilNotice, LinkButton, WonderIDLogo, PhoneFrame } from "@/modules/ui";
 import directoryDesktopDark from "@/assets/product/directory-desktop-dark.png";
 import directoryDesktopLight from "@/assets/product/directory-desktop-light.png";
 import identitiesDesktopDark from "@/assets/product/identities-desktop-dark.png";
@@ -499,6 +499,8 @@ export default async function WelcomePage() {
               Sign in
             </LinkButton>
           </div>
+
+          <FreeUntilNotice className="mx-auto mt-6 max-w-2xl" />
 
           <p className="mt-6 text-sm text-muted-foreground">
             Read-only to start. Your IdP and HR systems stay the system of record.
@@ -1018,6 +1020,7 @@ export default async function WelcomePage() {
               you govern, and how long you need to keep audit history.
             </p>
           </div>
+          <FreeUntilNotice className="mt-8 max-w-3xl" />
           <Pricing prices={prices} limits={PLAN_DEFAULTS} />
         </div>
       </section>
