@@ -3179,3 +3179,35 @@ Left out: the gateway trusts the names a caller reports (a caller that
 lies about the tool, or skips the gateway, is only caught after the fact by
 bypass detection; accepted residual of WID-C03). No replay time window:
 request ids stay idempotent for good.
+## 2026-12-25 — Code schema compared with the live database (ID-12)
+
+Built an empty database from `supabase/migrations` (all 220, on the
+throwaway Supabase of `scripts/e2e-local-db.sh`) and compared its `public`
+schema, auth triggers and event triggers with production's, read only
+through the Supabase read-only query endpoint. New: `scripts/schema-drift.sql`
+(the catalog query, run unchanged on both sides) and `scripts/schema-drift.mjs`
+(the comparison; exits 1 on an unexpected difference). 5,245 objects in the
+code, 5,288 live.
+
+Result: no table, column, constraint, policy, trigger, view or function
+in the code is missing live, and no definition differs in substance.
+Differences found:
+- Crash alerts (`platform_crash_alerts`, `claim_crash_alert()`): live only,
+  recorded live as `0219_operations_crash_alerts`. PR #308's
+  `0220_operations_crash_alerts.sql` was applied to the code database and
+  then matches live exactly.
+- `access_fulfilment_tasks_connector_integration_idx`: live only (history
+  entry `0129b`). It duplicates the code's
+  `access_fulfilment_tasks_connector_integration_fk_idx`. Dropping it is a
+  live change: 0223 drops it, waiting for the owner to apply it.
+- `wonderapps_dashboard_read` policies on 26 tables, their SELECT grants
+  and the `wonderapps_dashboard` login role: made outside the migrations,
+  as 0155 records; the switch is currently on. Treated as expected.
+- 17 function bodies differ only in comments and whitespace (applied
+  without comments); `rls_auto_enable()` is Supabase's own copy, which
+  `supabase/e2e/bootstrap.sql` stands in for. Comparison now ignores both.
+- Migration history (bookkeeping only, the schema is present): 0113, 0192,
+  0195, 0204 and 0221 are not recorded live under their names; 30 early
+  entries are recorded without their number; 7 live entries (0093b–d,
+  0129b, 0193b, 0200b, a second risk_governance_drift and a
+  platform_ai_provider_config FK index) have no file of their own.

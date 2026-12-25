@@ -5021,3 +5021,13 @@ policy. Effect: a tool such as `run_report` or `export_csv` now counts as a
 change for read-only and risk rules. Test: `gateway-attacks.test.ts` "a
 request that says READ but calls a destructive tool". Changed by the QA
 session.
+## 2026-12-25 — Drop the duplicate fulfilment index (ID-12)
+
+The schema comparison (QA audit log, same date) found
+`access_fulfilment_tasks_connector_integration_idx` live only, a hand-made
+duplicate of 0129's `access_fulfilment_tasks_connector_integration_fk_idx`.
+`0223_access_drop_duplicate_fulfilment_index.sql` drops it (`if exists`, so
+a database built from the migrations is unchanged). Verified on the
+throwaway database: with the index created by hand the migration removes it,
+the `_fk_idx` stays, and `scripts/schema-drift.mjs` then shows only this
+index as live-only. Not applied to production: that waits for the owner.
