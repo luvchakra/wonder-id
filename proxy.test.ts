@@ -73,6 +73,12 @@ describe("the help guide needs a session (owner request, 2026-10-16)", () => {
     expect(withQuery.headers.get("location")).toMatch(/\/sign-in\?next=%2Fhelp%3Fq%3Dreviews$/);
   });
 
+  it("signed out, a vendor console link goes to sign-in and comes back to it (25 Dec 2026)", async () => {
+    const res = await proxy(new NextRequest("http://localhost/platform-admin/email"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toMatch(/\/sign-in\?next=%2Fplatform-admin%2Femail$/);
+  });
+
   it("other protected pages do not carry a return address", async () => {
     const res = await proxy(new NextRequest("http://localhost/access"));
     expect(res.headers.get("location")).toMatch(/\/sign-in$/);

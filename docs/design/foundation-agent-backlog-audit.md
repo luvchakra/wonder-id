@@ -4099,3 +4099,18 @@ Verified: vitest on `lib/security/turnstile.test.ts`, `app/actions/platformTurns
 local `next build` clean. Migration not yet applied to the live database
 (owner's OK needed); until then the page shows Unavailable and sign-up works
 without the check.
+
+## 2026-12-25 — Signing in from a vendor console link comes back to it
+
+Owner: signing in to reach Platform admin › Email "throws me back to the
+sign in page". Cause: a signed-out visitor to `/platform-admin/…` was sent to
+`/sign-in` with no return address, so after signing in the main address sent
+them on to `/organizations`, which redirects to their first organization's
+own `/sign-in` page (a different address, where they are not signed in).
+The proxy now names the console page in `next`, and `safeReturnTo()` accepts
+`/platform-admin` paths (`isPlatformConsolePath`, same-site only; the console
+still gates itself: platform admins only, two-step sign-in). Verified:
+`npx vitest run proxy.test.ts lib/auth/returnTo.test.ts app/sign-in
+lib/tenant/host.test.ts` (34 passed, new cases for the console return path and
+for refusing `/platform-administration` and `//platform-admin`), eslint clean,
+typecheck clean apart from the known `app/welcome` images.
