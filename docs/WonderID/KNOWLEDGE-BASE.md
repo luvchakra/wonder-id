@@ -726,6 +726,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | The vendor console has its own Log Out, under its menu. Like the account menu's Log Out, it signs you out on every device. |
 | 25 Dec 2026 | Runtime Gateway hardened after attack tests: a request id reused for a different request is refused, an emergency control engaged after the first answer also blocks its repeats, and a request that calls a destructive tool counts as a change even when it is described as a read. |
 | 25 Dec 2026 | The sign-up form can ask for a short robot check (Cloudflare Turnstile) before an account is created. It is on once WonderID sets its keys; signing in is unchanged. |
 | 25 Dec 2026 | Mail server pages (Email (SMTP) and the vendor console's Email) let you type the address a test e-mail goes to. |
