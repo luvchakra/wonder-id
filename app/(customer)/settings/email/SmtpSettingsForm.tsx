@@ -56,7 +56,7 @@ export function SmtpSettingsForm({
   saved: Saved | null;
   presets: SmtpPreset[];
   initialPreset: string;
-  actions?: { save: Action; test: () => Promise<SmtpFormState>; remove: () => Promise<SmtpFormState> };
+  actions?: { save: Action; test: Action; remove: () => Promise<SmtpFormState> };
   switchLabel?: string | null;
 }) {
   const [presetId, setPresetId] = useState(initialPreset);
@@ -146,10 +146,15 @@ export function SmtpSettingsForm({
 
       {saved ? (
         <div className="flex flex-wrap items-start gap-3 border-t border-border pt-4">
-          <form action={test} className="space-y-2">
-            <PendingSubmitButton size="sm" variant="secondary" pendingLabel="Sending…">
-              Send test e-mail
-            </PendingSubmitButton>
+          <form action={test} className="w-full max-w-xl space-y-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <TextField label="Send test to" name="to" type="email" autoComplete="email" placeholder="Your own address if left blank" />
+              </div>
+              <PendingSubmitButton size="sm" variant="secondary" pendingLabel="Sending…">
+                Send test e-mail
+              </PendingSubmitButton>
+            </div>
             <Message state={testState} />
           </form>
           <form action={remove} className="space-y-2">

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { getSessionUser } from "@/lib/tenant/session";
-import { checkSmtpSettings, getSmtpSettings, removeSmtpSettings, saveSmtpSettings, sendSmtpTest } from "@/modules/operations/service";
+import { checkSmtpSettings, smtpTestRecipient, getSmtpSettings, removeSmtpSettings, saveSmtpSettings, sendSmtpTest } from "@/modules/operations/service";
 
 export type SmtpFormState = { ok: boolean; message: string | null; errors?: Record<string, string> };
 
@@ -33,13 +33,14 @@ export async function saveSmtpSettingsAction(_prev: SmtpFormState, formData: For
 }
 
 /** Sends a test message to the signed-in administrator through the saved server. */
-export async function testSmtpSettingsAction(): Promise<SmtpFormState> {
+export async function testSmtpSettingsAction(_prev: SmtpFormState, formData: FormData): Promise<SmtpFormState> {
   const ctx = await context();
   if (typeof ctx === "string") return { ok: false, message: ctx };
-  if (!ctx.email) return { ok: false, message: "Your account has no e-mail address to send the test to." };
-  const result = await sendSmtpTest(ctx.userId, ctx.tenantId, ctx.email);
+  const to = smtpTestRecipient(formData.get("to")?.toString(), ctx.email);
+  if (!to.ok) return { ok: false, message: to.message };
+  const result = await sendSmtpTest(ctx.userId, ctx.tenantId, to.address);
   revalidatePath("/settings/email");
-  return result.ok ? { ok: true, message: `Test e-mail sent to ${ctx.email}. Check that it arrived.` } : { ok: false, message: `The test failed: ${result.error}` };
+  return result.ok ? { ok: true, message: `Test e-mail sent to ${to.address}. Check that it arrived.` } : { ok: false, message: `The test failed: ${result.error}` };
 }
 
 /** Removes the mail server; e-mail goes back to WonderID's own provider. */

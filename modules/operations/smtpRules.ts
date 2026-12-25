@@ -50,6 +50,14 @@ export function checkSmtpSettings(form: Record<string, string | undefined>, hasS
   return { ok: true, value: { enabled: form.enabled === "on", host, port, security: security!, username, password, fromEmail, fromName } };
 }
 
+/** A test e-mail's recipient: the address typed in "Send test to", else the signed-in person's own. */
+export function smtpTestRecipient(typed: string | undefined, own: string | null): { ok: true; address: string } | { ok: false; message: string } {
+  const address = (typed ?? "").trim() || own;
+  if (!address) return { ok: false, message: "Enter the address to send the test to." };
+  if (!EMAIL.test(address) || address.length > 320) return { ok: false, message: "Enter a valid e-mail address to send the test to." };
+  return { ok: true, address };
+}
+
 /** "Name <address>", or the address alone. */
 export function smtpFrom(fromEmail: string, fromName: string | null): string {
   return fromName ? `"${fromName}" <${fromEmail}>` : fromEmail;

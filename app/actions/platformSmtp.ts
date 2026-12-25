@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/rbac/requirePlatformAdmin";
 import { getSessionUser } from "@/lib/tenant/session";
-import { checkSmtpSettings, getPlatformSmtpSettings, removePlatformSmtpSettings, savePlatformSmtpSettings, sendPlatformSmtpTest } from "@/modules/operations/service";
+import { checkSmtpSettings, smtpTestRecipient, getPlatformSmtpSettings, removePlatformSmtpSettings, savePlatformSmtpSettings, sendPlatformSmtpTest } from "@/modules/operations/service";
 import type { SmtpFormState } from "./smtp";
 
 /**
@@ -30,13 +30,14 @@ export async function savePlatformSmtpAction(_prev: SmtpFormState, formData: For
   return { ok: true, message: "Saved. Send a test e-mail to check the settings." };
 }
 
-export async function testPlatformSmtpAction(): Promise<SmtpFormState> {
+export async function testPlatformSmtpAction(_prev: SmtpFormState, formData: FormData): Promise<SmtpFormState> {
   const { userId } = await requirePlatformAdmin();
   const user = await getSessionUser();
-  if (!user?.email) return { ok: false, message: "Your account has no e-mail address to send the test to." };
-  const result = await sendPlatformSmtpTest(userId, user.email);
+  const to = smtpTestRecipient(formData.get("to")?.toString(), user?.email ?? null);
+  if (!to.ok) return { ok: false, message: to.message };
+  const result = await sendPlatformSmtpTest(userId, to.address);
   revalidatePath(PATH);
-  return result.ok ? { ok: true, message: `Test e-mail sent to ${user.email}. Check that it arrived.` } : { ok: false, message: `The test failed: ${result.error}` };
+  return result.ok ? { ok: true, message: `Test e-mail sent to ${to.address}. Check that it arrived.` } : { ok: false, message: `The test failed: ${result.error}` };
 }
 
 export async function removePlatformSmtpAction(): Promise<SmtpFormState> {
