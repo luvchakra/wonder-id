@@ -8,13 +8,13 @@ by hand.** Update the owning module's backlog table, then regenerate:
 npm run progress
 ```
 
-Generated 2026-12-24 from 11 module backlogs.
+Generated 2026-12-25 from 11 module backlogs.
 
 ---
 
 ## Overall
 
-**245 of 283 tracked stories complete — 87%**
+**246 of 283 tracked stories complete — 87%**
 
 ```
 ███████████████████████████████████░░░░░  87%
@@ -22,10 +22,10 @@ Generated 2026-12-24 from 11 module backlogs.
 
 | Status | Stories |
 |---|---|
-| Done | 245 |
+| Done | 246 |
 | Partial | 23 |
 | Deferred | 2 |
-| Not Started | 13 |
+| Not Started | 12 |
 | **Total tracked** | **283** |
 
 Beyond these, the backlogs list **53 P1** and **32 P2** forward-looking items.
@@ -48,7 +48,7 @@ and are deliberately excluded from the counts above.
 | 08 | [Experience Agent](plan/08-EXPERIENCE-AGENT-BACKLOG.md) | 28 | 3 | 0 | 6 | 37 | `██████████████░░░░` 76% |
 | 09 | [Platform Agent](plan/09-PLATFORM-AGENT-BACKLOG.md) | 14 | 2 | 1 | 1 | 18 | `██████████████░░░░` 78% |
 | 10 | [Operations Agent](plan/10-OPERATIONS-AGENT-BACKLOG.md) | 11 | 1 | 0 | 2 | 14 | `██████████████░░░░` 79% |
-| 11 | [QA Agent](plan/11-QA-AGENT-BACKLOG.md) | 21 | 8 | 1 | 1 | 31 | `████████████░░░░░░` 68% |
+| 11 | [QA Agent](plan/11-QA-AGENT-BACKLOG.md) | 22 | 8 | 1 | 0 | 31 | `█████████████░░░░░` 71% |
 
 ---
 
@@ -400,7 +400,7 @@ and are deliberately excluded from the counts above.
 
 **Module:** Final Integration, QA & Security Hardening  
 **Backlog status:** DORMANT — do not start until the user says "Run QA Agent". This agent  
-**Stories:** 21 done · 8 partial · 1 deferred · 1 not started (31 tracked) · 7 P1 / 3 P2 ahead
+**Stories:** 22 done · 8 partial · 1 deferred · 0 not started (31 tracked) · 7 P1 / 3 P2 ahead
 
 | Story | Title | Status |
 |---|---|---|
@@ -427,7 +427,7 @@ and are deliberately excluded from the counts above.
 | QA-P1-07 | Release record completeness standard | Done — 2026-09-19: `INTEGRATION_STATUS.md` now opens with a Release identifier (commit + date) and an explicit P0/P1/P2 status summary (P0 detail is the table-level status below; P1/P2 are the modules' own prose `## P1`/`## P2` bullets, ~52/32 combined, overwhelmingly Not Started by design per CLAUDE.md §3) — see audit log |
 | QA-P0-16 | Playwright E2E suite (browser-driven, real Supabase Auth) | Partial — 2026-09-16 (later): the sandbox's Supabase egress blocker is gone, so the suite was pointed at the live production deployment and **the framework is now proven against a real server** — `authenticate as platformAdmin` signed in end-to-end through real Supabase Auth and saved storage state. The four tenant-user logins failed on a **genuine product bug the suite existed to catch**: `getTenantContext()` returned every colleague's `tenant_memberships` row (RLS there is tenant-scoped, not user-scoped), so a single-tenant user resolved as a member of three organizations and was bounced to `/onboarding`; fixed in Foundation + Experience, proven at the data layer (3 rows → 1). A full run is still blocked, but on **credentials, not the network**: Vercel's Supabase env vars are Production-scoped so every preview 500s, and all five GitHub Actions secrets resolve empty in the job log. Needs `SUPABASE_SERVICE_ROLE_KEY` + `SECRET_ENCRYPTION_KEY` as repo secrets or Preview env vars — see `docs/design/qa-agent-backlog-audit.md` |
 | QA-P0-17 | RLS-only read sweep (codebase-map D10) | Done — 2026-09-25: every tenant read filtered explicitly (≈25 sites), by-id writes check the parent, 0076 same-tenant keys on 13 references, org switcher fixed; `multi-org-isolation.spec` with a two-organization identity |
-| QA-P0-18 | Runtime Gateway security suite (master §24) | Not Started — 2026-09-25, master stories |
+| QA-P0-18 | Runtime Gateway security suite (master §24) | Done — 2026-12-25: `tests/runtime/gateway-attacks.test.ts` (48 attack cases on the real decision path, two organizations); found and fixed three bypasses (reused request id, replay after an emergency control, READ calling a destructive tool); see audit log |
 | QA-P0-19 | Harden the FinanceBot scenario's final step | Done — 2026-09-25: each server action now awaits its own response before the next step; passes under two workers (22/22) and in the full suite; see audit log |
 | QA-P0-20 | WonderID baseline lock, contract amendment and roadmap | Done — 2026-09-26: baseline in `docs/implementation/wonderid-baseline.json`; CLAUDE.md amended; spec and mockups in `docs/requirements/`; `docs/plan/WONDERID-ROADMAP.md`; 36 stories added across 10 backlogs |
 | QA-P0-21 | WonderID security hardening pass | Done — 2026-10-15: part 1, database review and migration 0195 (applied); part 2, the 37A/S15 test matrix (`docs/security/SECURITY-TEST-MATRIX.md`), with the runtime cursor validated against filter injection, an architecture test on every PostgREST `or()` filter, prompt-injection, replay and ID-tampering tests, and the authorization engine budget (0.05 ms per decision, 4 ms per request) |

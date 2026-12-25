@@ -10,7 +10,8 @@ import { agentIdOnPage } from "./support/objectRefs";
  * - authentication: no key, a malformed key, a revoked key, or a signed-in
  *   user's session instead of a key → 401
  * - forged tenant/agent: ids in the body are ignored; the key decides
- * - idempotency: the same request id returns the same stored decision
+ * - idempotency: the same request id returns the same stored decision;
+ *   reused for a different request it is refused (QA-P0-18)
  * - OBSERVE_ONLY: a request the engine would DENY is recorded as DENY,
  *   and the caller is told ALLOW
  * - isolation: another organization never sees these decisions, and an
@@ -110,9 +111,31 @@ test.describe.serial("runtime gateway", () => {
   test("the same request id returns the same stored decision", async () => {
     const auth = { authorization: `Bearer ${secret}` };
     const a = (await (await authorize(auth, { requestId: "e2e-2", action: "READ" })).json()).data;
-    const b = (await (await authorize(auth, { requestId: "e2e-2", action: "DELETE" })).json()).data;
+    const b = (await (await authorize(auth, { requestId: "e2e-2", action: "READ" })).json()).data;
     expect(b.decisionId).toBe(a.decisionId);
     expect(b.replayed).toBe(true);
+  });
+
+  test("QA-P0-18: a request id reused for a different request is refused", async () => {
+    const auth = { authorization: `Bearer ${secret}` };
+    const res = await authorize(auth, { requestId: "e2e-2", action: "DELETE" });
+    expect(res.status()).toBe(409);
+    expect((await res.json()).error.code).toBe("REQUEST_ID_REUSED");
+  });
+
+  test("QA-P0-18: concurrent duplicates make one decision", async () => {
+    const auth = { authorization: `Bearer ${secret}` };
+    const body = { requestId: `e2e-dup-${Date.now()}`, action: "READ", application: "Snowflake" };
+    const results = await Promise.all(Array.from({ length: 4 }, async () => (await (await authorize(auth, body)).json()).data));
+    expect(new Set(results.map((d) => d.decisionId)).size).toBe(1);
+    expect(results.filter((d) => !d.replayed)).toHaveLength(1);
+  });
+
+  test("QA-P0-18: an identity id that is not this agent's own is refused as the acting identity", async () => {
+    // Organization-crossing identities are covered in tests/runtime/gateway-attacks.test.ts.
+    const identityId = crypto.randomUUID();
+    const d = (await (await authorize({ authorization: `Bearer ${secret}` }, { requestId: `e2e-ident-${Date.now()}`, action: "READ", identityId })).json()).data;
+    expect(d.code).toBe("UNKNOWN_IDENTITY");
   });
 
   test("a tenant or agent id in the body is ignored: the key decides", async () => {
