@@ -12,7 +12,7 @@ Every story counts equally here, so the many finished product-base stories weigh
 
 ## Completed recently
 
-- ✅ **QA-P0-18** Runtime Gateway security suite (master §24) · this change
+- ✅ **QA-P0-18** Runtime Gateway security suite (master §24) · [#318](https://github.com/luvchakra/wonder-agent/pull/318)
 - ✅ **ACCESS-P0-44** Privileged credential posture: is every privileged account vaulted and rotated (owner request, 2026-12-24) · [#298](https://github.com/luvchakra/wonder-agent/pull/298)
 - ✅ **COMPLIANCE-P0-14** Campaign templates, preview, closed-loop revocation and consultation · [#267](https://github.com/luvchakra/wonder-agent/pull/267)
 - ✅ **COMPLIANCE-P0-15** Certification campaign types: user manager, entitlement owner, application owner, role-based, event-based, micro-certification · [#267](https://github.com/luvchakra/wonder-agent/pull/267)

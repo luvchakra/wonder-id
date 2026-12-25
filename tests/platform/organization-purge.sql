@@ -1,13 +1,15 @@
--- Platform — verification of migration 0219 (ID-26: export and deletion of a
+-- Platform — verification of migrations 0219 and 0225 (ID-26: export and deletion of a
 -- closed organization). Self-cleaning: one block ending in an exception, so
 -- every fixture rolls back and nothing is deleted. Runs via execute_sql, or
 -- on a local copy of the schema.
--- Expected: plan open=0 | plan blocker=AUDIT_RETENTION |
+-- Expected (after 0225): plan open=0 | plan blocker=TIMELINE_NOT_SET |
 -- export secret column=absent | export bad table=refused 22023 |
--- same person=refused 42501 | too young=refused 22023 | hold=LEGAL_HOLD |
--- env open=ENVIRONMENT_STILL_OPEN | purged rows>0=true | rows left=0 |
--- audit left=0 | merges left=0 | request=completed | vendor audit=1 |
--- other org rows kept=true | member reads plan=refused 42501
+-- same person=refused 42501 | switched off=refused 42501 |
+-- on without timeline=refused 23514 | timeline set=AUDIT_RETENTION |
+-- too young=refused 22023 | hold=LEGAL_HOLD | env open=ENVIRONMENT_STILL_OPEN |
+-- purged rows>0=true | rows left=0 | audit left=0 | merges left=0 |
+-- request=completed | vendor audit=1 | other org rows kept=true |
+-- member reads plan=refused 42501
 do $t$
 declare
   u1 constant uuid := '11111111-2190-0000-0000-000000000001';
@@ -52,6 +54,10 @@ begin
 
   insert into organization_purge_requests (tenant_id, tenant_slug, tenant_name, reason, requested_by) values (t, 'fx-purge219', 'Fixture Purge', 'fixture', u1) returning id into req;
   begin perform purge_organization(req, u1); r := r || ' | same person=ALLOWED'; exception when others then r := r || ' | same person=refused ' || sqlstate; end;
+  begin perform purge_organization(req, u2); r := r || ' | switched off=ALLOWED'; exception when others then r := r || ' | switched off=refused ' || sqlstate; end;
+  begin update platform_organization_purge_settings set enabled = true; r := r || ' | on without timeline=ALLOWED'; exception when others then r := r || ' | on without timeline=refused ' || sqlstate; end;
+  update platform_organization_purge_settings set grace_days = 30, enabled = true;
+  r := r || ' | timeline set=' || (select blocker from organization_purge_plan(t));
   begin perform purge_organization(req, u2); r := r || ' | too young=ALLOWED'; exception when others then r := r || ' | too young=refused ' || sqlstate; end;
 
   -- Age the organization past its retention (triggers off only for this backdating).

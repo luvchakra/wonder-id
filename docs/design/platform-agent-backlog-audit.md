@@ -1545,3 +1545,25 @@ refused). `npx vitest run tests/architecture modules/platform-admin` (15
 files, 73 passed; `tenant-rls.test.ts` lists the new vendor-only table),
 new `organizationDataRules.test.ts` 9 passed; eslint clean; typecheck no
 new errors.
+
+## 2026-12-25 — ID-26: deletion timeline set in the vendor console (owner decision)
+
+Owner, 25 Dec: "Keep a configuration in the platform admin console where I
+will be configuring the timeline later on." Migration
+`0225_platform_organization_purge_settings.sql` adds
+`platform_organization_purge_settings` (one row: `grace_days` null, `enabled`
+false; check: on needs a timeline) and replaces `organization_purge_plan`
+(timeline from the setting instead of a fixed 30 days; new blocker
+`TIMELINE_NOT_SET`; `deletable_from` null until set) and `purge_organization`
+(refuses `PURGE_DISABLED` while off, so the switch is enforced in the
+database). The `ORGANIZATION_PURGE_ENABLED` variable is removed. UI:
+Global Configuration › Closed organizations (days, on/off), audited as
+`platform.organization_purge_settings_updated` with from and to. An
+unreadable setting reads as off. Open with the owner: whether test
+organizations skip the one-year audit rule.
+
+Verified: migrations 0001–0225 on local Postgres 16;
+`tests/platform/organization-purge.sql` all cases pass (new: timeline not set,
+switched off refused 42501, on without timeline refused 23514).
+`npx vitest run modules/platform-admin tests/architecture` 16 files, 77
+passed (new parsePurgeSettings cases); eslint clean; typecheck no new errors.
