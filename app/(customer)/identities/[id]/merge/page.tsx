@@ -88,7 +88,7 @@ export default async function MergeIdentityPage({ params, searchParams }: { para
       moves.openFindings ? `${moves.openFindings} open finding(s)` : null,
       moves.reports ? `${moves.reports} direct report(s)` : null,
       moves.sourceRecords ? `${moves.sourceRecords} source record(s)` : null,
-      merged.userId ? "their WonderID sign-in" : null,
+      merged.userId ? "their sign-in" : null,
     ].filter(Boolean);
     const summary = parts.length ? `Moves ${parts.join(", ")} to this record, and sets the other record inactive.` : "Sets the other record inactive; it has nothing to move.";
     body = (

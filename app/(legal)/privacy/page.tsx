@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { LegalDocument, type LegalSection } from "../LegalDocument";
+import { LegalDocument, legalMetadata, type LegalSection } from "../LegalDocument";
 
-export const metadata: Metadata = {
-  title: { absolute: "Privacy Policy · WonderID" },
-  description: "How WonderID collects, uses, shares and protects personal data, and the rights you have over it.",
-  robots: { index: true, follow: true },
-  alternates: { canonical: "/privacy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return legalMetadata("Privacy Policy", "How WonderID collects, uses, shares and protects personal data, and the rights you have over it.", "/privacy");
+}
 
 const PRIVACY_UPDATED = "24 December 2026";
 

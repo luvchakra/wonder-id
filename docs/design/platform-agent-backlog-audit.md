@@ -1602,3 +1602,52 @@ lands on /sign-in, after which /platform-admin asks for sign-in again. No E2E
 spec presses it: the platform admin identity is shared by parallel specs and
 a global sign-out would end their sessions. Eslint clean; typecheck clean
 apart from the generated image types.
+
+## 2026-12-25 — Branding in the vendor console
+
+Owner asked (via WonderApps): a Branding section in platform admin where the
+product name, logo and colours are set once and the whole app and its emails
+follow them, plus anything else that belongs to branding.
+
+What changed:
+- Migration `0228_platform_branding_settings.sql`: `platform_branding` gains
+  tagline, statement, descriptor, company name, support email and four
+  colours (hex-checked), all nullable (null = built-in value);
+  `product_name` drops its unused `'WonderAgent'` placeholder (cleared to
+  null, so nothing changes on apply). New `platform_brand_assets` (logo,
+  dark logo, icon; PNG/JPEG/WebP ≤ 512 KB; RLS on, no client policy).
+- `/platform-admin/branding` is now "Branding" (logo/icon uploads, the words
+  and colours, version history with rollback); the closed-organization
+  settings moved to `/platform-admin/configuration` ("Global
+  Configuration"). Actions in `app/actions/platformBranding.ts`
+  (requirePlatformAdmin; audited `platform.branding_updated`,
+  `platform.brand_asset_uploaded/removed`).
+- `modules/platform-admin/brandSettings.ts` `getBrand()`: one read, React
+  `cache()` per request and a 60 s per-instance memo (non-permission,
+  non-tenant data, §15.1.5); any failure (e.g. migration not applied) shows
+  the built-in brand. A save clears the memo and revalidates `/` (layout).
+- `/brand/custom/[kind]` serves uploads publicly (proxy skips `/brand/`),
+  re-checking the bytes, with nosniff and a sandbox CSP. SVG is refused.
+- Rollback restores the new fields too; images are audited, not versioned.
+
+Verified: `npx vitest run modules/ui modules/platform-admin
+modules/operations app tests/architecture lib/auth lib/rbac proxy.test.ts`
+all pass (new: brandResolve, brandingRules, brandImage, emailBrand,
+platformBranding actions — denied and allowed); typecheck clean apart from
+the generated image types; eslint clean on changed files; local `next
+build` passes. Local E2E stack (migrations to 0228): platform-admin,
+branding, legal, help, welcome, auth, navigation-smoke — 131 passed, 1
+skipped, 1 failed: the sign-in mobile screenshot baseline differs by 2% in
+text antialiasing only (machine fonts; the GitHub baseline is for GitHub's
+runner), no layout change. By hand on that stack: name "Acme ID", a red
+primary colour and an uploaded logo showed on sign-in (title, heading,
+logo, CSS tokens), in the manifest, and the logo route returned the exact
+bytes.
+
+Left out: emails stay plain text (owner rule of 25 Dec), so they carry the
+name, not the logo. Not following branding: product screenshots on the
+landing page, Stripe/Razorpay plan names already created, connector protocol
+identifiers (SQL application_name, MCP clientInfo), stored finding text and
+audit events written before a rename, configuration-file format names, and
+some server error messages. Migration 0228 needs the owner's OK to apply
+live; until then the console says "Needs setup" and the built-in brand shows.

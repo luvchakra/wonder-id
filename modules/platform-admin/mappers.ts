@@ -50,12 +50,21 @@ export function toFeatureFlag(row: any): FeatureFlag {
 
 export function toPlatformBranding(row: any): PlatformBranding {
   return {
-    productName: row.product_name,
-    logoUrl: row.logo_url,
-    faviconUrl: row.favicon_url,
-    supportUrl: row.support_url,
-    docsUrl: row.docs_url,
-    defaultEmailSender: row.default_email_sender,
+    productName: row.product_name ?? null,
+    tagline: row.tagline ?? null,
+    statement: row.statement ?? null,
+    descriptor: row.descriptor ?? null,
+    companyName: row.company_name ?? null,
+    supportEmail: row.support_email ?? null,
+    defaultEmailSender: row.default_email_sender ?? null,
+    colorPrimary: row.color_primary ?? null,
+    colorAccent: row.color_accent ?? null,
+    colorSecondary: row.color_secondary ?? null,
+    colorNavy: row.color_navy ?? null,
+    logoUrl: row.logo_url ?? null,
+    faviconUrl: row.favicon_url ?? null,
+    supportUrl: row.support_url ?? null,
+    docsUrl: row.docs_url ?? null,
     defaultTheme: row.default_theme,
     updatedAt: row.updated_at,
   };

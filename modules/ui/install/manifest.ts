@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { wonderIdBrand } from "../brand";
+import { defaultBrand, type Brand } from "../brandResolve";
 
 /** Where Next.js serves app/manifest.ts. */
 export const MANIFEST_PATH = "/manifest.webmanifest";
@@ -27,8 +28,20 @@ export function requestOrigin(host: string | null | undefined, forwardedProto: s
  * no longer needs one to install, and the app does not work offline or
  * send push notifications, so nothing here claims either.
  */
-export function buildManifest(origin: string | null, baseHost: string | null = null): MetadataRoute.Manifest {
+export function buildManifest(origin: string | null, baseHost: string | null = null, brand: Brand = defaultBrand): MetadataRoute.Manifest {
   const { app } = wonderIdBrand;
+  // An icon uploaded in Platform Admin › Branding replaces the built-in ones, at its own size.
+  const custom = brand.assets.icon512;
+  const icons: MetadataRoute.Manifest["icons"] = brand.customIcon
+    ? [
+        { src: custom.src, sizes: `${custom.width}x${custom.height}`, purpose: "any" },
+        { src: custom.src, sizes: `${custom.width}x${custom.height}`, purpose: "maskable" },
+      ]
+    : [
+        { src: app.icon192.src, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: app.icon512.src, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: app.maskable512.src, sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ];
   // Owner request 2026-10-14: one installed app for every organization and
   // environment. Each organization address is its own origin, and an
   // installed app stays on the origin it came from, so switching opened the
@@ -40,8 +53,8 @@ export function buildManifest(origin: string | null, baseHost: string | null = n
   const site = siteOf(origin, baseHost);
   return {
     id: "/",
-    name: wonderIdBrand.name,
-    short_name: wonderIdBrand.name,
+    name: brand.name,
+    short_name: brand.name,
     description: "Identity governance and security for human, machine and AI-agent identities",
     lang: "en",
     start_url: site?.kind === "main" ? "/organizations" : "/",
@@ -50,11 +63,7 @@ export function buildManifest(origin: string | null, baseHost: string | null = n
     ...(site?.kind === "main" ? { scope_extensions: [{ type: "origin", origin: `${site.scheme}://*.${baseHost}${site.port}` }] } : {}),
     theme_color: app.themeColor,
     background_color: app.backgroundColor,
-    icons: [
-      { src: app.icon192.src, sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: app.icon512.src, sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: app.maskable512.src, sizes: "512x512", type: "image/png", purpose: "maskable" },
-    ],
+    icons,
     ...(origin ? { related_applications: [{ platform: "webapp", url: `${origin}${MANIFEST_PATH}` }] } : {}),
     prefer_related_applications: false,
   };

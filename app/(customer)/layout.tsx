@@ -19,12 +19,14 @@ import { getActiveAnnouncements } from "@/modules/platform-admin/service";
 import { getIdentityForUser } from "@/modules/agent-identity/service";
 import { NAV_COOKIE, SHELL_NAV, navFor, type ShellBadgeCounts } from "@/modules/ui/shell-nav";
 import pkg from "@/package.json";
-import { brandTitle, wonderIdBrand } from "@/modules/ui/brand";
+import { titleFor } from "@/modules/ui/brandResolve";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
 import { roleLabel } from "@/lib/users/userRules";
 import { WonderIDLogo } from "@/modules/ui/Logo";
 import { AuthShell } from "@/modules/ui";
 import { after } from "next/server";
 import { logRequestTimings, requestTimings } from "@/lib/db/requestTimings";
+import { BrandHomeLink } from "@/modules/ui/BrandContext";
 
 // EXPERIENCE-P0-01.1. The one shared customer-facing shell every domain
 // module's pages mount into (app/(customer)/* — a Next.js route group, so
@@ -55,8 +57,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const ctx = await getTenantContext();
   const name = ctx.tenantId ? (await getMyMemberships()).find((m) => m.tenantId === ctx.tenantId)?.name : null;
   if (!name) return {};
-  // `absolute`: the root layout's "WonderID · %s" template must not wrap it.
-  return { title: { absolute: brandTitle(null, name), template: `${name} · %s · ${wonderIdBrand.name}` } };
+  const brand = await getBrand();
+  // `absolute`: the root layout's "<product> · %s" template must not wrap it.
+  return { title: { absolute: titleFor(brand, null, name), template: `${name} · %s · ${brand.name}` } };
 }
 
 export default async function CustomerLayout({ children }: { children: React.ReactNode }) {
@@ -163,9 +166,9 @@ export default async function CustomerLayout({ children }: { children: React.Rea
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:gap-3 lg:px-6">
           <MobileNavTrigger />
           {/* BRAND-004/§54 — below lg the rail is hidden, so the header carries the W mark. */}
-          <Link href="/" aria-label="WonderID home" className="flex shrink-0 items-center rounded-md lg:hidden">
+          <BrandHomeLink home className="flex shrink-0 items-center rounded-md lg:hidden">
             <WonderIDLogo showWordmark={false} size={26} alt="" />
-          </Link>
+          </BrandHomeLink>
           <div className="min-w-0 max-w-xl flex-1">
             <ShellGlobalSearch />
           </div>

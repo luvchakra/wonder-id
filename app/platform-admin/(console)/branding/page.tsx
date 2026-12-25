@@ -1,59 +1,54 @@
 import { getBranding, listConfigVersions } from "@/modules/platform-admin/service";
-import { updateBrandingAction, rollbackConfigVersionAction } from "@/app/actions/platform";
-import { Button, Card, CardBody, CardHeader, fieldInputClass, fieldLabelClass } from "@/modules/ui";
+import { readStoredBrand } from "@/modules/platform-admin/brandSettings";
+import { rollbackConfigVersionAction } from "@/app/actions/platform";
+import { Button, Card, CardBody, CardHeader } from "@/modules/ui";
+import { resolveBrand } from "@/modules/ui/brandResolve";
 import { PageHeading } from "@/app/platform-admin/PageHeading";
-import { getPurgeSettings } from "@/modules/platform-admin/organizationData";
-import { PurgeSettingsForm } from "./PurgeSettingsForm";
+import { BrandingForm } from "./BrandingForm";
+import { BrandAssetForm } from "./BrandAssetForm";
 
 // See app/platform-admin/page.tsx for why this is forced.
 export const dynamic = "force-dynamic";
 
+/**
+ * Platform Admin › Branding (owner request 2026-12-25): the product name,
+ * logo, icon, colours and words that every page, the installed app and
+ * every email use. Reads the settings fresh (not the minute-long cache),
+ * so a save shows at once.
+ */
 export default async function PlatformBrandingPage() {
-  const [branding, versions, purge] = await Promise.all([getBranding(), listConfigVersions("branding", null), getPurgeSettings()]);
+  const [branding, versions, stored] = await Promise.all([
+    getBranding(),
+    listConfigVersions("branding", null),
+    readStoredBrand().catch(() => null),
+  ]);
+  const brand = resolveBrand(stored?.stored ?? null, stored?.uploads ?? []);
   const rollbackWithPath = rollbackConfigVersionAction.bind(null, "/platform-admin/branding");
 
   return (
     <>
-      <PageHeading title="Global Configuration" description="Product-wide settings for every organization." />
+      <PageHeading title="Branding" description="The name, logo, colours and words used across the product and its emails." />
+      {stored ? null : (
+        <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground">
+          Needs setup: the database update for branding (migration 0228) isn&apos;t applied yet, so the built-in brand shows and saving won&apos;t work.
+        </p>
+      )}
       <Card>
+        <CardHeader title="Logo and icon" description="PNG, JPEG or WebP, up to 512 KB. Without an icon, the logo stands in for it." />
+        <CardBody className="grid gap-5">
+          <BrandAssetForm kind="logo" label="Logo" help="light backgrounds" current={brand.assets.logo} custom={!!stored?.uploads.some((u) => u.kind === "logo")} />
+          <BrandAssetForm kind="logo_dark" label="Logo on dark" help="dark mode; optional" current={brand.assets.logoDark} custom={!!stored?.uploads.some((u) => u.kind === "logo_dark")} dark />
+          <BrandAssetForm kind="icon" label="Icon" help="square; browser tab and app icon" current={brand.assets.mark} custom={brand.customIcon} />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Name, words and colours" />
         <CardBody>
-          <form action={updateBrandingAction} className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="productName" className={fieldLabelClass}>
-                Product name
-              </label>
-              <input id="productName" name="productName" defaultValue={branding.productName} className={fieldInputClass} />
-            </div>
-            <div>
-              <label htmlFor="defaultTheme" className={fieldLabelClass}>
-                Default theme
-              </label>
-              <select id="defaultTheme" name="defaultTheme" defaultValue={branding.defaultTheme} className={fieldInputClass}>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-                <option value="system">System</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="supportUrl" className={fieldLabelClass}>
-                Support URL
-              </label>
-              <input id="supportUrl" name="supportUrl" type="url" defaultValue={branding.supportUrl ?? ""} className={fieldInputClass} />
-            </div>
-            <div>
-              <label htmlFor="docsUrl" className={fieldLabelClass}>
-                Docs URL
-              </label>
-              <input id="docsUrl" name="docsUrl" type="url" defaultValue={branding.docsUrl ?? ""} className={fieldInputClass} />
-            </div>
-            <div className="sm:col-span-2">
-              <Button type="submit">Save</Button>
-            </div>
-          </form>
+          <BrandingForm branding={branding} />
         </CardBody>
       </Card>
 
-      {/* PLATFORM-P0-05.3 — versioned, with rollback. */}
+      {/* PLATFORM-P0-05.3 — versioned, with rollback (images are audited, not versioned). */}
       <details className="group rounded-xl border border-border/60 bg-card">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-card-foreground">Version history ({versions.length})</summary>
         {versions.length === 0 ? (
@@ -77,12 +72,6 @@ export default async function PlatformBrandingPage() {
           </ul>
         )}
       </details>
-      <Card>
-        <CardHeader title="Closed organizations" description="When a decommissioned organization's data may be deleted. Each deletion still needs two platform administrators." />
-        <CardBody>
-          <PurgeSettingsForm settings={purge} />
-        </CardBody>
-      </Card>
     </>
   );
 }

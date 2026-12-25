@@ -5,6 +5,7 @@ import { getPrivacyContacts, listConsentPurposes, listMyConsents, listMyRequests
 import { REGIME_LABEL, REGIME_REQUEST_TYPES, REQUEST_TYPE_LABEL } from "@/modules/privacy/rules";
 import { createMyRequestAction, setMyConsentAction, withdrawMyRequestAction } from "@/app/actions/privacy";
 import { PrivacyForm } from "../settings/privacy/PrivacyForm";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // COMPLIANCE-P0-12 — every member's own privacy page: who to contact, a
 // download of their data, their consents (withdrawn as easily as given),
@@ -31,7 +32,7 @@ export default async function MyPrivacyPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">My privacy</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">See and control the personal data this organization holds about you in WonderID, under {contacts.regimes.map((r) => REGIME_LABEL[r]).join(", ")}.</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">See and control the personal data this organization holds about you in <BrandName />, under {contacts.regimes.map((r) => REGIME_LABEL[r]).join(", ")}.</p>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

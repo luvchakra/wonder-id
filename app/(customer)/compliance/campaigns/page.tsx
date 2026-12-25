@@ -103,7 +103,7 @@ const SCOPE_LABEL: Record<string, string> = {
   privileged_access: "Privileged access",
   high_risk_agent: "High-risk AI agents",
   identity_access: "People's access",
-  role_assignments: "WonderID roles",
+  role_assignments: "ID roles",
   package_contents: "Access packages and roles",
   application_contents: "Applications (owner review)",
   role_membership: "Business role members",

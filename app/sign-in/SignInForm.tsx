@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/db/supabaseBrowser";
 import { signInAction } from "@/app/actions/auth";
 import { safeReturnTo } from "@/lib/auth/returnTo";
 import { AuthShell, Button, SocialAuthButtons, TenantLogo, TextField, type AuthProviderStatus } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /** The organization an address names, as the sign-in page may show it (FOUNDATION-P0-22). */
 export type SignInTenant = { name: string; suspended: boolean } | null;
@@ -103,7 +104,7 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
       subtitle="Secure access for every identity."
       footer={
         tenant ? (
-          <>Not part of {tenant.name}? Use the WonderID address your administrator gave you.</>
+          <>Not part of {tenant.name}? Use the <BrandName /> address your administrator gave you.</>
         ) : (
           <>
             Need an account?{" "}
@@ -119,7 +120,7 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
           <TenantLogo name={tenant.name} size={36} />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-foreground">{tenant.name}</p>
-            <p className="text-xs text-muted-foreground">Secure access powered by WonderID</p>
+            <p className="text-xs text-muted-foreground">Secure access powered by <BrandName /></p>
           </div>
         </div>
       ) : null}

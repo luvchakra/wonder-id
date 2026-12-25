@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { LegalDocument, type LegalSection } from "../LegalDocument";
+import { LegalDocument, legalMetadata, type LegalSection } from "../LegalDocument";
 
-export const metadata: Metadata = {
-  title: { absolute: "Terms of Service · WonderID" },
-  description: "The terms that apply when you or your organization use WonderID.",
-  robots: { index: true, follow: true },
-  alternates: { canonical: "/terms" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return legalMetadata("Terms of Service", "The terms that apply when you or your organization use WonderID.", "/terms");
+}
 
 const TERMS_UPDATED = "24 December 2026";
 

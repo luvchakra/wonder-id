@@ -25,13 +25,25 @@ export async function rollbackConfigVersion(actorId: string, versionId: string):
 
   if (version.configType === "branding") {
     const old = (version.oldValue ?? {}) as Partial<PlatformBranding>;
+    // A brand field missing from an older version did not exist then: it
+    // goes back to the built-in value. 'WonderAgent' was 0038's unused
+    // placeholder, never a name anyone chose (cleared by 0228).
     await updateBranding(actorId, {
-      productName: old.productName,
+      productName: old.productName === "WonderAgent" ? null : (old.productName ?? null),
+      tagline: old.tagline ?? null,
+      statement: old.statement ?? null,
+      descriptor: old.descriptor ?? null,
+      companyName: old.companyName ?? null,
+      supportEmail: old.supportEmail ?? null,
+      defaultEmailSender: old.defaultEmailSender ?? null,
+      colorPrimary: old.colorPrimary ?? null,
+      colorAccent: old.colorAccent ?? null,
+      colorSecondary: old.colorSecondary ?? null,
+      colorNavy: old.colorNavy ?? null,
       logoUrl: old.logoUrl ?? undefined,
       faviconUrl: old.faviconUrl ?? undefined,
       supportUrl: old.supportUrl ?? undefined,
       docsUrl: old.docsUrl ?? undefined,
-      defaultEmailSender: old.defaultEmailSender ?? undefined,
       defaultTheme: old.defaultTheme,
     });
     return;

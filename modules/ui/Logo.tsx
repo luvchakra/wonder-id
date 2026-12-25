@@ -1,15 +1,20 @@
+"use client";
+
 import Image from "next/image";
-import { wonderIdBrand, type BrandAsset } from "./brand";
+import type { BrandAsset } from "./brand";
+import type { Brand } from "./brandResolve";
+import { useBrand } from "./BrandContext";
 
 /**
  * BRAND-003 (EXPERIENCE-P0-22, 2026-09-26) — the WonderID logo and, kept
  * deliberately separate, a tenant's logo (§68–§70 of the branding
  * specification).
  *
- * `<WonderIDLogo />` renders only the brand's own assets from
- * public/brand/ — the supplied brand sheet's artwork — never a URL it is handed, sized from their intrinsic
- * dimensions so nothing shifts on load. It is a Server Component: no
- * client JavaScript. On themed surfaces the `default` variant renders the
+ * `<WonderIDLogo />` renders only the brand's own assets — the logo and
+ * icon uploaded in Platform Admin › Branding (2026-12-25), else the brand
+ * sheet's artwork in public/brand/ — never a URL it is handed, sized from
+ * their intrinsic dimensions so nothing shifts on load. It reads the brand
+ * from BrandProvider, so it is a client component. On themed surfaces the `default` variant renders the
  * light- and dark-background artwork and CSS shows the one that matches
  * (`.theme-light-only` / `.theme-dark-only`, app/globals.css), so the
  * right logo is there on first paint; surfaces that are dark in both
@@ -20,8 +25,8 @@ export type WonderIDLogoVariant = "default" | "light" | "dark" | "mono" | "mono-
 const SIZES = { xs: 20, sm: 24, md: 32, lg: 44, xl: 56 } as const;
 export type WonderIDLogoSize = keyof typeof SIZES | number;
 
-function pick(variant: Exclude<WonderIDLogoVariant, "default">, showWordmark: boolean, showTagline: boolean): BrandAsset {
-  const a = wonderIdBrand.assets;
+function pick(brand: Brand, variant: Exclude<WonderIDLogoVariant, "default">, showWordmark: boolean, showTagline: boolean): BrandAsset {
+  const a = brand.assets;
   // The sheet has one mark for light and one for dark surfaces (no monochrome mark).
   if (!showWordmark) return variant === "dark" || variant === "mono-light" ? a.markDark : a.mark;
   if (showTagline && (variant === "light" || variant === "dark")) return variant === "dark" ? a.logoTaglineDark : a.logoTagline;
@@ -36,7 +41,7 @@ function LogoImage({ asset, height, alt, priority, className }: { asset: BrandAs
       width={width}
       height={height}
       alt={alt}
-      // Our own small brand files: served as-is, so the path is stable.
+      // Our own small brand files (or the uploaded logo): served as-is, so the path is stable.
       unoptimized
       priority={priority}
       draggable={false}
@@ -51,7 +56,7 @@ export function WonderIDLogo({
   size = "md",
   showWordmark = true,
   showTagline = false,
-  alt = wonderIdBrand.name,
+  alt,
   priority,
   className,
 }: {
@@ -66,23 +71,37 @@ export function WonderIDLogo({
   priority?: boolean;
   className?: string;
 }) {
+  const brand = useBrand();
+  const label = alt ?? brand.name;
   const height = typeof size === "number" ? size : SIZES[size];
+  let logo: React.ReactNode;
   if (variant !== "default") {
-    return <LogoImage asset={pick(variant, showWordmark, showTagline)} height={height} alt={alt} priority={priority} className={className} />;
+    logo = <LogoImage asset={pick(brand, variant, showWordmark, showTagline)} height={height} alt={label} priority={priority} className={className} />;
+  } else {
+    const light = pick(brand, "light", showWordmark, showTagline);
+    const dark = pick(brand, "dark", showWordmark, showTagline);
+    logo =
+      light.src === dark.src ? (
+        <LogoImage asset={light} height={height} alt={label} priority={priority} className={className} />
+      ) : (
+        <>
+          <LogoImage asset={light} height={height} alt={label} priority={priority} className={`theme-light-only ${className ?? ""}`} />
+          <LogoImage asset={dark} height={height} alt={label} priority={priority} className={`theme-dark-only ${className ?? ""}`} />
+        </>
+      );
   }
-  const light = pick("light", showWordmark, showTagline);
-  const dark = pick("dark", showWordmark, showTagline);
-  if (light.src === dark.src) return <LogoImage asset={light} height={height} alt={alt} priority={priority} className={className} />;
+  // An uploaded logo has no tagline lockup, so the tagline is set as text beneath it.
+  if (!(showTagline && showWordmark && brand.customLogo)) return logo;
   return (
-    <>
-      <LogoImage asset={light} height={height} alt={alt} priority={priority} className={`theme-light-only ${className ?? ""}`} />
-      <LogoImage asset={dark} height={height} alt={alt} priority={priority} className={`theme-dark-only ${className ?? ""}`} />
-    </>
+    <span className="inline-flex flex-col items-center gap-1">
+      {logo}
+      <span className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground">{brand.tagline}</span>
+    </span>
   );
 }
 
 /**
- * A customer organization's mark (§70). Never the WonderID logo, and
+ * A customer organization's mark (§70). Never the product logo, and
  * never mixed with it. Organizations have no uploaded logo yet (that
  * arrives with tenant branding settings), so this is the organization's
  * initials on a neutral tile — identity, not decoration.

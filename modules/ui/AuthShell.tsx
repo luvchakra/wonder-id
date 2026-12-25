@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { WonderIDLogo } from "./Logo";
+import { brandNode } from "./brandNode";
+import { BrandHomeLink } from "./BrandContext";
 
 /**
  * Shared chrome for the two public auth screens, so /sign-in and /sign-up
@@ -36,13 +38,13 @@ export function AuthShell({
 
       <main className="relative flex flex-1 items-center justify-center px-4 py-12 sm:py-16">
         <div className="w-full max-w-sm">
-          <Link href="/" aria-label="WonderID" className="mx-auto flex w-fit items-center">
+          <BrandHomeLink className="mx-auto flex w-fit items-center">
             <WonderIDLogo size={52} showTagline alt="" priority />
-          </Link>
+          </BrandHomeLink>
 
           <div className="mt-8 rounded-xl border border-border bg-card p-6 shadow-[var(--shadow-md)] sm:p-7">
-            <h1 className="text-xl font-semibold tracking-[-0.01em] text-foreground">{title}</h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>
+            <h1 className="text-xl font-semibold tracking-[-0.01em] text-foreground">{brandNode(title)}</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">{brandNode(subtitle)}</p>
             <div className="mt-6">{children}</div>
           </div>
 

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { PendingSubmitButton, TextField, TextareaField } from "@/modules/ui";
 import { applyAction, type ApplyState } from "../actions";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /**
  * The standard application form. It posts to the careers server action, which hands the application to
@@ -46,7 +47,7 @@ export function ApplyForm({ jobId }: { jobId: string }) {
       </div>
       <label className="flex items-start gap-2 text-sm text-muted-foreground sm:col-span-2">
         <input type="checkbox" name="consent" required className="mt-1 size-4 accent-primary" />
-        <span>I agree that WonderID and WonderJobs, which handles our applications, may store and use these details to consider me for this position and email me about it.</span>
+        <span>I agree that <BrandName /> and WonderJobs, which handles our applications, may store and use these details to consider me for this position and email me about it.</span>
       </label>
       {state.status === "error" && (
         <p role="alert" className="text-sm text-destructive sm:col-span-2">

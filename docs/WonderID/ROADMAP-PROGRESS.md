@@ -8,7 +8,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 
 | # | Phase | Progress |
 |---|---|---|
-| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 80% |
+| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 81% |
 | 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
 | 4 | [Provisioning](#4-provisioning) | `██████░░░░` 62% |
@@ -22,10 +22,11 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
 | 13 | [Release readiness](#13-release-readiness) | `█████████░` 93% |
 
-## 1. Foundation, sign-in and identity — 80%
+## 1. Foundation, sign-in and identity — 81%
 
 - ✅ Organizations, own web addresses and branding
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
+- ✅ Product branding set in the vendor console: name, logo, icon, colours, words, support email (used across pages, the installed app and emails)
 - ✅ Organization addresses and environments (dev, test, staging)
 - ✅ Sign-in: password, Google
 - 🔶 Sign-in with Microsoft and LinkedIn (app ready; provider keys pending)

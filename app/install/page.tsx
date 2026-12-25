@@ -5,6 +5,7 @@ import { baseAppHost } from "@/lib/tenant/host";
 import { mainAppUrl } from "@/lib/tenant/hostTenant";
 import { requestOrigin, siteOf } from "@/modules/ui/install/manifest";
 import { InstallNow } from "./InstallNow";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 export const metadata: Metadata = { title: "Install the app" };
 
@@ -23,7 +24,7 @@ export default async function InstallPage() {
   }
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 py-10">
-      <h1 className="text-xl font-semibold text-foreground">Install WonderID</h1>
+      <h1 className="text-xl font-semibold text-foreground">Install <BrandName /></h1>
       <p className="text-sm text-muted-foreground">One app for all your organizations and environments. Switching between them stays in the app.</p>
       <InstallNow />
     </main>

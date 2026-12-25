@@ -211,7 +211,7 @@ function ImportCsvDialog({ item, onClose }: { item: ObjectImportItem; onClose: (
       const res = await fetch("/api/v1/imports/preview", { method: "POST", body: form(chosen), credentials: "same-origin" });
       setState(previewResponseState(res.status, await res.json().catch(() => null)));
     } catch {
-      setState({ kind: "failed", message: "The file did not reach WonderID. Check your connection and try again." });
+      setState({ kind: "failed", message: "The file did not arrive. Check your connection and try again." });
     }
   }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { fieldInputClass, fieldLabelClass } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /**
  * FOUNDATION-P0-19 — the terms of a role assignment, shared by the user
@@ -56,7 +57,7 @@ export function AssignmentTermsFields({ idPrefix, applications, agents, errors }
               <p className="text-xs text-muted-foreground">There are none in this organization yet.</p>
             )}
             {errors?.scopeValues ? <p className="mt-1 text-xs text-destructive">{errors.scopeValues}</p> : null}
-            <p className="mt-1 text-xs text-muted-foreground">A scoped role applies only where WonderID checks that specific environment, application or agent.</p>
+            <p className="mt-1 text-xs text-muted-foreground">A scoped role applies only where <BrandName /> checks that specific environment, application or agent.</p>
           </fieldset>
         ) : null}
         <div>

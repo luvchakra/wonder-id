@@ -180,7 +180,7 @@ export function CampaignTypeForm({ action, autoFocus }: { action: (formData: For
             <option value="privileged_access">privileged access (AI agents)</option>
             <option value="high_risk_agent">high-risk AI agents</option>
             <option value="identity_access">people&apos;s access</option>
-            <option value="role_assignments">WonderID roles</option>
+            <option value="role_assignments">ID roles</option>
             <option value="package_contents">access packages and business roles (owner review)</option>
             <option value="application_contents">applications (owner review)</option>
           </SelectField>

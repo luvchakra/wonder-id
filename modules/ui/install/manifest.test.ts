@@ -37,8 +37,8 @@ describe("web app manifest", () => {
       const n = Number(sizes.split("x")[0]);
       expect(pngSize(file)).toEqual([n, n]);
     }
-    // The Apple touch icon Next serves from app/apple-icon.png.
-    expect(pngSize(join(root, "app", "apple-icon.png"))).toEqual([180, 180]);
+    // The Apple touch icon the root layout names (public/brand/app/apple-icon.png).
+    expect(pngSize(join(root, "public", "brand", "app", "apple-icon.png"))).toEqual([180, 180]);
   });
 
   it("lists itself in related_applications by absolute URL, and does not prefer a store app", () => {
@@ -88,5 +88,14 @@ describe("one installed app for every organization (owner request, 2026-10-14)",
     expect(siteOf("https://notid.wonderapps.biz", base)).toBeNull();
     // Locally the port is part of every origin.
     expect(originAssociation("http://acme.localhost:3100", "localhost")).toEqual({ "http://localhost:3100/": { scope: "/" } });
+  });
+
+  it("uses the icon uploaded in Platform Admin › Branding, and its name", async () => {
+    const { resolveBrand } = await import("../brandResolve");
+    const brand = resolveBrand({ productName: "Acme ID" }, [{ kind: "icon", width: 256, height: 256, updatedAt: "2026-12-25T10:00:00Z" }]);
+    const custom = buildManifest(null, null, brand);
+    expect(custom.name).toBe("Acme ID");
+    expect(custom.icons?.map((i) => i.src)).toEqual([brand.assets.icon512.src, brand.assets.icon512.src]);
+    expect(custom.icons?.map((i) => i.sizes)).toEqual(["256x256", "256x256"]);
   });
 });

@@ -2,6 +2,7 @@ import { getPlatformHealth, getWonderappsDashboardAccess } from "@/modules/platf
 import { setWonderappsAccessAction } from "@/app/actions/platform";
 import { Card, CardBody, CardHeader, PendingSubmitButton, StatusBadge } from "@/modules/ui";
 import { HealthSignals, PageHeading } from "@/app/platform-admin/PageHeading";
+import { brandNode } from "@/modules/ui/brandNode";
 
 // See app/platform-admin/page.tsx for why this is forced.
 export const dynamic = "force-dynamic";
@@ -29,8 +30,8 @@ export default async function PlatformHealthPage() {
             {wonderapps === null
               ? "The current state could not be read."
               : wonderapps
-                ? "The WonderApps dashboard can read WonderID data across all organizations (never the AI provider keys)."
-                : "The WonderApps dashboard cannot read any WonderID data."}
+                ? brandNode("The WonderApps dashboard can read WonderID data across all organizations (never the AI provider keys).")
+                : brandNode("The WonderApps dashboard cannot read any WonderID data.")}
           </p>
           {wonderapps === null ? null : (
             <form action={setWonderappsAccessAction}>

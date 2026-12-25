@@ -5,11 +5,15 @@ import { ArrowUpRight } from "lucide-react";
 import { GUIDE_CATEGORIES, GUIDE_SECTIONS, sectionsByCategory } from "@/modules/ui/help/content";
 import { RELEASE_NOTES, type ReleaseNote } from "@/modules/ui/help/releaseNotes";
 import { HelpAssistant } from "@/modules/ui/help/HelpAssistant";
+import { BrandName } from "@/modules/ui/BrandContext";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
+import { withBrandName } from "@/modules/ui/brandResolve";
+import { brandNode } from "@/modules/ui/brandNode";
 
-export const metadata = {
-  title: "Help",
-  description: "User guide, FAQ and help assistant for WonderID.",
-};
+export async function generateMetadata() {
+  const { name } = await getBrand();
+  return { title: "Help", description: `User guide, FAQ and help assistant for ${name}.` };
+}
 
 /**
  * The user guide and FAQ, reachable from the account menu's "Get Help".
@@ -30,7 +34,10 @@ function lastUpdated(date: string): string {
 }
 
 export default async function HelpPage() {
-  if (!(await getSessionUser())) redirect("/sign-in?next=%2Fhelp");
+  const [user, brand] = await Promise.all([getSessionUser(), getBrand()]);
+  if (!user) redirect("/sign-in?next=%2Fhelp");
+  // The guide is written with the built-in name; show the configured one (Platform Admin › Branding).
+  const t = (value: string) => withBrandName(value, brand);
   const faq = sectionsByCategory("FAQ");
   const guideCategories = GUIDE_CATEGORIES.filter((c) => c !== "FAQ");
 
@@ -39,7 +46,7 @@ export default async function HelpPage() {
       <header className="space-y-1">
         <h1 className="text-xl font-semibold tracking-[-0.01em] text-foreground">Get Help</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          How WonderID governs people, applications, access and AI agents, how to set it up, and
+          How <BrandName /> governs people, applications, access and AI agents, how to set it up, and
           answers to the questions that come up most. Ask the assistant below, or browse the guide.
         </p>
       </header>
@@ -82,7 +89,7 @@ export default async function HelpPage() {
                 <span className="shrink-0 text-xs uppercase tracking-wide text-muted-foreground/70">
                   {s.category}
                 </span>
-                <span className="truncate text-foreground">{s.title}</span>
+                <span className="truncate text-foreground">{t(s.title)}</span>
               </a>
             </li>
           ))}
@@ -105,7 +112,7 @@ export default async function HelpPage() {
                   className="scroll-mt-20 rounded-xl border border-border bg-card p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-semibold text-foreground">{s.title}</h3>
+                    <h3 className="text-base font-semibold text-foreground">{t(s.title)}</h3>
                     {s.href && (
                       <Link
                         href={s.href}
@@ -116,11 +123,11 @@ export default async function HelpPage() {
                       </Link>
                     )}
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{s.summary}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{t(s.summary)}</p>
                   <div className="mt-3 space-y-2">
                     {s.body.map((paragraph, i) => (
                       <p key={i} className="text-sm leading-relaxed text-foreground">
-                        {paragraph}
+                        {t(paragraph)}
                       </p>
                     ))}
                   </div>
@@ -143,12 +150,12 @@ export default async function HelpPage() {
               id={s.id}
               className="scroll-mt-20 rounded-xl border border-border bg-card p-4 sm:p-5"
             >
-              <h3 className="text-base font-semibold text-foreground">{s.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{s.summary}</p>
+              <h3 className="text-base font-semibold text-foreground">{t(s.title)}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{t(s.summary)}</p>
               <div className="mt-3 space-y-2">
                 {s.body.map((paragraph, i) => (
                   <p key={i} className="text-sm leading-relaxed text-foreground">
-                    {paragraph}
+                    {t(paragraph)}
                   </p>
                 ))}
               </div>
@@ -166,9 +173,9 @@ export default async function HelpPage() {
           Still need help?
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          For access, roles and sign-in questions, start with your organization&rsquo;s administrator. To reach the WonderID team,{" "}
-          <a href="mailto:connect@wonderapps.biz" className="font-medium text-primary hover:underline">
-            email the WonderID team
+          For access, roles and sign-in questions, start with your organization&rsquo;s administrator. To reach the <BrandName /> team,{" "}
+          <a href={`mailto:${brand.supportEmail}`} className="font-medium text-primary hover:underline">
+            email the <BrandName /> team
           </a>
           .
         </p>
@@ -184,14 +191,14 @@ function Release({ note }: { note: ReleaseNote }) {
       <p className="text-sm font-medium text-foreground">
         {lastUpdated(note.date)} <span className="text-xs font-normal text-muted-foreground">· version {note.commit}</span>
       </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{note.summary}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{brandNode(note.summary)}</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {note.highlights.map((h) => (
           <li key={h.label} className="min-w-0">
             <a href={`#${h.section}`} className="text-sm font-medium text-primary hover:underline">
               {h.label}
             </a>
-            <p className="mt-0.5 text-xs text-muted-foreground">{h.note}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{brandNode(h.note)}</p>
           </li>
         ))}
       </ul>

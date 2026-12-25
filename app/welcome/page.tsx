@@ -51,15 +51,24 @@ import { listPublicPrices } from "@/modules/billing/service";
 import { Pricing, type PublicPrice } from "./Pricing";
 import { listCareerJobs } from "@/modules/careers/wonderjobs";
 import { JobList } from "@/app/careers/JobList";
+import { BrandName } from "@/modules/ui/BrandContext";
+import { brandNode } from "@/modules/ui/brandNode";
+import { withBrandName } from "@/modules/ui/brandResolve";
+import { getBrand } from "@/modules/platform-admin/brandSettings";
 
-export const metadata: Metadata = {
-  title: { absolute: "WonderID · Identity governance for human and non-human identities" },
-  // The one page search engines may index (app/robots.ts); the root layout
-  // marks every other page noindex.
-  robots: { index: true, follow: true },
-  description:
-    "WonderID is identity governance and administration (IGA) for human and non-human identities: employees, contractors, partners, service accounts, workloads, API keys and AI agents. One control plane for lifecycle, access requests, certification, risk and runtime assurance, with security, privacy (GDPR, DPDP) and financial compliance (SOX) built in.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBrand();
+  return {
+    title: { absolute: `${brand.name} · Identity governance for human and non-human identities` },
+    // The one page search engines may index (app/robots.ts); the root layout
+    // marks every other page noindex.
+    robots: { index: true, follow: true },
+    description: withBrandName(
+      "WonderID is identity governance and administration (IGA) for human and non-human identities: employees, contractors, partners, service accounts, workloads, API keys and AI agents. One control plane for lifecycle, access requests, certification, risk and runtime assurance, with security, privacy (GDPR, DPDP) and financial compliance (SOX) built in.",
+      brand,
+    ),
+  };
+}
 
 /**
  * Prices come from the billing catalogue (listPublicPrices) and are re-read
@@ -463,7 +472,7 @@ async function loadPrices(): Promise<PublicPrice[] | null> {
 }
 
 export default async function WelcomePage() {
-  const [prices, jobs] = await Promise.all([loadPrices(), listCareerJobs()]);
+  const [prices, jobs, brand] = await Promise.all([loadPrices(), listCareerJobs(), getBrand()]);
   return (
     <>
       {/* ---------------------------------------------------------- hero */}
@@ -478,7 +487,7 @@ export default async function WelcomePage() {
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-            WonderID is IGA for{" "}
+            <BrandName /> is IGA for{" "}
             <span className="font-medium text-foreground">human and non-human identities</span>.
             Employees, contractors, partners, service accounts, workloads, API keys and AI agents
             share one governed directory. Each identity has an owner, a lifecycle, access it can
@@ -561,7 +570,7 @@ export default async function WelcomePage() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
               Anything that can receive, use, delegate, inherit or lose access is an identity. So
-              WonderID governs people and non-people with the same lifecycle, the same approvals,
+              <BrandName /> governs people and non-people with the same lifecycle, the same approvals,
               the same certifications and the same audit trail. You don&rsquo;t run a second tool
               for service accounts or a third for AI.
             </p>
@@ -612,7 +621,7 @@ export default async function WelcomePage() {
               </h3>
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">
                 Service accounts, workloads, API keys and OAuth clients outnumber employees and
-                rarely have an owner. WonderID brings every non-human identity your connected
+                rarely have an owner. <BrandName /> brings every non-human identity your connected
                 systems know about into one inventory and holds each to the same standard as a
                 person: an owner, a reason for its access and a record of what it did.
               </p>
@@ -693,7 +702,7 @@ export default async function WelcomePage() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
               Classic IGA stops at who has access. Non-human identities act on their own, so for
-              them WonderID also compares three things: approved purpose, effective access and
+              them <BrandName /> also compares three things: approved purpose, effective access and
               observed behaviour. Any divergence becomes a finding with evidence attached.
             </p>
           </div>
@@ -735,7 +744,7 @@ export default async function WelcomePage() {
                   </span>
                 </div>
                 <p className="mt-3 text-base font-medium text-foreground">{col.q}</p>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{col.body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{brandNode(col.body)}</p>
                 <p className="mt-5 break-words rounded-md border border-border bg-muted/60 px-3 py-2 font-mono text-xs leading-relaxed text-muted-foreground md:mt-auto md:pt-2">
                   {col.value}
                 </p>
@@ -822,7 +831,7 @@ export default async function WelcomePage() {
               <div key={shot.title}>
                 <BrowserFrame light={shot.light} dark={shot.dark} alt={shot.alt} label={shot.label} sizes="(min-width: 1024px) 50vw, 100vw" />
                 <h3 className="mt-5 text-base font-semibold text-foreground">{shot.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{shot.body}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{brandNode(shot.body)}</p>
               </div>
             ))}
           </div>
@@ -839,7 +848,7 @@ export default async function WelcomePage() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
               Lifecycle, requests, certification, policy, risk and runtime assurance run on one
-              identity model. WonderID governs identities and access. It is not an identity
+              identity model. <BrandName /> governs identities and access. It is not an identity
               provider, a PAM vault or a SIEM: your IdP still signs people in, and your HR and
               directory systems stay the system of record for what they own.
             </p>
@@ -908,7 +917,7 @@ export default async function WelcomePage() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
               Privacy law, financial controls, security frameworks and payments are part of the
-              product, not an add-on. WonderID gives you the controls and the evidence; your
+              product, not an add-on. <BrandName /> gives you the controls and the evidence; your
               auditors and regulators decide compliance.
             </p>
           </div>
@@ -950,7 +959,7 @@ export default async function WelcomePage() {
             </ul>
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
               Control mappings and evidence support your auditors. They are not a certification,
-              and using WonderID does not by itself make an organization compliant with any
+              and using <BrandName /> does not by itself make an organization compliant with any
               framework.
             </p>
           </div>
@@ -966,7 +975,7 @@ export default async function WelcomePage() {
               Recently shipped.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              WonderID started with AI agents. It now governs people, external users, machine
+              <BrandName /> started with AI agents. It now governs people, external users, machine
               identities, applications and access requests too, with the same deterministic
               controls underneath.
             </p>
@@ -976,7 +985,7 @@ export default async function WelcomePage() {
               <li key={item.title} className="rounded-xl border border-border bg-card p-5">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{item.tag}</p>
                 <h3 className="mt-2 text-base font-semibold text-foreground">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{brandNode(item.body)}</p>
               </li>
             ))}
           </ul>
@@ -1000,7 +1009,7 @@ export default async function WelcomePage() {
                   {step.n}
                 </span>
                 <h3 className="mt-3 text-base font-semibold text-foreground">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{brandNode(step.body)}</p>
               </li>
             ))}
           </ol>
@@ -1036,7 +1045,7 @@ export default async function WelcomePage() {
                 Build identity security with us.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-                We&rsquo;re hiring across partnerships, sales, marketing and engineering to bring WonderID to
+                We&rsquo;re hiring across partnerships, sales, marketing and engineering to bring <BrandName /> to
                 security and identity teams.
               </p>
             </div>
@@ -1107,7 +1116,7 @@ export default async function WelcomePage() {
                 the mailto: link is the only place it lives, so it can't be
                 scraped straight off the rendered HTML. */}
             <LinkButton
-              href="mailto:connect@wonderapps.biz"
+              href={`mailto:${brand.supportEmail}`}
               variant="outline"
               size="sm"
               className="rounded-full"

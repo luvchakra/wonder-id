@@ -5,6 +5,7 @@ import { fetchAuthProviderStatus } from "@/modules/ui/authProviderStatus";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { createSsoConnectionAction, setSsoConnectionStatusAction } from "@/app/actions/sso";
 import { Card, CardBody, CardHeader, TableContainer, Thead, Th, Tr, Td, EmptyState, StatusBadge, ObjectActionsMenu, CreateDialogForm } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // FOUNDATION-P0-03.3 — bare functional admin page, gated by `sso.manage`.
 // Not styled to the full UI-UX-DESIGN-RULES standard yet — Experience Agent
@@ -78,7 +79,7 @@ export default async function SsoSettingsPage() {
 
       {ssoOff ? (
         <p role="status" data-testid="sso-off-notice" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-foreground">
-          SSO sign-in is turned off for WonderID, so connections saved here are not used yet and the sign-in page does not offer SSO.
+          SSO sign-in is turned off for <BrandName />, so connections saved here are not used yet and the sign-in page does not offer SSO.
         </p>
       ) : null}
       <Card>

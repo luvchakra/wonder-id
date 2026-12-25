@@ -1,5 +1,6 @@
 import type { PlatformHealth } from "@/lib/shared/types/platform";
 import { StatusBadge } from "@/modules/ui";
+import { brandNode } from "@/modules/ui/brandNode";
 
 /** One heading style for every platform console page. */
 export function PageHeading({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
@@ -7,7 +8,7 @@ export function PageHeading({ title, description, children }: { title: string; d
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+        {description ? <p className="mt-1 text-sm text-muted-foreground">{brandNode(description)}</p> : null}
       </div>
       {children}
     </div>

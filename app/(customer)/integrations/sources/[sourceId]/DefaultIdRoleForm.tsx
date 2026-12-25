@@ -37,7 +37,7 @@ export function DefaultIdRoleForm({ sourceId, current, roles, disabled }: { sour
       <label className="min-w-56 flex-1">
         <span className="mb-1 block text-sm font-medium text-muted-foreground">Default ID role for new people</span>
         <select value={role} onChange={(e) => setRole(e.target.value)} disabled={disabled} className={fieldInputClass} aria-label="Default ID role for new people">
-          <option value="">None: don&apos;t give WonderID access</option>
+          <option value="">None: don&apos;t give access</option>
           {roles.map((r) => (
             <option key={r.name} value={r.name}>
               {r.label}

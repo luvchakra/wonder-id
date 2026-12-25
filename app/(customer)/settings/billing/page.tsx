@@ -7,6 +7,8 @@ import { defaultCurrencyFor, formatMoney, planLabel } from "@/modules/billing/ru
 import { PLAN_DEFAULTS } from "@/modules/platform-admin/service";
 import type { InvoiceStatus, SubscriptionStatus } from "@/lib/shared/types/platform";
 import { BillingProfileForm, PlanPicker, SubscriptionActions } from "./BillingForms";
+import { BrandName } from "@/modules/ui/BrandContext";
+import { brandNode } from "@/modules/ui/brandNode";
 
 // PLATFORM-P1-04 — Billing: plan, usage, payment (Stripe / Razorpay hosted
 // pages), billing details and invoices. Viewing needs billing.view;
@@ -62,9 +64,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Billing</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          {anyProvider
-            ? "Your plan, usage and invoices. Payments are taken on Stripe's or Razorpay's secure pages; WonderID never sees card or bank details."
-            : "Your plan, usage and invoices."}
+          {brandNode(
+            anyProvider
+              ? "Your plan, usage and invoices. Payments are taken on Stripe's or Razorpay's secure pages; WonderID never sees card or bank details."
+              : "Your plan, usage and invoices.",
+          )}
         </p>
       </div>
 
@@ -94,7 +98,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="text-xs text-muted-foreground">Billed through</dt>
-                    <dd className="text-foreground">{sub.provider === "stripe" ? "Stripe" : sub.provider === "razorpay" ? "Razorpay" : "Contract / assigned by WonderID"}</dd>
+                    <dd className="text-foreground">{sub.provider === "stripe" ? "Stripe" : sub.provider === "razorpay" ? "Razorpay" : <>Contract / assigned by <BrandName /></>}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">{sub.cancelAtPeriodEnd ? "Access until" : "Renews"}</dt>
@@ -208,7 +212,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                           View
                         </a>
                       ) : (
-                        <span className="text-xs text-muted-foreground">In WonderID ledger</span>
+                        <span className="text-xs text-muted-foreground">In <BrandName /> ledger</span>
                       )}
                     </Td>
                   </Tr>

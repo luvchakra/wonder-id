@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { LinkButton, ThemeToggle, WonderIDLogo } from "@/modules/ui";
+import { BrandHomeLink } from "@/modules/ui/BrandContext";
 
 /** `wide`: shown only from xl up, so the header never overflows at 1024px. */
 const NAV = [
@@ -39,9 +39,9 @@ export function MarketingChrome({
 
       <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-          <Link href="/" aria-label="WonderID" className="flex items-center">
-            <WonderIDLogo size={30} alt="" priority />
-          </Link>
+          <BrandHomeLink className="flex items-center">
+            <WonderIDLogo size={30} priority alt="" />
+          </BrandHomeLink>
 
           <nav aria-label="Primary" className="ml-6 hidden items-center gap-6 lg:flex">
             {NAV.map((item) => (

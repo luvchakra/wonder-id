@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import { emailDeliveryConfigured, getSmtpSettings, presetForHost, SMTP_PRESETS } from "@/modules/operations/service";
 import { Card, CardBody, CardHeader, RecordProvenance, StatusBadge } from "@/modules/ui";
 import { SmtpSettingsForm } from "./SmtpSettingsForm";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // Owner test feedback item 14 (2026-10-20): the organization's own outgoing
 // mail server. When it is set and turned on, notifications and invitations
@@ -42,7 +43,7 @@ export default async function EmailSettingsPage() {
               {saved ? (
                 saved.enabled ? <StatusBadge tone="success">In use</StatusBadge> : <StatusBadge tone="neutral">Turned off</StatusBadge>
               ) : (
-                <StatusBadge tone="neutral">{emailReady ? "Not set up: WonderID sends your e-mail" : "Not set up: no e-mail is sent"}</StatusBadge>
+                <StatusBadge tone="neutral">{emailReady ? <>Not set up: <BrandName /> sends your e-mail</> : "Not set up: no e-mail is sent"}</StatusBadge>
               )}
               {test ? <StatusBadge tone={test.tone}>{test.text}</StatusBadge> : null}
             </div>

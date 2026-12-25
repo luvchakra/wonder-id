@@ -8,6 +8,7 @@ import { acceptInvitationAction } from "@/app/actions/users";
 import { listMyInvitations } from "@/lib/users/users";
 import Link from "next/link";
 import { Card, CardHeader, CardBody, Button, WonderIDLogo } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 export default async function OnboardingPage() {
   const supabase = await supabaseServer();
@@ -56,7 +57,7 @@ export default async function OnboardingPage() {
         ← Back
       </Link>
       <div className="flex flex-col items-center text-center">
-        <h1 className="sr-only">WonderID</h1>
+        <h1 className="sr-only"><BrandName /></h1>
         <WonderIDLogo size={52} showTagline priority />
         <p className="mt-3 text-sm text-muted-foreground">AI Identity Governance &amp; Runtime Assurance</p>
       </div>

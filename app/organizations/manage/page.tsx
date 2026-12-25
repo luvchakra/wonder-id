@@ -7,6 +7,7 @@ import { ENVIRONMENT_KINDS, environmentPrices, testPaymentsAvailable } from "@/m
 import { formatMoney, intervalLabel, planLabel } from "@/modules/billing/rules";
 import { WonderIDLogo } from "@/modules/ui";
 import { ManageOrganizationCard, type ManageOrganization, type ManageRow } from "./ManageOrganizationCard";
+import { BrandHomeLink } from "@/modules/ui/BrandContext";
 
 export const metadata = { title: "Manage organizations" };
 export const dynamic = "force-dynamic";
@@ -51,9 +52,9 @@ export default async function ManageOrganizationsPage() {
   return (
     <div className="min-h-screen bg-background">
       <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
-        <Link href="/" aria-label="WonderID" className="flex w-fit items-center">
+        <BrandHomeLink className="flex w-fit items-center">
           <WonderIDLogo size={40} alt="" />
-        </Link>
+        </BrandHomeLink>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-[-0.01em] text-foreground">Manage organizations</h1>

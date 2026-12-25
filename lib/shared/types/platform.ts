@@ -165,12 +165,23 @@ export type TenantFeatureFlag = {
 };
 
 export type PlatformBranding = {
-  productName: string;
+  /** Null: the built-in name (WonderID). Every brand field below is null when not set (Platform Admin › Branding, 2026-12-25). */
+  productName: string | null;
+  tagline: string | null;
+  statement: string | null;
+  descriptor: string | null;
+  companyName: string | null;
+  supportEmail: string | null;
+  defaultEmailSender: string | null;
+  colorPrimary: string | null;
+  colorAccent: string | null;
+  colorSecondary: string | null;
+  colorNavy: string | null;
+  /** Older columns (0038) that nothing reads; kept for the API's shape. */
   logoUrl: string | null;
   faviconUrl: string | null;
   supportUrl: string | null;
   docsUrl: string | null;
-  defaultEmailSender: string | null;
   defaultTheme: "light" | "dark" | "system";
   updatedAt: string;
 };

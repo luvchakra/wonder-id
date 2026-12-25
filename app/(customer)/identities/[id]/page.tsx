@@ -35,6 +35,7 @@ import { loadScopeOptions } from "../../settings/roles/scopeOptions";
 import { RemoveRoleButton } from "../../settings/roles/RemoveRoleButton";
 import { AssignRoleForm } from "../../settings/users/[userId]/UserActions";
 import { IDENTITY_TYPE_LABEL, LIFECYCLE_EVENT_LABEL, LIFECYCLE_STATE_LABEL, LIFECYCLE_TASK_LABEL, lifecycleTaskTitle, RELATIONSHIP_LABEL, STATUS_LABEL, STATUS_TONE, TRANSITION_LABEL } from "../labels";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // IDENTITY-P0-15/16/17 — one identity: its details, accountable people,
 // relationships and attributes. An AI agent's identity shows the agent's
@@ -247,7 +248,7 @@ export default async function IdentityDetailPage({ params, searchParams }: { par
         {/* Owner feedback 2026-10-14: a governed person with no WonderID sign-in can be given one. */}
         {identity.identityType === "HUMAN" && identity.email && !identity.userId && (ctx.permissions.includes("users.invite") || ctx.permissions.includes("users.create")) ? (
           <LinkButton href={`/settings/users/new?identity=${identity.id}`} variant="outline" size="sm">
-            Give WonderID access
+            Give <BrandName /> access
           </LinkButton>
         ) : null}
       </div>
@@ -309,7 +310,7 @@ export default async function IdentityDetailPage({ params, searchParams }: { par
               <Detail label="Start date">{identity.startDate}</Detail>
               <Detail label="End date">{identity.endDate}</Detail>
               <Detail label="Source">
-                {identity.sourceSystem === "wonderid" ? "WonderID member" : identity.sourceSystem}
+                {identity.sourceSystem === "wonderid" ? <><BrandName /> member</> : identity.sourceSystem}
                 {identity.sourceNativeId ? <span className="block font-mono text-xs text-muted-foreground">{identity.sourceNativeId}</span> : null}
               </Detail>
               {isAgent && identity.riskScore !== null ? <Detail label="Risk score">{identity.riskScore}</Detail> : null}
@@ -567,7 +568,7 @@ export default async function IdentityDetailPage({ params, searchParams }: { par
                         <span className="min-w-0">
                           <span className="font-medium text-foreground">{title}</span>
                           <span className="block text-xs text-muted-foreground">
-                            {a.actorName ? `By ${a.actorName}` : a.actorType === "integration" ? "By a connection" : "By WonderID"}
+                            {a.actorName ? `By ${a.actorName}` : a.actorType === "integration" ? "By a connection" : <>By <BrandName /></>}
                             {detail ? ` · ${detail}` : ""}
                           </span>
                         </span>

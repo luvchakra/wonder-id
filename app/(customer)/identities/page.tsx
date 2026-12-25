@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/rbac/requirePermission";
 import { countIdentitiesByType, countOpenLifecycleTasks, getIdentityHealth } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Card, CardBody, CardHeader, KpiCard, LinkButton } from "@/modules/ui";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 // IDENTITY-P0-17 — the Identities overview: how many identities of each
 // kind the organization governs, and the gaps that need someone's
@@ -56,7 +57,7 @@ export default async function IdentitiesOverviewPage() {
           <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-foreground">Identities</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Every identity this organization governs: people, external users, machine identities and AI agents, in one directory. Your
-            identity providers stay the system of record for sign-in; WonderID records ownership, sponsorship and relationships.
+            identity providers stay the system of record for sign-in; <BrandName /> records ownership, sponsorship and relationships.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

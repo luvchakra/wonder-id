@@ -9,6 +9,7 @@ import { ArrowLeft, ChevronRight, ListIndentDecrease, ListIndentIncrease, Menu, 
 import { cn } from "@/lib/utils";
 import { NavIcon } from "./NavIcon";
 import { WonderIDLogo } from "./Logo";
+import { useBrand } from "./BrandContext";
 import type { TenantOption } from "./AccountPanel";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { NAV_COOKIE, activeArea, activeChildHref, isNavItemActive, searchNav, type ShellBadgeCounts, type ShellNavEntry, type ShellNavItem } from "./shell-nav";
@@ -450,8 +451,9 @@ function Brand({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => v
 
 /** The W mark at the foot of the collapsed rail: the brand, and the way home (BRAND-004). */
 function RailMark() {
+  const { name } = useBrand();
   return (
-    <Link href="/" aria-label="WonderID home" title="WonderID" className={cn("mx-auto flex size-11 items-center justify-center rounded-md transition-colors hover:bg-sidebar-accent", focusRing)}>
+    <Link href="/" aria-label={`${name} home`} title={name} className={cn("mx-auto flex size-11 items-center justify-center rounded-md transition-colors hover:bg-sidebar-accent", focusRing)}>
       <WonderIDLogo showWordmark={false} size={24} alt="" />
     </Link>
   );
@@ -472,6 +474,7 @@ function SidebarBody({
   const pathname = usePathname();
   // A page's view (e.g. My Requests vs Approvals) is in the query (shell-nav matchScore).
   const search = useSearchParams()?.toString() ?? "";
+  const { name } = useBrand();
   return (
     <>
       <Brand collapsed={collapsed} onToggle={onToggle} />
@@ -503,8 +506,8 @@ function SidebarBody({
         {collapsed ? <RailMark /> : null}
         <WorkspaceSwitcher tenants={tenants} onSelectTenant={onSelectTenant} compact={collapsed} />
         {collapsed ? null : (
-          <p className="truncate px-3 pt-1 text-[11px] text-sidebar-muted-foreground" title={`WonderID ${version}`}>
-            WonderID {version}
+          <p className="truncate px-3 pt-1 text-[11px] text-sidebar-muted-foreground" title={`${name} ${version}`}>
+            {name} {version}
           </p>
         )}
       </div>

@@ -681,7 +681,8 @@ These pages are for the WonderID service operator only, never for customers. The
 - **Feature flags.**
 - **Usage and limits.**
 - **Maintenance mode and announcements.**
-- **Platform branding and health.**
+- **Branding:** the product's name, logo, logo for dark backgrounds, icon, colours (primary, accent, second accent, dark), tagline, statement, descriptor, company name, support email and the name emails are sent as. Every page, tab title, the installed app's name and icon, the help guide, the Terms and Privacy pages and every email use them; a field left empty uses the built-in WonderID value. Images are PNG, JPEG or WebP up to 512 KB. Saves are versioned (roll back from Version history) and recorded in the platform audit trail. Emails stay plain text, so they carry the name but not the logo.
+- **Platform health.**
 - **Billing and refunds.**
 - **Platform audit trail.**
 - **Closed organizations' data:** a decommissioned organization's page has a Data section. *Download all data* gives every record as one JSON file, with stored passwords, keys and secrets left out. *Ask to delete* records why; a second operator approves, and only then is everything deleted, with a record kept in the platform audit trail. It can't be deleted while a legal hold is in place, while it has billing invoices (kept as financial records), while one of its environments is open, before the deletion timeline has passed since it closed, or while its audit trail is younger than the organization's audit retention (at least a year; test organizations, whose members are all test accounts, are exempt). The timeline and the on/off switch are under Global Configuration › Closed organizations; until a timeline is set, nothing can be deleted, and deleting stays off until an operator turns it on.
@@ -728,6 +729,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 25 Dec 2026 | Vendor console › Branding: the product name, logo, icon, colours and words are set in one place, and every page, the installed app and every email follow them. Global Configuration is now its own page beside it. |
 | 25 Dec 2026 | The home page, sign-up and Billing say WonderID is free to use until 31 March 2027, that payment plans will be published after that, and invite feedback. |
 | 25 Dec 2026 | Signing in with Google (and Microsoft, once it is switched on) asks which account to use, so after Log Out you are not signed straight back in with the last account. |
 | 25 Dec 2026 | The account menu has Change password, which opens the page where you set a new password with your current one. |

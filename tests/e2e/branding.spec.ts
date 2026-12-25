@@ -23,10 +23,10 @@ async function logoRendered(page: Page, selector: string) {
 
 test.describe("branding — signed out", () => {
   test("brand assets are public and the sign-in page is branded", async ({ page, request }) => {
-    for (const p of ["/brand/logo/wonderid-logo.png", "/brand/logo/wonderid-mark.png", "/brand/favicon/favicon-32.png", "/icon.png"]) {
+    for (const p of ["/brand/logo/wonderid-logo.png", "/brand/logo/wonderid-mark.png", "/brand/favicon/favicon-32.png", "/brand/app/icon.png", "/favicon.ico"]) {
       const r = await request.get(p, { maxRedirects: 0 });
       expect(r.status(), p).toBe(200);
-      expect(r.headers()["content-type"], p).toContain("image/png");
+      expect(r.headers()["content-type"], p).toMatch(/image\/(png|x-icon|vnd.microsoft.icon)/);
     }
     await page.goto("/sign-in");
     await expect(page).toHaveTitle("WonderID · Sign in");

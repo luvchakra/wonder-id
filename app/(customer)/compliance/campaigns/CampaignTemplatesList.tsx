@@ -6,7 +6,7 @@ import type { CampaignTemplate } from "@/modules/certification-compliance/servic
 
 const SCOPE_LABEL: Record<string, string> = {
   identity_access: "people's access",
-  role_assignments: "WonderID roles",
+  role_assignments: "ID roles",
   package_contents: "access packages and roles",
   application_contents: "applications",
   role_membership: "business role members",

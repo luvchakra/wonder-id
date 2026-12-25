@@ -6,6 +6,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { ChevronDown, Download, KeyRound, LifeBuoy, LogOut, Shield, Sparkles, SunMoon, User, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./theme";
 import { Avatar } from "./Avatar";
+import { BrandName } from "@/modules/ui/BrandContext";
 
 /** `url`: the organization's own WonderID address, when tenant addresses are configured (FOUNDATION-P0-22). */
 export type TenantOption = { id: string; name: string; slug: string; current: boolean; url?: string | null; environment?: string | null; parentTenantId?: string | null };
@@ -100,7 +101,7 @@ export function AccountPanel({
           <DropdownMenu.Item asChild>
             <Link href="/help#help-question" className="flex items-center gap-2 rounded-sm px-3 py-2 text-sm outline-none hover:bg-accent focus-visible:bg-accent">
               <Sparkles className="size-4 text-primary" aria-hidden="true" />
-              WonderID AI
+              <BrandName /> AI
             </Link>
           </DropdownMenu.Item>
 
