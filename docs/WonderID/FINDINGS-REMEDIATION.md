@@ -25,7 +25,7 @@ request as each fix.
 **Status:** Not started, In progress, Partly fixed, Fixed (closure criteria
 met, with evidence), or Waiting on the owner.
 
-**Last updated:** 21 October 2026 (owner decision on WID-C01: a Tenant Administrator may approve their own request-policy change with a reason)
+**Last updated:** 24 December 2026 (the register closed WID-H06 and WID-H10 as fixed and WID-H11 as accepted, on the owner's request after verification)
 
 ## Summary
 
@@ -39,12 +39,12 @@ met, with evidence), or Waiting on the owner.
 | WID-H03 Incomplete syncs | P2 | Fixed | None: the register confirmed it fixed (13 Oct, 09:06 IST); checksums wait for a system that offers one |
 | WID-H04 Rogue access provenance | P2 | Fixed | None: the register confirmed it fixed (13 Oct, 09:06 IST) |
 | WID-H05 Connector security | P2 | Fixed | None: the register confirmed it fixed (13 Oct, 13:07 IST) |
-| WID-H06 Automation credentials | P1 | Fixed, pending the register (register: REOPENED 17 Oct, 15:20 IST, group path) | Done (18 Oct): an automation member never joins a group (service 409 `AUTOMATION_MEMBER`, migration 0201 trigger) and a group's roles never reach an automation call (`getTenantContext`). Delegation fixed 14 Oct. For the register to assess |
+| WID-H06 Automation credentials | P1 | Fixed | None: the register confirmed it fixed (24 Dec, 15:25 IST; group path closed in the service, migration 0201 and `getTenantContext`) |
 | WID-H07 Audit and erasure | P2 | Fixed | None: the register confirmed it fixed (13 Oct, 09:06 IST) |
 | WID-H08 Automation address allow-list | P1 | Fixed | None: the register confirmed it fixed, edge spoofing tested end to end (13 Oct, 09:06 IST) |
 | WID-H09 Access SoD and birthright | P1 (register: High) | Fixed | None: the register confirmed it fixed (13 Oct, 14:08 IST) |
-| WID-H10 Vendor console by listed email | P1 | Fixed, pending the register (register: CHANGED 17 Oct) | Done (18 Oct): an `email` sign-in counts for the bootstrap only after Supabase mailed a confirmation (`confirmation_sent_at`, confirmed after it), so the "Confirm email" setting no longer matters. For the register to assess |
-| WID-H11 Merging people's records | P1 | Fixed, pending the register (register: OPEN 17 Oct); four-eyes accepted by the owner | Done (18 Oct): nobody merges their own record (403 `SELF_DECISION`, service and migration 0202); records sharing no email or name need a reason. Second approver: owner accepted the gap (18 Oct). For the register to assess |
+| WID-H10 Vendor console by listed email | P1 | Fixed | None: the register confirmed it fixed (24 Dec, 15:25 IST; bootstrap needs a mailed confirmation) |
+| WID-H11 Merging people's records | P1 | Accepted | None: the register closed it as accepted (24 Dec, 15:25 IST): self-merge refused, reason required; second approver accepted by the owner (18 Oct). Revisit when a customer or auditor asks for maker/checker on merges |
 
 ## Owner decisions
 
@@ -877,7 +877,7 @@ with no linked identity is not the person under review. Test:
 Not done (optional in the register): a failed mover review becomes a task
 as well as an audit row.
 
-### WID-H10: vendor console by listed email (P1, fixed pending the register)
+### WID-H10: vendor console by listed email (P1, fixed)
 
 The register raised this on 13 October (14:08 IST): `PLATFORM_ADMIN_EMAILS`
 opened the vendor console for any confirmed account with a listed email,
@@ -928,7 +928,7 @@ refused; mailed then confirmed, or Google: admitted). The E2E bootstrap
 describe now also needs the IAM admin's address to have been confirmed by
 mail (comment in `platform-admin.spec.ts`).
 
-### WID-H11: merging people's records (P1, fixed pending the register)
+### WID-H11: merging people's records (P1, accepted)
 
 The register raised this on 17 October (15:20 IST): one administrator with
 `identity.manage` could merge any two records, their own included, moving
