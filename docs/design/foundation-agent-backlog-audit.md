@@ -4061,3 +4061,17 @@ stack: `-g sign-out` 10 passed (3 sign-out + setup).
 Found, not changed: changing your password while signed in works at
 /update-password (current password required), but no page links to it; only
 the help guide names the address.
+
+## 2026-12-25 — Two-step step for the vendor console works on the main address
+
+Owner reported a dead end reaching Platform admin › Email. With
+`ORG_ADDRESS_REQUIRED`, the console layout sends an admin without a two-step
+session to `/verify-mfa?for=platform` (ID-24), but `/verify-mfa` was not in
+`MAIN_ADDRESS_PATHS`, so the proxy redirected a signed-in person there to
+`/organizations` and the step could never be completed on the main address.
+Added `/verify-mfa` to `MAIN_ADDRESS_PATHS` (`lib/tenant/host.ts`). The bare
+404 for signed-out and non-admin visitors is unchanged on purpose
+(FOUNDATION-P0-06, asserted by `tests/e2e/platform-admin.spec.ts`).
+Verified: `npx vitest run lib/tenant/host.test.ts` (8 passed; the main-address
+list now includes `/verify-mfa`), eslint clean. No Playwright run: the local
+suite runs without `ORG_ADDRESS_REQUIRED`, so it can't exercise this path.
