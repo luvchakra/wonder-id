@@ -92,3 +92,11 @@ describe("buildAuthEmails", () => {
     expect(buildAuthEmails(payload("something_new"), SUPABASE)).toBeNull();
   });
 });
+
+describe("auth emails are plain text (no Gmail 'Show images' prompt)", () => {
+  it("no built email contains HTML", () => {
+    for (const type of ["signup", "recovery", "invite", "magiclink", "email", "reauthentication", "password_changed_notification"]) {
+      for (const email of buildAuthEmails(payload(type), SUPABASE)!) expect(email.text).not.toMatch(/<[a-z][^>]*>/i);
+    }
+  });
+});
