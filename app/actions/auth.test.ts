@@ -23,9 +23,9 @@ const verifySignInMock = vi.fn();
 const verifySignOutMock = vi.fn();
 const membershipsMock = vi.fn();
 const writeAuditMock = vi.fn();
-const turnstileEnabledMock = vi.fn(() => false);
+const activeKeysMock = vi.fn(async () => null as null | { siteKey: string; secret: string });
 const verifyTurnstileMock = vi.fn();
-vi.mock("@/lib/security/turnstile", () => ({ turnstileEnabled: () => turnstileEnabledMock(), verifyTurnstile: (...a: unknown[]) => verifyTurnstileMock(...a) }));
+vi.mock("@/lib/security/turnstile", () => ({ activeTurnstileKeys: () => activeKeysMock(), verifyTurnstile: (...a: unknown[]) => verifyTurnstileMock(...a) }));
 vi.mock("@/lib/audit/writeAudit", () => ({ writeAudit: (...args: unknown[]) => writeAuditMock(...args) }));
 vi.mock("@/lib/db/supabaseServer", () => ({
   supabaseSignInClient: () => ({
@@ -60,14 +60,14 @@ describe("signUpAction robot check (ID-27)", () => {
     checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
     signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: { id: "u1" } }, error: null });
     verifyTurnstileMock.mockReset();
-    turnstileEnabledMock.mockReset().mockReturnValue(true);
+    activeKeysMock.mockReset().mockResolvedValue({ siteKey: "site", secret: "sec" });
   });
 
   it("refuses a sign-up Cloudflare does not confirm, before Supabase is called", async () => {
     verifyTurnstileMock.mockResolvedValue(false);
     const result = await signUpAction("new@example.com", "long-enough-pw", "bad-token");
     expect(result.ok).toBe(false);
-    expect(verifyTurnstileMock).toHaveBeenCalledWith("bad-token", "203.0.113.9");
+    expect(verifyTurnstileMock).toHaveBeenCalledWith("sec", "bad-token", "203.0.113.9");
     expect(signUpMock).not.toHaveBeenCalled();
   });
 
@@ -77,8 +77,8 @@ describe("signUpAction robot check (ID-27)", () => {
     expect(result).toEqual({ ok: true, needsConfirmation: true });
   });
 
-  it("is not asked while the keys are unset", async () => {
-    turnstileEnabledMock.mockReturnValue(false);
+  it("is not asked while the check is off", async () => {
+    activeKeysMock.mockResolvedValue(null);
     const result = await signUpAction("new@example.com", "long-enough-pw");
     expect(result.ok).toBe(true);
     expect(verifyTurnstileMock).not.toHaveBeenCalled();

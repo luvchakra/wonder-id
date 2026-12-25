@@ -12,6 +12,7 @@ const NAV = [
   { href: "/platform-admin/branding", label: "Global Configuration" },
   { href: "/platform-admin/announcements", label: "Announcements" },
   { href: "/platform-admin/email", label: "Email" },
+  { href: "/platform-admin/robot-check", label: "Robot check" },
   { href: "/platform-admin/careers", label: "Careers" },
   { href: "/platform-admin/health", label: "Platform Health" },
   { href: "/platform-admin/admins", label: "Platform Admins" },
