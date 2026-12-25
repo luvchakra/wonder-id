@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ChevronDown, Download, LifeBuoy, LogOut, Shield, Sparkles, SunMoon, User, ShieldCheck } from "lucide-react";
+import { ChevronDown, Download, KeyRound, LifeBuoy, LogOut, Shield, Sparkles, SunMoon, User, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./theme";
 import { Avatar } from "./Avatar";
 
@@ -85,6 +85,14 @@ export function AccountPanel({
             <Link href="/my-privacy" className="flex items-center gap-2 rounded-sm px-3 py-2 text-sm outline-none hover:bg-accent focus-visible:bg-accent">
               <ShieldCheck className="size-4 text-muted-foreground" aria-hidden="true" />
               My privacy
+            </Link>
+          </DropdownMenu.Item>
+
+          {/* Owner decision 2026-12-25 (HUB-18): the signed-in password change was reachable only by typing its address. */}
+          <DropdownMenu.Item asChild>
+            <Link href="/update-password" className="flex items-center gap-2 rounded-sm px-3 py-2 text-sm outline-none hover:bg-accent focus-visible:bg-accent">
+              <KeyRound className="size-4 text-muted-foreground" aria-hidden="true" />
+              Change password
             </Link>
           </DropdownMenu.Item>
 

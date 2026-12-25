@@ -4576,3 +4576,17 @@ knowledge base updated. Verified: `npx vitest run lib/ai modules/billing
 modules/ui` (all passed after updating one assertion in
 AiSummaryPanel.test.tsx; new test that the message names no deployment
 setting), eslint on changed files, typecheck (no new errors).
+
+## 2026-12-25 — Change password in the account menu
+
+Owner decision (HUB-18, via WonderApps): the signed-in password change at
+/update-password (current password required, ID-25) was reachable only by
+typing its address. `modules/ui/AccountPanel.tsx` adds "Change password"
+under My privacy. /update-password is served on organization addresses too
+(it is in MAIN_ADDRESS_PATHS, which only stops the main address redirecting
+it). No sign-in or session code changed. Help (sso-security) and the
+knowledge base say where it is.
+
+Test: `tests/e2e/auth.spec.ts` "the account menu opens Change password…"
+(read-only member; opens the page and sees the current-password field, does
+not submit). Verified on the local E2E stack; see the PR.
