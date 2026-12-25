@@ -69,7 +69,7 @@ export async function saveCampaignTemplate(tenantId: string, actorId: string, in
   const nextLaunchAt = repeat_every_months ? addMonthsUtc(now, repeat_every_months).toISOString() : null;
   const { data, error } = await supabaseServiceRole()
     .from("certification_campaign_templates")
-    // The repeat columns are written only for a repeating template, so saving works on a database without migration 0220.
+    // The repeat columns are written only for a repeating template, so saving works on a database without migration 0222.
     .insert({ tenant_id: tenantId, ...rest, ...(repeat_every_months ? { repeat_every_months, next_launch_at: nextLaunchAt } : {}), created_by: actorId })
     .select("*")
     .single();

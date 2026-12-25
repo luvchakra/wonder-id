@@ -1704,7 +1704,7 @@ with no entitlement are not separate items.
 it, but nothing ever launched the next round: the word was only a label.
 
 **What changed.**
-- Migration `0220_compliance_periodic_campaigns.sql` (additive):
+- Migration `0222_compliance_periodic_campaigns.sql` (additive):
   `certification_campaign_templates` gains `repeat_every_months` (1, 3, 6
   or 12) and `next_launch_at`, a check that both are set together and only
   on a periodic, non-event template, and a partial index on
