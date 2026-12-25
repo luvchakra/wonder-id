@@ -48,12 +48,19 @@ type ProviderConfig = {
    * the sign-in cannot complete.
    */
   scopes?: string;
+  /**
+   * Sent to the provider. Google and Microsoft remember the last account
+   * and sign straight back in with it after Log Out; `select_account`
+   * makes them ask which account to use (owner, 2026-12-25: several Google
+   * accounts). LinkedIn has no such option.
+   */
+  queryParams?: Record<string, string>;
   Mark: () => React.JSX.Element;
 };
 
 export const SOCIAL_PROVIDERS: Record<SocialProvider, ProviderConfig> = {
-  google: { name: "Google", Mark: GoogleMark },
-  azure: { name: "Microsoft", scopes: "email", Mark: MicrosoftMark },
+  google: { name: "Google", queryParams: { prompt: "select_account" }, Mark: GoogleMark },
+  azure: { name: "Microsoft", scopes: "email", queryParams: { prompt: "select_account" }, Mark: MicrosoftMark },
   linkedin_oidc: { name: "LinkedIn", Mark: LinkedInMark },
 };
 
@@ -97,7 +104,7 @@ export const NOT_AVAILABLE_HINT = "Not available yet";
 export function OAuthProviderButton({ provider, verb, available = null }: { provider: SocialProvider; verb: string; available?: boolean | null }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { name, scopes, Mark } = SOCIAL_PROVIDERS[provider];
+  const { name, scopes, queryParams, Mark } = SOCIAL_PROVIDERS[provider];
   const label = `${verb} with ${name}`;
 
   async function handleClick() {
@@ -114,6 +121,7 @@ export function OAuthProviderButton({ provider, verb, available = null }: { prov
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
         ...(scopes ? { scopes } : {}),
+        ...(queryParams ? { queryParams } : {}),
       },
     });
     // On success the browser navigates to Supabase Auth, then the

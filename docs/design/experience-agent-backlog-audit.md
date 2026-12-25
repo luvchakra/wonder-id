@@ -4590,3 +4590,16 @@ knowledge base say where it is.
 Test: `tests/e2e/auth.spec.ts` "the account menu opens Change password…"
 (read-only member; opens the page and sees the current-password field, does
 not submit). Verified on the local E2E stack; see the PR.
+
+## 2026-12-25 — Google and Microsoft ask which account to use
+
+After Log Out, "Sign in with Google" went straight back into the last Google
+account (the owner uses several and was caught out). `SocialAuthButtons.tsx`
+now sends `prompt=select_account` for Google and Microsoft (`queryParams`);
+LinkedIn has no such option. Checked live: production Supabase's
+/auth/v1/authorize forwards `prompt=select_account` to accounts.google.com.
+No sign-in or session server code changed.
+
+Verified: `npx vitest run modules/ui/SocialAuthButtons.test.tsx` 10/10 (the
+OAuth-start test now expects the chooser for Google and Microsoft); eslint
+clean.
