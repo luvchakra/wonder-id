@@ -4603,3 +4603,22 @@ No sign-in or session server code changed.
 Verified: `npx vitest run modules/ui/SocialAuthButtons.test.tsx` 10/10 (the
 OAuth-start test now expects the chooser for Google and Microsoft); eslint
 clean.
+
+## 2026-12-25 — Free-until-31-March-2027 notice
+
+Owner request (via WonderApps, 25 Dec): say clearly that the app is free to
+use until 31 March 2027, that payment plans will be published after that,
+and that feedback is welcome until then. New `modules/ui/FreeUntilNotice.tsx`
+holds the date and wording once (product name from `wonderIdBrand`, so the
+coming configurable name carries over) and hides itself after 31 March 2027
+23:59 IST. Shown on the landing hero, above the pricing cards, on sign-up and
+on Settings › Billing. "Send feedback" is a mailto to connect@wonderapps.biz
+until a real feedback option exists. Help (billing) and the knowledge base
+updated. No billing code changed: the live pricing cards (Pro $499/month,
+Max $1,499/month from billing_prices) and checkout are left for the owner
+to decide on.
+
+Verified: `npx vitest run modules/ui/FreeUntilNotice.test.tsx modules/ui/help`
+21/21; eslint clean on changed files; `tests/e2e/welcome.spec.ts -g free-until`
+1/1 against a local dev server; screenshots of hero and sign-up at 1280 and
+390 wide.
