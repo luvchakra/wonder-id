@@ -45,6 +45,8 @@ const OUTBOUND_ALLOWED: Record<string, string> = {
   "modules/integrations/gateway/": "the Connector Gateway every connection's traffic passes (user requirement and approval, 2026-10-10)",
   "lib/ai/provider.ts": "WonderID's AI model provider (§19.3), not organization data",
   "modules/operations/email.ts": "WonderID's own email provider",
+  // Added 2026-12-25, owner approval (ID-27): the sign-up robot check confirms each token with Cloudflare.
+  "lib/security/turnstile.ts": "WonderID's own robot check on sign-up (Cloudflare Turnstile siteverify), not organization data",
   // Added 2026-10-21 on the owner's request: WonderID's own careers page, run by WonderJobs.
   "modules/careers/wonderjobs.ts": "WonderID's own careers provider (WonderJobs: jobs and applications to WonderID), not organization data",
   // Added 2026-10-10 with record provenance (CLAUDE.md §19.10): the Supabase client's own transport, not an outbound call.

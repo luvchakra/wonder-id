@@ -468,7 +468,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "runtime",
     title: "Runtime activity — Observed (DID)",
     category: "Runtime",
-    updated: "2026-10-16",
+    updated: "2026-12-25",
     summary:
       "Runtime shows what each agent actually did — the tools, resources and actions observed — and compares it against SHOULD and CAN.",
     body: [
@@ -490,7 +490,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     body: [
       "An agent calls the gateway with its API key and the action it intends. The decision (Allow, Allow with restrictions, Require approval or Deny, with the reason) is recorded and appears under Authorization decisions on Agent Activity and in the agent's activity. The decision comes from rules, never from a model.",
       "In observe-only mode the gateway records what it would have decided without blocking, except for emergency controls, which always block, and the page marks those decisions “observed”. Enforcement is not a setting on any customer screen; when it is on for an organization, a Deny or Require-approval decision is returned to the agent and the organization is notified.",
-      "Repeating a request id returns the same decision rather than a second one. The organization and agent always come from the API key, never from the request body.",
+      "Repeating a request id returns the same decision rather than a second one; reusing an id for a different request is refused, and an emergency control engaged since the first answer still blocks the repeat. The organization and agent always come from the API key, never from the request body.",
+      "A request counts as a change if its action or the tool it calls says so (a tool named delete_… or drop_…, for example), so a restricted agent cannot call such a tool by calling it a read.",
     ],
     keywords: ["gateway", "runtime gateway", "enforce", "enforcement", "observe mode", "observe only", "observed", "allow", "deny", "require approval", "decision", "authorization decisions"],
     href: "/runtime",
@@ -776,7 +777,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     body: [
       "The sign-in and sign-up pages offer email and password and Google, Microsoft and LinkedIn buttons; the sign-in page also offers “Sign in with SSO” once single sign-on is switched on for WonderID (until then it is not shown, and Administration › Users & Roles › Single Sign-On says connections are not used yet). A Google, Microsoft or LinkedIn button works only once that provider has been enabled for WonderID. If it hasn't, the page says so (“Google sign-in is not enabled for WonderID yet”) and you can use your email and password or ask your administrator; if a sign-in is cancelled or doesn't finish, you are returned to the sign-in page with a message. On an organization's own address only email and password and SSO are offered.",
       "For SSO, type your work email first, then choose Sign in with SSO. It works for email domains that have an active connection and otherwise says “No SSO connection configured” for the domain. Only an SSO sign-in joins you to your organization automatically; Google, Microsoft and LinkedIn sign in your own account, and an administrator invites you to an organization.",
-      "When you sign up with an email and password, the page says “Check your email”: open the confirmation link we sent to finish creating your account and set up your organization. Forgot your password? Use “Forgot password?” on the sign-in screen; the emailed link lets you set a new one within 15 minutes. To change your password while signed in, open /update-password and enter your current password too. A new password has at least 8 characters, and changing it signs you out everywhere else. Repeated requests are rate-limited, and if too many emails were sent recently the page says the email couldn't be sent, so try again later.",
+      "When you sign up with an email and password, you may first be asked to complete a short robot check. The page then says “Check your email”: open the confirmation link we sent to finish creating your account and set up your organization. Forgot your password? Use “Forgot password?” on the sign-in screen; the emailed link lets you set a new one within 15 minutes. To change your password while signed in, open /update-password and enter your current password too. A new password has at least 8 characters, and changing it signs you out everywhere else. Repeated requests are rate-limited, and if too many emails were sent recently the page says the email couldn't be sent, so try again later.",
       "My Workspace › Sign-in Security lets you set up an authenticator app (TOTP) for multi-factor authentication, and remove it again. Your organization can require it for everyone in Governance Settings, and an administrator can require an MFA session for one role assignment (see “Scoped and time-limited role assignments”).",
       "Sessions end after inactivity (30 minutes) and after an absolute lifetime (12 hours), or sooner if your organization set shorter limits; you are told “Your session expired” and asked to sign in again. Signing out ends your other sessions too. Administration › Users & Roles › Single Sign-On is where administrators add a SAML or OIDC connection for an email domain; a new connection does not grant access by itself.",
     ],

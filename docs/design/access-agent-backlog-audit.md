@@ -5008,3 +5008,26 @@ and takes `shown`; a fresh render with the reveal recorded offers nothing, as
 before. `vault.spec.ts` :60 covers it (passed 4 of 4 here, failed before).
 Changed by the QA session to unblock the nightly; no contract change.
 
+
+### 2026-12-25 — A destructive tool makes a request a state change (QA-P0-18)
+
+Found by the QA gateway attack suite (QA entry of the same date).
+`decideRuntimeRequest` treated a request as mutating from its declared
+action only, so a RESTRICTED agent (read-only) or a critical-risk agent
+passed with `action: READ, tool: drop_table`. `mutating` now also holds when
+the tool name starts with a state-change verb (`isMutatingAction`, the same
+rule). This also feeds the `request.mutating` policy fact and the restrict
+policy. Effect: a tool such as `run_report` or `export_csv` now counts as a
+change for read-only and risk rules. Test: `gateway-attacks.test.ts` "a
+request that says READ but calls a destructive tool". Changed by the QA
+session.
+## 2026-12-25 — Drop the duplicate fulfilment index (ID-12)
+
+The schema comparison (QA audit log, same date) found
+`access_fulfilment_tasks_connector_integration_idx` live only, a hand-made
+duplicate of 0129's `access_fulfilment_tasks_connector_integration_fk_idx`.
+`0223_access_drop_duplicate_fulfilment_index.sql` drops it (`if exists`, so
+a database built from the migrations is unchanged). Verified on the
+throwaway database: with the index created by hand the migration removes it,
+the `_fk_idx` stays, and `scripts/schema-drift.mjs` then shows only this
+index as live-only. Not applied to production: that waits for the owner.
