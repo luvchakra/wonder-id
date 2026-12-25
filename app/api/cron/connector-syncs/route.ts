@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { runScheduledSyncs } from "@/modules/integrations/service";
+import { reportJobFailures } from "@/modules/operations/service";
 
 /**
  * Scheduled connector syncs, run every hour by a Vercel Schedule
@@ -27,5 +28,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED" } }, { status: 401 });
   }
   const summary = await runScheduledSyncs(new Date(), { budgetMs: 240_000 });
+  await reportJobFailures("connector-syncs", { "syncs that could not start": summary.failed, "syncs that failed": summary.syncsFailed });
   return NextResponse.json({ ok: true, data: summary });
 }

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { runPrivacyJobs } from "@/modules/privacy/service";
 import { purgeConnectorTraffic } from "@/modules/integrations/service";
+import { reportJobFailures } from "@/modules/operations/service";
 
 /**
  * COMPLIANCE-P0-12 — the daily privacy job, wired to Vercel Cron in
@@ -35,5 +36,7 @@ export async function GET(request: NextRequest) {
       return null;
     }),
   ]);
+  const failedTenants = Object.values(result.reminders).filter((r) => typeof r === "object" && r !== null && "failed" in r).length;
+  await reportJobFailures("privacy", { "organizations not processed": failedTenants, "connector traffic purges": connectorTrafficPurged === null ? 1 : 0 });
   return NextResponse.json({ ok: true, data: { tenants: result.tenants, connectorTrafficPurged } });
 }
