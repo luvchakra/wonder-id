@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePlatformAdmin, requirePlatformAdminOrBootstrap } from "@/lib/rbac/requirePlatformAdmin";
+import { approvePurge, cancelPurge, requestPurge } from "@/modules/platform-admin/organizationData";
 import {
   activateTenant,
   createAnnouncement,
@@ -245,4 +246,41 @@ export async function removeOrganizationAction(organizationId: string) {
   await removeOrganization(userId, organizationId);
   revalidatePath("/platform-admin/tenants", "layout");
   redirect("/platform-admin/tenants");
+}
+
+/** ID-26: the first platform administrator asks to delete a closed organization's data. Nothing is deleted here. */
+export async function requestPurgeAction(tenantId: string, _prev: TenantSettingState, formData: FormData): Promise<TenantSettingState> {
+  const { userId } = await requirePlatformAdmin();
+  try {
+    await requestPurge(userId, tenantId, String(formData.get("reason") ?? ""));
+    revalidatePath("/platform-admin/tenants", "layout");
+    return { ok: true, message: "Deletion asked for. Another platform administrator must approve it." };
+  } catch (err) {
+    return settingError(err);
+  }
+}
+
+export async function cancelPurgeAction(tenantId: string): Promise<TenantSettingState> {
+  const { userId } = await requirePlatformAdmin();
+  try {
+    await cancelPurge(userId, tenantId);
+    revalidatePath("/platform-admin/tenants", "layout");
+    return { ok: true, message: "Deletion request cancelled." };
+  } catch (err) {
+    return settingError(err);
+  }
+}
+
+/** ID-26: a second platform administrator approves, which deletes the organization (refused while deletion is switched off). */
+export async function approvePurgeAction(tenantId: string): Promise<TenantSettingState> {
+  const { userId } = await requirePlatformAdmin();
+  try {
+    const { rowsDeleted } = await approvePurge(userId, tenantId);
+    revalidatePath("/platform-admin/tenants", "layout");
+    return { ok: true, message: `Deleted ${rowsDeleted.toLocaleString("en-US")} rows.` };
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "FOUR_EYES") return { ok: false, message: "You asked for this deletion, so another platform administrator must approve it." };
+    if (err instanceof ApiError && err.code === "NOT_DELETABLE") return { ok: false, message: "This organization can't be deleted yet." };
+    return settingError(err);
+  }
 }

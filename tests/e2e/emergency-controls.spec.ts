@@ -57,7 +57,10 @@ async function confirmWithReason(page: Page, buttonName: string, reason: string)
   const done = dialog.getByText("Done.");
   await expect(done.or(dialog.getByText(/^Failed/))).toBeVisible().catch(() => {});
   await expect(dialog.getByText(/^Failed/)).toHaveCount(0);
-  if (await dialog.isVisible()) await dialog.getByRole("button", { name: "Close" }).click();
+  // The re-render can take the dialog away between the check and the click
+  // (seen on a fast machine: "element was detached from the DOM"), so a click
+  // that finds nothing to close is fine; the dialog must be gone either way.
+  if (await dialog.isVisible()) await dialog.getByRole("button", { name: "Close" }).click({ timeout: 5_000 }).catch(() => {});
   await expect(dialog).toBeHidden();
 }
 

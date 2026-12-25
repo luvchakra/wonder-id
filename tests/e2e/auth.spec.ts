@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { E2E_PASSWORD, TEST_USERS, authFile } from "./support/testUsers";
 
 /**
@@ -367,8 +368,12 @@ test.describe("rate limiting — FOUNDATION-P0-05.3", () => {
       // has now recorded 5 attempts for this email within the hour. But
       // the attempt must be allowed to COMPLETE before navigating away, or
       // it is aborted in flight and never recorded — see the same fix in
-      // the password-reset rate-limit test below.
-      await expect(page.getByRole("button", { name: "Sign up", exact: true })).toBeEnabled();
+      // the password-reset rate-limit test below. Where Supabase can send the
+      // email (the throwaway E2E database's mail catcher), the form gives way
+      // to "Check your email"; where its email quota is spent, the form stays.
+      await expect(
+        page.getByRole("button", { name: "Sign up", exact: true }).and(page.locator(":enabled")).or(page.getByRole("heading", { name: "Check your email" })),
+      ).toBeVisible();
       await page.goto("/sign-up");
     }
     await page.getByLabel("Email").fill(email);
@@ -444,7 +449,7 @@ test.describe("password reset — forgot/update password", () => {
     await page.goto("/update-password");
     await expect(page.getByLabel("Current password")).toBeVisible();
     await page.getByLabel("Current password").fill("definitely-the-wrong-password");
-    await page.getByLabel("New password", { exact: true }).fill("another-password-123");
+    await page.getByRole("textbox", { name: /^New password/ }).fill("another-password-123");
     await page.getByLabel("Confirm new password").fill("another-password-123");
     await page.getByRole("button", { name: "Update password" }).click();
     await expect(page.getByText("Your current password is not correct.")).toBeVisible();
@@ -585,7 +590,17 @@ test.describe("tenant isolation (UI level)", () => {
     await tenantTwoPage.getByLabel("Agent type").fill("automation");
     await tenantTwoPage.getByRole("button", { name: "Register", exact: true }).click();
     await expect(tenantTwoPage).toHaveURL(/\/agents\/\d+$/);
-    const agentUrl = tenantTwoPage.url();
+    // By the agent's UUID, not its number: numbers are per organization, so
+    // tenant one may have its own agent with the same number (the throwaway
+    // E2E database starts both at 1), and that page is rightly theirs.
+    const { data: agent } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+      .from("agents")
+      .select("id")
+      .eq("agent_name", agentName)
+      .single();
+    const agentUrl = `/agents/${agent!.id}`;
     await tenantTwoContext.close();
 
     const tenantOneContext = await browser.newContext({ storageState: authFile("adminOne") });
