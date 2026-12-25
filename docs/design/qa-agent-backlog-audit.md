@@ -3149,7 +3149,7 @@ Differences found:
 - `access_fulfilment_tasks_connector_integration_idx`: live only (history
   entry `0129b`). It duplicates the code's
   `access_fulfilment_tasks_connector_integration_fk_idx`. Dropping it is a
-  live change, left for the owner's decision.
+  live change: 0223 drops it, waiting for the owner to apply it.
 - `wonderapps_dashboard_read` policies on 26 tables, their SELECT grants
   and the `wonderapps_dashboard` login role: made outside the migrations,
   as 0155 records; the switch is currently on. Treated as expected.
