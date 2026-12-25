@@ -1,13 +1,15 @@
 import { getBranding, listConfigVersions } from "@/modules/platform-admin/service";
 import { updateBrandingAction, rollbackConfigVersionAction } from "@/app/actions/platform";
-import { Button, Card, CardBody, fieldInputClass, fieldLabelClass } from "@/modules/ui";
+import { Button, Card, CardBody, CardHeader, fieldInputClass, fieldLabelClass } from "@/modules/ui";
 import { PageHeading } from "@/app/platform-admin/PageHeading";
+import { getPurgeSettings } from "@/modules/platform-admin/organizationData";
+import { PurgeSettingsForm } from "./PurgeSettingsForm";
 
 // See app/platform-admin/page.tsx for why this is forced.
 export const dynamic = "force-dynamic";
 
 export default async function PlatformBrandingPage() {
-  const [branding, versions] = await Promise.all([getBranding(), listConfigVersions("branding", null)]);
+  const [branding, versions, purge] = await Promise.all([getBranding(), listConfigVersions("branding", null), getPurgeSettings()]);
   const rollbackWithPath = rollbackConfigVersionAction.bind(null, "/platform-admin/branding");
 
   return (
@@ -75,6 +77,12 @@ export default async function PlatformBrandingPage() {
           </ul>
         )}
       </details>
+      <Card>
+        <CardHeader title="Closed organizations" description="When a decommissioned organization's data may be deleted. Each deletion still needs two platform administrators." />
+        <CardBody>
+          <PurgeSettingsForm settings={purge} />
+        </CardBody>
+      </Card>
     </>
   );
 }

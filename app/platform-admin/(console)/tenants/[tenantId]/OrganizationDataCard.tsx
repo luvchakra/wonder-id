@@ -1,6 +1,6 @@
 import { getSessionUser } from "@/lib/tenant/session";
-import { getOpenPurgeRequest, getPurgePlan } from "@/modules/platform-admin/organizationData";
-import { blockerText, purgeEnabled } from "@/modules/platform-admin/organizationDataRules";
+import { getOpenPurgeRequest, getPurgePlan, getPurgeSettings } from "@/modules/platform-admin/organizationData";
+import { blockerText } from "@/modules/platform-admin/organizationDataRules";
 import { Card, CardBody, CardHeader } from "@/modules/ui";
 import { DecidePurgeForms, RequestPurgeForm } from "./OrganizationDataForms";
 
@@ -13,7 +13,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { dateSty
  */
 export async function OrganizationDataCard({ tenantId }: { tenantId: string }) {
   // Unavailable (e.g. before migration 0219 is applied) shows as such and never breaks the page (§19.2).
-  const loaded = await Promise.all([getPurgePlan(tenantId), getOpenPurgeRequest(tenantId), getSessionUser()]).catch(() => null);
+  const loaded = await Promise.all([getPurgePlan(tenantId), getOpenPurgeRequest(tenantId), getSessionUser(), getPurgeSettings()]).catch(() => null);
   if (!loaded) {
     return (
       <Card>
@@ -21,10 +21,9 @@ export async function OrganizationDataCard({ tenantId }: { tenantId: string }) {
       </Card>
     );
   }
-  const [plans, request, user] = loaded;
+  const [plans, request, user, { enabled }] = loaded;
   const plan = plans[0];
   if (!plan) return null;
-  const enabled = purgeEnabled();
   const why = blockerText(plan.blocker);
   return (
     <Card>
@@ -34,8 +33,8 @@ export async function OrganizationDataCard({ tenantId }: { tenantId: string }) {
           Download all data (JSON)
         </a>
         <p className="text-muted-foreground">
-          {why ? `Can't be deleted yet: ${why} Earliest ${day(plan.deletableFrom)}.` : "Nothing requires keeping it; it can be deleted."}
-          {enabled ? "" : " Deleting is switched off."}
+          {why ? `Can't be deleted yet: ${why}${plan.deletableFrom ? ` Earliest ${day(plan.deletableFrom)}.` : ""}` : "Nothing requires keeping it; it can be deleted."}
+          {enabled ? "" : " Deleting is switched off (Global Configuration)."}
         </p>
         {request ? (
           <div className="space-y-2">

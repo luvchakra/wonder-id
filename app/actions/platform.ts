@@ -5,7 +5,8 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePlatformAdmin, requirePlatformAdminOrBootstrap } from "@/lib/rbac/requirePlatformAdmin";
-import { approvePurge, cancelPurge, requestPurge } from "@/modules/platform-admin/organizationData";
+import { approvePurge, cancelPurge, requestPurge, savePurgeSettings } from "@/modules/platform-admin/organizationData";
+import { parsePurgeSettings } from "@/modules/platform-admin/organizationDataRules";
 import {
   activateTenant,
   createAnnouncement,
@@ -281,6 +282,20 @@ export async function approvePurgeAction(tenantId: string): Promise<TenantSettin
   } catch (err) {
     if (err instanceof ApiError && err.code === "FOUR_EYES") return { ok: false, message: "You asked for this deletion, so another platform administrator must approve it." };
     if (err instanceof ApiError && err.code === "NOT_DELETABLE") return { ok: false, message: "This organization can't be deleted yet." };
+    return settingError(err);
+  }
+}
+
+/** ID-26 (owner decision 2026-12-25): the deletion timeline and switch, set under Global Configuration. */
+export async function savePurgeSettingsAction(_prev: TenantSettingState, formData: FormData): Promise<TenantSettingState> {
+  const { userId } = await requirePlatformAdmin();
+  const parsed = parsePurgeSettings({ graceDays: String(formData.get("graceDays") ?? ""), enabled: formData.get("enabled") === "on" });
+  if (!parsed.ok) return { ok: false, message: parsed.message };
+  try {
+    await savePurgeSettings(userId, parsed.value);
+    revalidatePath("/platform-admin", "layout");
+    return { ok: true, message: "Saved." };
+  } catch (err) {
     return settingError(err);
   }
 }

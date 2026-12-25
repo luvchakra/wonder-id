@@ -3,7 +3,7 @@ import "server-only";
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { writePlatformAudit } from "./auditLog";
-import { EXPORT_PAGE_SIZE, approvalProblem, purgeEnabled, toPlanRow, type PurgePlanRow, type PurgeRequest } from "./organizationDataRules";
+import { EXPORT_PAGE_SIZE, NO_PURGE, approvalProblem, toPlanRow, type PurgePlanRow, type PurgeRequest, type PurgeSettings } from "./organizationDataRules";
 
 /**
  * ID-26: export a closed organization's data, and delete it once nothing
@@ -15,6 +15,23 @@ import { EXPORT_PAGE_SIZE, approvalProblem, purgeEnabled, toPlanRow, type PurgeP
 
 type RequestRow = { id: string; tenant_id: string; status: PurgeRequest["status"]; requested_by: string; requested_at: string; reason: string };
 const toRequest = (r: RequestRow): PurgeRequest => ({ id: r.id, tenantId: r.tenant_id, status: r.status, requestedBy: r.requested_by, requestedAt: r.requested_at, reason: r.reason });
+
+/** The deletion timeline and switch (Global Configuration). Unreadable means off (§17.4: a missing policy is never permission). */
+export async function getPurgeSettings(): Promise<PurgeSettings> {
+  const { data, error } = await supabaseServiceRole().from("platform_organization_purge_settings").select("grace_days, enabled").eq("id", true).maybeSingle();
+  if (error || !data) return NO_PURGE;
+  return { graceDays: (data.grace_days as number | null) ?? null, enabled: data.enabled === true };
+}
+
+export async function savePurgeSettings(actorId: string, next: PurgeSettings): Promise<void> {
+  const before = await getPurgeSettings();
+  const { error } = await supabaseServiceRole()
+    .from("platform_organization_purge_settings")
+    .update({ grace_days: next.graceDays, enabled: next.enabled, updated_at: new Date().toISOString(), updated_by: actorId })
+    .eq("id", true);
+  if (error) throw new ApiError(500, "UPDATE_FAILED", error.message);
+  await writePlatformAudit({ actorId, action: "platform.organization_purge_settings_updated", oldValue: before, newValue: next, result: "success" });
+}
 
 /** The dry run: every closed organization (or one), what it holds and whether it may be deleted. Reads only. */
 export async function getPurgePlan(tenantId?: string): Promise<PurgePlanRow[]> {
@@ -75,11 +92,11 @@ export async function cancelPurge(actorId: string, tenantId: string): Promise<vo
 
 /**
  * A second platform administrator approves, which deletes the organization.
- * Refused while ORGANIZATION_PURGE_ENABLED is not "true". The database
+ * Refused while deleting is off in Global Configuration. The database
  * re-checks four-eyes and the plan, and writes the vendor audit row.
  */
 export async function approvePurge(actorId: string, tenantId: string): Promise<{ rowsDeleted: number }> {
-  const enabled = purgeEnabled();
+  const { enabled } = await getPurgeSettings();
   const [open, plan] = enabled ? await Promise.all([getOpenPurgeRequest(tenantId), getPurgePlan(tenantId)]) : [null, []];
   const problem = approvalProblem(open, actorId, plan[0] ?? null, enabled);
   if (problem) {
