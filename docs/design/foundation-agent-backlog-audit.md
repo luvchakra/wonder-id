@@ -3981,3 +3981,45 @@ through the management API, then `tests/foundation/org-creation-guard.sql`
 10th=ok | 11th=refused P0429 | other account=ok". Grants unchanged
 (authenticated only, not anon); security advisors list the same
 security-definer warnings as before, now limited and audited.
+
+## 2026-12-25 — Open database functions reviewed and two restricted (gap review ID-11)
+
+The live database had 16 SECURITY DEFINER functions in `public` that any
+signed-in user could call through the REST API (read-only query of
+`pg_proc` with `has_function_privilege('authenticated', …)`, 25 Dec).
+Each was checked against its callers and body. 14 stay open on purpose:
+RLS policies call them (`current_tenant_ids` 166 policies,
+`has_tenant_permission` 20), the app calls them as the signed-in user
+(`my_session_policy`, `my_organization_environments`,
+`my_managed_organizations`, `owner_rename_organization`,
+`owner_set_organization_disabled`, `tenant_slug_available`, both
+overloads of `create_tenant_with_owner` and
+`create_first_tenant_for_current_user`, `resolve_tenant_host`), or an
+invoker function does (`my_memberships` from `my_access_context`). Each
+answers only about the caller or checks ownership itself. The reasons are
+in the migration's header. `resolve_tenant_host` is also open to `anon`,
+because an organization's sign-in page finds it before anyone signs in.
+
+Migration `0223_foundation_restrict_open_functions.sql` (0220 is PR 308's):
+- revokes `is_organization_owner(uuid)` from `authenticated`; only other
+  SECURITY DEFINER functions call it;
+- revokes `my_tenant_environments()` from `authenticated`; replaced by
+  `my_organization_environments()` in 0159 and unused;
+- `create_tenant_with_owner(text, text)` (and so every creation path) now
+  refuses a name that is empty or over 80 characters after trimming
+  (SQLSTATE 22023), the rule the app already applied; a direct API call
+  could skip it.
+
+Verified on a throwaway local Supabase built from all migrations
+(`scripts/e2e-local-db.sh`): new `tests/foundation/open-functions.sql`
+returned "unexpected=none missing=none | anon=resolve_tenant_host | owner
+check=refused 42501 | old envs=refused 42501 | owner lists=1 | owner
+renames=Fixture Open | other renames=refused 42501 | name 80=ok | name
+81=refused 22023 | blank name=refused 22023". It also fails if a new
+SECURITY DEFINER function becomes callable without being added to its
+list. `manage-organizations.sql` (direct owner check now refused 42501),
+`org-creation-guard.sql`, `org-prefix-environment.sql` and
+`organization-purge.sql` gave their expected results. Playwright
+`first-organization`, `manage-organizations` and `multi-org-isolation`:
+18/18 passed against the local build. Not applied to the live database:
+waiting for the owner's OK.
