@@ -3211,3 +3211,22 @@ Differences found:
   entries are recorded without their number; 7 live entries (0093b–d,
   0129b, 0193b, 0200b, a second risk_governance_drift and a
   platform_ai_provider_config FK index) have no file of their own.
+
+## 2026-12-25 — Lasting test environment
+
+- Owner asked for a lasting test environment, kept ready before launch: its
+  own site and database, made-up data only, nothing paid, live untouched.
+- Created Supabase project `wonder-id-test` (Free plan, ap-southeast-1) and
+  built it from `supabase/e2e/bootstrap.sql` plus all 224 migrations through
+  the Management API: all applied, none failed. Sign-up turned off there.
+- New `scripts/seed-test-environment.mjs`: Northwind Financial plus four
+  `.test` sign-ins; refuses the live project ref. Then
+  `seed-demo-data.mjs --tenant northwind-financial` (6 agents, 224 runtime
+  events, 5 findings, 1 campaign).
+- New Vercel project `wonder-id-test`, not connected to Git (no build-slot
+  cost on pushes), deployed once from the CLI:
+  https://wonder-id-test.vercel.app. Verified by signing in as
+  `admin@northwind.test` and loading AI Agents (6 agents shown).
+- Left out: the test-first release flow (owner has not switched it on);
+  e-mail, AI, billing and sign-in provider keys. How-to:
+  `docs/testing/TEST-ENVIRONMENT.md`.
