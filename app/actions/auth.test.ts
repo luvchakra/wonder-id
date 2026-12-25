@@ -23,6 +23,9 @@ const verifySignInMock = vi.fn();
 const verifySignOutMock = vi.fn();
 const membershipsMock = vi.fn();
 const writeAuditMock = vi.fn();
+const turnstileEnabledMock = vi.fn(() => false);
+const verifyTurnstileMock = vi.fn();
+vi.mock("@/lib/security/turnstile", () => ({ turnstileEnabled: () => turnstileEnabledMock(), verifyTurnstile: (...a: unknown[]) => verifyTurnstileMock(...a) }));
 vi.mock("@/lib/audit/writeAudit", () => ({ writeAudit: (...args: unknown[]) => writeAuditMock(...args) }));
 vi.mock("@/lib/db/supabaseServer", () => ({
   supabaseSignInClient: () => ({
@@ -49,6 +52,38 @@ vi.mock("@/lib/db/supabaseServer", () => ({
 const { requestPasswordResetAction, signUpAction, updatePasswordAction } = await import("./auth");
 
 const EMAIL_NOT_SENT = /couldn't send the email just now/;
+
+describe("signUpAction robot check (ID-27)", () => {
+  beforeEach(() => {
+    headersMap.clear();
+    headersMap.set("x-forwarded-for", "203.0.113.9");
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: { id: "u1" } }, error: null });
+    verifyTurnstileMock.mockReset();
+    turnstileEnabledMock.mockReset().mockReturnValue(true);
+  });
+
+  it("refuses a sign-up Cloudflare does not confirm, before Supabase is called", async () => {
+    verifyTurnstileMock.mockResolvedValue(false);
+    const result = await signUpAction("new@example.com", "long-enough-pw", "bad-token");
+    expect(result.ok).toBe(false);
+    expect(verifyTurnstileMock).toHaveBeenCalledWith("bad-token", "203.0.113.9");
+    expect(signUpMock).not.toHaveBeenCalled();
+  });
+
+  it("goes ahead with a confirmed token", async () => {
+    verifyTurnstileMock.mockResolvedValue(true);
+    const result = await signUpAction("new@example.com", "long-enough-pw", "good-token");
+    expect(result).toEqual({ ok: true, needsConfirmation: true });
+  });
+
+  it("is not asked while the keys are unset", async () => {
+    turnstileEnabledMock.mockReturnValue(false);
+    const result = await signUpAction("new@example.com", "long-enough-pw");
+    expect(result.ok).toBe(true);
+    expect(verifyTurnstileMock).not.toHaveBeenCalled();
+  });
+});
 
 describe("signUpAction", () => {
   beforeEach(() => {

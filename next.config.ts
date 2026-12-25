@@ -37,13 +37,15 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      // ID-27: Cloudflare Turnstile, the robot check on the sign-up form,
+      // loads its script and runs its challenge in a frame from this host.
+      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
       `connect-src 'self' https://*.supabase.co${localSupabaseOrigin()}`,
       "frame-ancestors 'none'",
-      "frame-src 'none'",
+      "frame-src https://challenges.cloudflare.com",
       "object-src 'none'",
       "base-uri 'self'",
       // PLATFORM-P1-04: a checkout form's redirect lands on the provider's

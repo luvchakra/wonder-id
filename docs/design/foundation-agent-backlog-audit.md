@@ -4023,3 +4023,23 @@ list. `manage-organizations.sql` (direct owner check now refused 42501),
 `first-organization`, `manage-organizations` and `multi-org-isolation`:
 18/18 passed against the local build. Not applied to the live database:
 waiting for the owner's OK.
+## 2026-12-25 — Robot check on sign-up (gap review ID-27, owner choice: Turnstile)
+
+Kunal chose Cloudflare Turnstile on the sign-up form over Supabase's CAPTCHA,
+because Supabase's would gate every password sign-in too (automation
+credentials, end-to-end suite). `lib/security/turnstile.ts`: on only when
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are both set;
+`verifyTurnstile()` posts to Cloudflare's fixed siteverify address with a 5 s
+timeout and fails closed. `signUpAction` checks it after the rate limits and
+before Supabase. `app/sign-up/TurnstileWidget.tsx` renders the widget
+(explicit render, fresh token after a failed attempt); the Sign up button
+waits for a token. CSP: `script-src` and `frame-src` allow
+`https://challenges.cloudflare.com` (frame-src was 'none'), commented in
+next.config.ts. Owner approved adding `lib/security/turnstile.ts` to the connector-boundary allowlist (25 Dec). Not covered: Supabase's own sign-up endpoint can still be
+called directly with the public key (limited by email confirmation and the
+built-in mailer's quota).
+
+Verified: `npx vitest run app/actions/auth.test.ts lib/security/turnstile.test.ts`
+26/26 (6 new); eslint and typecheck clean; local `next build` passed; with
+Cloudflare's always-pass test site key the widget's frame loaded on
+/sign-up under the new CSP and the button became enabled.
