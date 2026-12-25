@@ -13,7 +13,7 @@ import {
 import { TENANT_COOKIE_NAME } from "@/lib/tenant/getTenantContext";
 import { baseAppHost, mainAddressRedirect, orgAddressRequired, parseTenantHost } from "@/lib/tenant/host";
 import { isCrossSiteApiWrite } from "@/lib/security/origin";
-import { isHelpPath } from "@/lib/auth/returnTo";
+import { isReturnPath } from "@/lib/auth/returnTo";
 
 /**
  * Session limits per user, from their organizations' Global Configuration
@@ -52,7 +52,7 @@ async function sessionLimitsFor(supabase: ReturnType<typeof createServerClient>,
  *
  * /help needs a session (owner request, 2026-10-16; it was public from
  * 2026-09-18). A signed-out visitor goes to sign-in and comes back to the
- * help page asked for (`next`, accepted only for /help by the sign-in form).
+ * help page asked for (`next`, accepted only for /help and /platform-admin by the sign-in form).
  *
  * /careers is WonderID's public careers page (owner request, 2026-10-21):
  * open positions, the application form and an applicant's status page.
@@ -289,7 +289,8 @@ export async function proxy(request: NextRequest) {
     if (!isApi && !isPublicPage) {
       const signIn = new URL("/sign-in", request.url);
       if (presentedSession) signIn.searchParams.set("reason", "expired");
-      if (isHelpPath(pathname)) signIn.searchParams.set("next", pathname + request.nextUrl.search);
+      // A signed-out admin opening a console link comes back to it after signing in (25 Dec 2026).
+      if (isReturnPath(pathname)) signIn.searchParams.set("next", pathname + request.nextUrl.search);
       return NextResponse.redirect(signIn);
     }
   }
