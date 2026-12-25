@@ -1196,7 +1196,7 @@ and the customer error screen.
   at most once per fingerprint per 24 hours. The email holds the error type,
   route pattern, file and line, digest, commit, time and count; never the
   message, real path, host, headers, body or tenant.
-- `platform_crash_alerts` + `claim_crash_alert()` (migration `0220`, no
+- `platform_crash_alerts` + `claim_crash_alert()` (migration `0222`, no
   tenant_id, vendor operational record, RLS on with no client policy,
   execute for service_role only): one atomic upsert decides whether to send,
   so two servers crashing together send one email. Until the migration is
@@ -1209,7 +1209,7 @@ passed), eslint clean on changed files, typecheck clean apart from the known
 route under `next dev` with `VERCEL_ENV=production` reached `reportCrash()`
 and was deduplicated on the second request (route removed). Not done: a live
 email, which needs a mailbox saved on Platform admin › Email. Migration
-`0220` (first numbered 0219; renumbered on 2026-12-25 because main took 0219 for `0219_platform_organization_purge`) applied 2026-12-24 with the owner's OK (version 20261224160331): RLS
+`0222` (first numbered 0219; renumbered on 2026-12-25 because main took 0219 for `0219_platform_organization_purge` and other open PRs hold 0220 and 0221) applied 2026-12-24 with the owner's OK (version 20261224160331): RLS
 on, execute for service_role only (anon and authenticated refused); the only
 advisor note is the expected INFO "RLS enabled, no policy".
 
