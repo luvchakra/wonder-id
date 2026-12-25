@@ -125,7 +125,8 @@ export default async function VaultCredentialPage({ params }: { params: Promise<
                       </Button>
                     </form>
                   ) : null}
-                  {c.status === "approved" && mine && !c.revealedAt ? <RevealForm checkoutId={c.id} /> : null}
+                  {/* Stays mounted once shown: the reveal refreshes this page (revealedAt is then set), and unmounting would drop the password before it is read. */}
+                  {c.status === "approved" && mine ? <RevealForm checkoutId={c.id} shown={Boolean(c.revealedAt)} /> : null}
                   {c.status === "approved" && (mine || can("vault.manage")) ? (
                     <form action={checkInAction}>
                       <input type="hidden" name="checkoutId" value={c.id} />

@@ -3051,3 +3051,80 @@ on the discovery page for 30 s after "Register Agent".
 Checks: eslint clean on both specs; typecheck clean apart from the existing
 missing image types for `assets/product/*.png` (no local build); `bash -n`
 on the script; the new summary block run against a sample report.
+
+## 2026-12-24 (night) — Nightly E2E moves to a throwaway database (ID-21)
+
+Why: the suite ran against the one production Supabase project. On 24 Dec
+`audit_logs` was 152 MB of a 258 MB database (Free plan cap 500 MB); 155,082
+of its 160,836 rows were `e2e-tenant-one`'s, growing about 12 MB a week, and
+§18.3.6 keeps them a year. The rows are ordinary activity spread over the whole
+suite (identity.created, user.invited, reconciliation, onboarding…), so no one
+spec could be trimmed.
+
+- `scripts/e2e-local-db.sh`: starts a local Supabase (CLI 3.8.0, Docker),
+  applies `supabase/e2e/bootstrap.sql` then every migration in order, and
+  writes the app's variables (local keys, a fresh encryption key and cron
+  secret). Auth matches production where the suite depends on it: TOTP on,
+  email and SMS confirmations on (Supabase hides an existing address on
+  sign-up only then), the app as redirect target.
+- `supabase/e2e/bootstrap.sql`: the one object production has that no
+  migration creates, `rls_auto_enable()` and its `ensure_rls` event trigger
+  (0049 revokes on it). Production drift seen and left alone: the
+  `wonderapps_dashboard_read` policies, `platform_crash_alerts` with
+  `claim_crash_alert()`, and `access_fulfilment_tasks_connector_integration_idx`
+  are in production but in no migration on main.
+- `next.config.ts`: connect-src adds the Supabase origin only when it is a
+  loopback `http` address; production's policy is unchanged
+  (`tests/architecture/csp-supabase-origin.test.ts`, 3 tests).
+- `.github/workflows/e2e-local.yml`: the nightly (02:47 IST) and hand runs, one
+  job, 3 workers. `e2e.yml` and `e2e-result.yml` lose their schedules and stay
+  for hand runs on Vercel. CLAUDE.md §19.6, §19.8 and §19.9 rule 3 updated.
+- `auth.spec.ts` sign-up rate-limit test: also accepts "Check your email"
+  between attempts (it relied on production's spent email quota).
+
+Verified here against the throwaway database: full suite 595 passed, 1 flaky
+(identities.spec.ts:213, passed on retry), 6 skipped, 0 failed, 7.5 minutes
+(Vercel: about 2 hours in four builds). Schema build 30 s. Unit test 3/3,
+typecheck and eslint clean, `bash -n` clean.
+
+Left out: no audit rows were deleted (the existing 155,000 stay until the
+365-day floor or an owner decision); the WID-H08 call through production's
+edge runs only in a hand-started Vercel run.
+
+First GitHub run on the PR: 594 passed, 4 failed. All four reproduced here
+and are fixed in the same PR:
+- vault.spec.ts :60, a real bug (Access, see its audit log): the password
+  vanished right after "Show password".
+- vault.spec.ts :91 (never reached before; the suite is serial): another
+  organization's administrator got the not-found page with status 200 (Next
+  streams the shell first), not a leak. It now checks the page, as the other
+  cross-tenant specs do.
+- emergency-controls.spec.ts :149 and identities.spec.ts :213: the page's
+  refresh took the dialog away while the test clicked its Close button; the
+  click then waited for the whole test timeout. The click now tolerates a
+  dialog already gone, and the dialog must be hidden either way.
+- branding.spec.ts :47: the Ubuntu baselines were out of date (no SSO button,
+  new footer) and this database has no social providers set up. This machine
+  gets its own baselines, `*-github.png`, recorded by the workflow's
+  record_baselines run and committed after review (recorded on the PR's
+  second run; they show the current sign-in screen, social sign-in "Not
+  available yet" as on any database without providers).
+
+Second GitHub run, after merging main (#310, #313): 598 passed, 3 failed:
+- auth.spec.ts :445 (new in #310): `getByLabel("New password", { exact: true })`
+  never matched the label "New password *"; it now finds the textbox by name.
+  It would have failed on Vercel too.
+- auth.spec.ts :583: opened tenant two's agent by its number, but numbers are
+  per organization and this database starts both at 1, so tenant one could
+  land on its own agent. It now opens the agent's UUID, which must be not
+  found. Not a leak.
+- branding: the recording run, as planned.
+
+Third GitHub run: 593 passed, 1 failed, 2 flaky. approval-engine :96 saw the
+read-only member allowed to set an entitlement owner (200, then 403 on
+retry) while custom-roles.spec.ts had lent that member a role; lifecycle
+:73 timed out beside it. Specs share the seeded users, so parallel tests on
+one database see each other's changes (the Vercel run, four parts on one
+database, has the same exposure). The workflow now runs four jobs, each
+with its own throwaway database and one worker, so no two tests share a
+database at the same moment.
