@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
-import { Badge, Card, CardBody, CardHeader, EmptyState, TableContainer, Td, Th, Thead, Tr, type BadgeTone } from "@/modules/ui";
+import { Badge, Card, CardBody, CardHeader, EmptyState, FreeUntilNotice, TableContainer, Td, Th, Thead, Tr, type BadgeTone } from "@/modules/ui";
 import { getBillingOverview } from "@/modules/billing/service";
 import { defaultCurrencyFor, formatMoney, planLabel } from "@/modules/billing/rules";
 import { PLAN_DEFAULTS } from "@/modules/platform-admin/service";
@@ -71,6 +71,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
         </p>
       </div>
+
+      <FreeUntilNotice />
 
       {sp.checkout === "success" ? (
         <p role="status" className="rounded-md border border-info/30 bg-info/10 px-3 py-2 text-sm text-info">

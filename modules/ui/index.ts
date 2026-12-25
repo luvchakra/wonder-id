@@ -23,6 +23,7 @@ export { AiSummaryPanel } from "./AiSummaryPanel";
 export { AccessGraphView, layoutNodes, toFlowEdges } from "./AccessGraphView";
 export { AnnouncementsBanner } from "./AnnouncementsBanner";
 export { AuthShell } from "./AuthShell";
+export { FreeUntilNotice, isFreePeriod, freePeriodText, FREE_UNTIL_LABEL } from "./FreeUntilNotice";
 export { WonderIDLogo, TenantLogo, type WonderIDLogoVariant, type WonderIDLogoSize } from "./Logo";
 export { wonderIdBrand, brandTitle, type BrandAsset } from "./brand";
 export { BrandProvider, useBrand, BrandName, BrandText } from "./BrandContext";

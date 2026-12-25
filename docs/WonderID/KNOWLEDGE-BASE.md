@@ -637,6 +637,7 @@ runs inside your organization and respects the viewer's permissions.
 
 ## 14. Billing
 
+- **Free until 31 March 2027:** WonderID is free to use until then; payment plans will be published after that. The home page, sign-up and Billing say so, with a Send feedback link.
 - **Plans:** paid on the provider's own secure page: Stripe in USD and EUR, Razorpay in INR. WonderID never sees card or bank details.
 - **Invoices:** numbered without gaps and never changed after they are issued.
 - **Tax:** Indian GST is calculated automatically.
@@ -729,6 +730,7 @@ Newest first.
 | Date | What changed |
 |---|---|
 | 25 Dec 2026 | Vendor console › Branding: the product name, logo, icon, colours and words are set in one place, and every page, the installed app and every email follow them. Global Configuration is now its own page beside it. |
+| 25 Dec 2026 | The home page, sign-up and Billing say WonderID is free to use until 31 March 2027, that payment plans will be published after that, and invite feedback. |
 | 25 Dec 2026 | Signing in with Google (and Microsoft, once it is switched on) asks which account to use, so after Log Out you are not signed straight back in with the last account. |
 | 25 Dec 2026 | The account menu has Change password, which opens the page where you set a new password with your current one. |
 | 25 Dec 2026 | The sign-up robot check is set up in the vendor console (Robot check): save the Cloudflare Turnstile keys, pass the check once, then turn it on. |

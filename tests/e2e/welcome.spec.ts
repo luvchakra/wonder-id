@@ -50,6 +50,21 @@ test.describe("landing page (signed out)", () => {
     await expect(pricing.getByRole("link", { name: "Start with Pro" })).toHaveAttribute("href", "/sign-up");
   });
 
+  test("the free-until-31-March-2027 notice shows on the landing page and sign-up, then goes", async ({ page }) => {
+    const freePeriod = Date.now() <= Date.parse("2027-03-31T23:59:59+05:30");
+    for (const path of ["/", "/sign-up"]) {
+      await page.goto(path);
+      const note = page.getByRole("note", { name: "Free to use" }).first();
+      if (!freePeriod) {
+        await expect(note).toHaveCount(0);
+        continue;
+      }
+      await expect(note).toContainText("is free to use until 31 March 2027.");
+      await expect(note).toContainText("Payment plans will be published after that.");
+      await expect(note.getByRole("link", { name: "Send feedback" })).toHaveAttribute("href", /^mailto:/);
+    }
+  });
+
   test("non-human identities and the identity and administration screens are shown", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /Most identities in your estate aren.t people/ })).toBeVisible();
