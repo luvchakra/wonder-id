@@ -100,6 +100,9 @@ export const MAIN_ADDRESS_PATHS = [
   "/help",
   "/install",
   "/platform-admin",
+  // The vendor console's two-step step (ID-24) sends admins here; without it
+  // the main address bounced them to /organizations (25 Dec 2026).
+  "/verify-mfa",
   "/organizations",
   "/onboarding",
   "/no-access",
