@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { sweepEndDates } from "@/modules/agent-identity/service";
+import { reportJobFailures } from "@/modules/operations/service";
 
 /**
  * IDENTITY-P0-18 (finish): the identity lifecycle's daily sweep, wired to
@@ -23,5 +24,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED" } }, { status: 401 });
   }
   const endDates = await sweepEndDates(null);
+  await reportJobFailures("identity-lifecycle", { "leavers not processed": endDates.failed });
   return NextResponse.json({ ok: true, data: { endDates } });
 }

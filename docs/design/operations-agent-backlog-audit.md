@@ -1178,6 +1178,70 @@ typecheck clean apart from the known `app/welcome` image errors. Migration
 not yet applied: waiting for the owner's go-ahead (single database, so it
 reaches production).
 
+## 2026-12-24 — Crash alerts by email (ticket HUB-03)
+
+Owner request (via the WonderApps project): free crash alerts by email, no
+paid service, no repeat emails for the same crash, no customer data in the
+email. Before this WonderID had no error reporting beyond `console.error`
+and the customer error screen.
+
+- `instrumentation.ts` (new, repository root): Next's `onRequestError`
+  passes every server crash (page, route handler, server action, proxy) to
+  `reportCrash()`. Browser-side errors are not covered.
+- `modules/operations/crashAlerts.ts`: production only (`VERCEL_ENV`),
+  skips deliberate 4xx `ApiError`s. A crash's fingerprint is a SHA-256 of
+  its type, its message with ids, emails, numbers and quoted values removed,
+  and the first stack frame, so one bug on many records or routes is one
+  crash. Emails every `platform_admins` member through `sendPlatformEmail`,
+  at most once per fingerprint per 24 hours. The email holds the error type,
+  route pattern, file and line, digest, commit, time and count; never the
+  message, real path, host, headers, body or tenant.
+- `platform_crash_alerts` + `claim_crash_alert()` (migration `0220`, no
+  tenant_id, vendor operational record, RLS on with no client policy,
+  execute for service_role only): one atomic upsert decides whether to send,
+  so two servers crashing together send one email. Until the migration is
+  applied, or whenever the database is unreachable, an in-memory record per
+  server instance does the same job.
+
+Verified: `npx vitest run modules/operations/crashAlerts.test.ts` (11
+passed), eslint clean on changed files, typecheck clean apart from the known
+`app/welcome` image errors, `next build` passes, and a throwaway crashing
+route under `next dev` with `VERCEL_ENV=production` reached `reportCrash()`
+and was deduplicated on the second request (route removed). Not done: a live
+email, which needs a mailbox saved on Platform admin › Email. Migration
+`0220` (first numbered 0219; renumbered on 2026-12-25 because main took 0219 for `0219_platform_organization_purge`) applied 2026-12-24 with the owner's OK (version 20261224160331): RLS
+on, execute for service_role only (anon and authenticated refused); the only
+advisor note is the expected INFO "RLS enabled, no policy".
+
+## 2026-12-24 — Failure alerts for scheduled jobs (ticket ID-23)
+
+Owner request (medium-priority tickets, via the WonderApps project): nobody
+was told when a nightly job or a connector sync failed. Builds on the crash
+alerts above.
+
+- `reportJobFailures(job, counts)` in `modules/operations/crashAlerts.ts`:
+  production only; emails the platform administrators at most once per job
+  per day while it keeps failing, reusing `claim_crash_alert()` (fingerprint
+  of the job name, `error_name` "JobFailure"), so no new migration. The email
+  holds the job name and failure counts only, never a tenant, connection,
+  record or message.
+- Every cron route calls it with its own failure counts: connector-syncs
+  (syncs that could not start, syncs that finished failed), identity-lifecycle
+  (leavers not processed), access-governance (ledger refresh failures),
+  compliance-escalate-overdue and access-exception-expiry-reminders
+  (organizations not swept; the compliance job also counts repeating
+  campaigns not launched), privacy (organizations not processed, failed
+  traffic purge). A job that throws is still reported by `reportCrash()`,
+  whose subject now reads "WonderID job failed: <job>" for `/api/cron/*`.
+- Integration change, recorded in its audit log: `ScheduledRunSummary` gains
+  `syncsFailed`.
+
+Verified: `npx vitest run modules/operations app/api/cron modules/integrations
+tests/architecture` (64 files, 829 passed, including 7 new job-alert tests
+and 4 new cron route tests, one refusing a caller without the cron secret),
+eslint clean, typecheck clean apart from the known `app/welcome` image
+errors. Not done: a live email (needs the Platform admin › Email mailbox).
+
 ## 2026-12-25 — Test e-mail goes to an address you type
 
 Owner asked for a test button where he can enter his own address. Both mail

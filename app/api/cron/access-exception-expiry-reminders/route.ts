@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { sendExpiredExceptionRemindersForAllTenants } from "@/modules/access-governance/service";
+import { reportJobFailures } from "@/modules/operations/service";
 
 /**
  * OPERATIONS-P0-02.2's `lifecycle_expiry` scheduler (2026-09-19), wired to
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
   const results = await sendExpiredExceptionRemindersForAllTenants();
   const totalNotified = results.reduce((sum, r) => sum + r.notifiedCount, 0);
   const failedTenants = results.filter((r) => r.error);
+  await reportJobFailures("access-exception-expiry-reminders", { "organizations not swept": failedTenants.length });
 
   return NextResponse.json({
     ok: true,

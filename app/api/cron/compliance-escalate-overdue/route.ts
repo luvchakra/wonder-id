@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { escalateOverdueItemsForAllTenants, failStaleCampaignBuilds, launchDuePeriodicCampaigns } from "@/modules/certification-compliance/service";
+import { reportJobFailures } from "@/modules/operations/service";
 
 /**
  * COMPLIANCE-P0-05's scheduler. Wired to Vercel Cron via `vercel.json`
@@ -48,6 +49,10 @@ export async function GET(request: NextRequest) {
   ]);
   const totalEscalated = results.reduce((sum, r) => sum + r.escalatedCount, 0);
   const failedTenants = results.filter((r) => r.error);
+  await reportJobFailures("compliance-escalate-overdue", {
+    "organizations not swept": failedTenants.length,
+    "repeating campaigns not launched": "error" in periodic ? 1 : periodic.failed,
+  });
 
   return NextResponse.json({
     ok: true,

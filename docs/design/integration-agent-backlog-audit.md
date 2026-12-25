@@ -3341,3 +3341,12 @@ Verified: `npx vitest run modules/integrations/` 679 passed (new
 `saviyntWrite.test.ts` covers with the same key/status checks);
 `npm run typecheck` clean apart from the generated-image types needing
 `next-env.d.ts`; eslint on changed files clean. No migration.
+
+## 2026-12-24 — Scheduled run summary counts failed syncs (ticket ID-23)
+
+For the platform's job failure alert (Operations, `reportJobFailures`),
+`runScheduledSyncs()` now also returns `syncsFailed`: how many of the jobs it
+started finished as `failed`, read with one head count per 200 job ids (only
+the ids this run created, so no other tenant's rows are read). An unreadable
+count is logged and counts as 0. The connector-syncs cron passes it on, with
+`failed` (could not start). Verified with the Operations entry's test run.
