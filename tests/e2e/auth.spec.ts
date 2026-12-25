@@ -400,14 +400,16 @@ test.describe("password reset — forgot/update password", () => {
     // account sends a real email, so it competes with every other spec's
     // signups for this project's built-in-SMTP quota (documented on the
     // "fresh, valid email" sign-up test above: a couple sends per hour) —
-    // asserting the generic message OR Supabase's own quota message is the
-    // same defensive pattern that test already established. Either way,
+    // asserting the generic message OR the app's own "couldn't send the
+    // email just now" (authEmailError, which replaced Supabase's "email rate
+    // limit exceeded" wording) is the same defensive pattern that test
+    // already established. Either way,
     // nothing enumeration-revealing may appear for either address.
     async function submitAndCheck(email: string) {
       await page.goto("/forgot-password");
       await page.getByLabel("Email").fill(email);
       await page.getByRole("button", { name: "Send reset link", exact: true }).click();
-      await expect(page.getByText(/if an account exists|email rate limit exceeded/i)).toBeVisible();
+      await expect(page.getByText(/if an account exists|couldn't send the email just now/i)).toBeVisible();
       await expect(page.getByText(/no account|not found|no user|does not exist/i)).toHaveCount(0);
     }
     await submitAndCheck(TEST_USERS.adminOne.email);

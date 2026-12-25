@@ -724,6 +724,7 @@ Newest first.
 | Date | What changed |
 |---|---|
 | 25 Dec 2026 | Mail server pages (Email (SMTP) and the vendor console's Email) let you type the address a test e-mail goes to. |
+| 24 Dec 2026 | One account can create at most 10 organizations a day, and every new organization is recorded in its audit log however it was created. |
 | 24 Dec 2026 | Password and vendor-console sign-in hardened: changing your password while signed in needs your current password, a new password needs at least 8 characters, a change signs you out everywhere else and is audited, and a reset link must be used within 15 minutes. The vendor console now needs two-step sign-in; an operator without an authenticator app sets one up on the way in. |
 | 24 Dec 2026 | Scheduled syncs now run as chosen: an hourly connection syncs every hour (starting up to 15 minutes past the hour), a daily one once a day soon after 05:30 IST. Before, every schedule ran once a day. |
 | 24 Dec 2026 | A closed organization's data can be downloaded in full from its page in the vendor console, to hand back to the customer. Deleting it needs one operator to ask and a second to approve, and waits until the organization has been closed 30 days, its audit trail is past retention, and no legal hold, invoice or open environment remains. Deleting is switched off for now. |
