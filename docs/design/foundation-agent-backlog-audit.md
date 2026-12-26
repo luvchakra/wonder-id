@@ -4239,3 +4239,14 @@ member refused, administrator allowed) passed against a local dev server on
 the test database; reader and admin checked by hand on /audit,
 /identities/new, a connect page and /sod/conflicts; typecheck, eslint and
 `tests/architecture` (34) pass.
+## 2026-12-26 — HUB-35: account email subjects never repeat
+
+Gmail groups emails with the same subject and opened a repeated sign-up or
+reset email as an empty "•••" with the button hidden (seen on two other
+WonderApps apps). Every repeatable account email from the auth hook
+(sign-up, reset, invitation, sign-in link and code, verification code,
+email change, account-change notices) and the organization invitation now
+names WonderID and ends with the send time to the second, in UTC
+(`stampedSubject`, lib/auth/emailHook.ts). Verified: vitest lib/auth,
+lib/users, app/api/auth, modules/operations. The Gmail check waits for the
+mailbox (ID-13).

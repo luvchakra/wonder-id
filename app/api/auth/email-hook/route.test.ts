@@ -34,7 +34,7 @@ describe("POST /api/auth/email-hook", () => {
   it("sends a signed sign-up email through WonderID's mail server and answers 200", async () => {
     const res = await POST(request(body));
     expect(res.status).toBe(200);
-    expect(sendPlatformEmailMock).toHaveBeenCalledWith(expect.objectContaining({ to: "new@example.com", subject: "Confirm your email address" }));
+    expect(sendPlatformEmailMock).toHaveBeenCalledWith(expect.objectContaining({ to: "new@example.com", subject: expect.stringMatching(/^Confirm your WonderID email address · /) }));
   });
 
   it("refuses an unsigned or wrongly signed request and sends nothing", async () => {

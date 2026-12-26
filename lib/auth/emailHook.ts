@@ -103,45 +103,58 @@ function linkEmail(to: string, subject: string, intro: string, link: string, lab
 }
 
 /**
+ * HUB-35 (26 Dec 2026): Gmail groups emails with the same subject and opened
+ * a repeated sign-up or reset email as an empty "•••", hiding the button. So
+ * every repeatable account email names the product and carries the time it
+ * was sent, down to the second: no two share a subject.
+ */
+export function stampedSubject(subject: string, now: Date): string {
+  const day = now.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const time = now.toISOString().slice(11, 19);
+  return `${subject} · ${day}, ${time} UTC`;
+}
+
+/**
  * The emails one hook call asks for. Returns null for an action type this
  * code does not know, so the route refuses it rather than report a send
  * that never happened (§17.5).
  */
-export function buildAuthEmails(payload: EmailHookPayload, supabaseUrl: string): AuthEmail[] | null {
+export function buildAuthEmails(payload: EmailHookPayload, supabaseUrl: string, now: Date = new Date()): AuthEmail[] | null {
   const { user, email_data: d } = payload;
+  const st = (subject: string) => stampedSubject(subject, now);
   const type = d.email_action_type;
   const to = user.email ?? "";
   const link = (hash: string | undefined, linkType = type) => verifyLink(supabaseUrl, hash ?? "", linkType, d.redirect_to);
 
   switch (type) {
     case "signup":
-      return [linkEmail(to, "Confirm your email address", "Open this link to confirm your email address and finish creating your WonderID account:", link(d.token_hash), "Confirm email address")];
+      return [linkEmail(to, st("Confirm your WonderID email address"), "Open this link to confirm your email address and finish creating your WonderID account:", link(d.token_hash), "Confirm email address")];
     case "recovery":
-      return [linkEmail(to, "Reset your WonderID password", "Open this link to set a new password for your WonderID account. It works once, for one hour:", link(d.token_hash), "Set a new password")];
+      return [linkEmail(to, st("Reset your WonderID password"), "Open this link to set a new password for your WonderID account. It works once, for one hour:", link(d.token_hash), "Set a new password")];
     case "invite":
-      return [linkEmail(to, "You've been invited to WonderID", "You've been invited to WonderID. Open this link to accept and set up your account:", link(d.token_hash), "Accept invitation")];
+      return [linkEmail(to, st("You've been invited to WonderID"), "You've been invited to WonderID. Open this link to accept and set up your account:", link(d.token_hash), "Accept invitation")];
     case "magiclink":
-      return [linkEmail(to, "Your WonderID sign-in link", "Open this link to sign in to WonderID:", link(d.token_hash), "Sign in")];
+      return [linkEmail(to, st("Your WonderID sign-in link"), "Open this link to sign in to WonderID:", link(d.token_hash), "Sign in")];
     case "email":
-      return [{ to, subject: "Your WonderID sign-in code", text: `Your sign-in code is ${d.token ?? ""}.${FOOTER}` }];
+      return [{ to, subject: st("Your WonderID sign-in code"), text: `Your sign-in code is ${d.token ?? ""}.${FOOTER}` }];
     case "reauthentication":
-      return [{ to, subject: "Your WonderID verification code", text: `Your verification code is ${d.token ?? ""}.${FOOTER}` }];
+      return [{ to, subject: st("Your WonderID verification code"), text: `Your verification code is ${d.token ?? ""}.${FOOTER}` }];
     case "email_change": {
       // Supabase's field names are reversed for backward compatibility:
       // token_hash_new goes with the CURRENT address, token_hash with the NEW one.
       const emails: AuthEmail[] = [];
       const newAddress = user.new_email ?? "";
       if (d.token_hash_new && to) {
-        emails.push(linkEmail(to, "Confirm your email change", `Open this link to confirm changing your WonderID email address to ${newAddress}:`, link(d.token_hash_new), "Confirm email change"));
+        emails.push(linkEmail(to, st("Confirm your WonderID email change"), `Open this link to confirm changing your WonderID email address to ${newAddress}:`, link(d.token_hash_new), "Confirm email change"));
       }
       if (d.token_hash && newAddress) {
-        emails.push(linkEmail(newAddress, "Confirm your new email address", "Open this link to confirm this as your WonderID email address:", link(d.token_hash), "Confirm new address"));
+        emails.push(linkEmail(newAddress, st("Confirm your new WonderID email address"), "Open this link to confirm this as your WonderID email address:", link(d.token_hash), "Confirm new address"));
       }
       return emails.length ? emails : null;
     }
     default:
       if (type in NOTIFICATIONS) {
-        return [{ to, subject: "A change to your WonderID account", text: `${NOTIFICATIONS[type]}\n\nIf this wasn't you, contact your administrator straight away.\n\nWonderID` }];
+        return [{ to, subject: st("A change to your WonderID account"), text: `${NOTIFICATIONS[type]}\n\nIf this wasn't you, contact your administrator straight away.\n\nWonderID` }];
       }
       return null;
   }

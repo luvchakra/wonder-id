@@ -1,4 +1,5 @@
 import "server-only";
+import { stampedSubject } from "@/lib/auth/emailHook";
 
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { tenantEmailSender } from "@/modules/operations/service";
@@ -446,7 +447,8 @@ async function sendInvitationEmail(v: ValidInvite, tenant: { tenantId: string; n
     const link = `${tenant.url}/auth/callback?next=/update-password&token_hash=${encodeURIComponent(hash)}&type=recovery`;
     return await send({
       to: v.email,
-      subject: `You have been invited to ${tenant.name} on WonderID`,
+      // HUB-35: a resent invitation must not share the earlier one's subject (Gmail hides the repeat).
+      subject: stampedSubject(`You have been invited to ${tenant.name} on WonderID`, new Date()),
       action: { label: "Set your password", url: link },
       text:
         `${actor.email ?? "An administrator"} invited you to ${tenant.name} on WonderID.\n\n` +

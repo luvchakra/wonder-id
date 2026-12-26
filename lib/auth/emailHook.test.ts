@@ -55,7 +55,7 @@ describe("buildAuthEmails", () => {
     const [email, ...rest] = buildAuthEmails(payload("signup"), SUPABASE)!;
     expect(rest).toHaveLength(0);
     expect(email.to).toBe("a@example.com");
-    expect(email.subject).toBe("Confirm your email address");
+    expect(email.subject).toMatch(/^Confirm your WonderID email address · \d{1,2} \w{3}, \d\d:\d\d:\d\d UTC$/);
     const link = "https://id.wonderapps.biz/auth/callback?token_hash=pkce_abc&type=signup";
     expect(email.text).toContain(link);
     expect(email.action).toEqual({ label: "Confirm email address", url: link });
@@ -117,5 +117,18 @@ describe("magic links", () => {
   it("keep Supabase's verify link, since the callback takes a magic-link token only as the hand-off", () => {
     const [email] = buildAuthEmails(payload("magiclink"), SUPABASE)!;
     expect(email.action?.url).toMatch(/^https:\/\/ref\.supabase\.co\/auth\/v1\/verify\?token=pkce_abc&type=magiclink/);
+  });
+});
+
+describe("HUB-35: no two account emails share a subject", () => {
+  it("names the product and stamps the time to the second", async () => {
+    const { stampedSubject } = await import("./emailHook");
+    expect(stampedSubject("Reset your WonderID password", new Date("2026-12-26T07:05:09Z"))).toBe("Reset your WonderID password · 26 Dec, 07:05:09 UTC");
+    const a = buildAuthEmails(payload("recovery"), SUPABASE, new Date("2026-12-26T07:05:09Z"))![0].subject;
+    const b = buildAuthEmails(payload("recovery"), SUPABASE, new Date("2026-12-26T07:05:10Z"))![0].subject;
+    expect(a).not.toBe(b);
+    for (const type of ["signup", "recovery", "invite", "magiclink", "email", "reauthentication", "password_changed_notification"]) {
+      expect(buildAuthEmails(payload(type), SUPABASE)![0].subject).toMatch(/WonderID.* · .* UTC$/);
+    }
   });
 });
