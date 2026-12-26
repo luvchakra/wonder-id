@@ -71,3 +71,13 @@ describe("isSsoAuthenticated — SSO JIT provisioning only follows an SSO sign-i
     expect(isSsoAuthenticated({ app_metadata: {}, identities: undefined })).toBe(false);
   });
 });
+
+describe("emailLinkType — which emailed links the callback verifies", () => {
+  it("accepts Supabase's email link types only", async () => {
+    const { emailLinkType } = await import("./route");
+    for (const t of ["signup", "recovery", "invite", "magiclink", "email_change", "email"]) expect(emailLinkType(t)).toBe(t);
+    expect(emailLinkType("sms")).toBeNull();
+    expect(emailLinkType(null)).toBeNull();
+    expect(emailLinkType("recovery<script>")).toBeNull();
+  });
+});

@@ -97,6 +97,7 @@ export const MAIN_ADDRESS_PATHS = [
   "/auth/",
   "/forgot-password",
   "/update-password",
+  "/delete-account",
   "/help",
   "/install",
   "/platform-admin",

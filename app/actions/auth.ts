@@ -9,6 +9,10 @@ import { getHostTenant } from "@/lib/tenant/hostTenant";
 import { refuseNonMemberOnTenantAddress } from "@/lib/auth/tenantAddressGate";
 import { checkAndRecordAttempt, isDistinguishingClientIp, type RateLimitResult } from "@/lib/security/rateLimiter";
 import { SESSION_STARTED_COOKIE, SESSION_LAST_SEEN_COOKIE } from "@/lib/tenant/sessionSecurity";
+import { deleteOwnAccount } from "@/lib/auth/accountDeletion";
+import { getSessionUser } from "@/lib/tenant/session";
+import { accountDeletedEmail } from "@/lib/auth/accountEmails";
+import { sendPlatformEmail } from "@/modules/operations/service";
 
 type AuthActionResult = { ok: true } | { ok: false; error: string };
 type SignUpResult = { ok: true; needsConfirmation: boolean } | { ok: false; error: string };
@@ -24,6 +28,16 @@ const EMAIL_NOT_SENT_MESSAGE =
 function authEmailError(error: { message: string; code?: string }): string {
   if (error.code === "over_email_send_rate_limit" || /email rate limit exceeded/i.test(error.message)) {
     return EMAIL_NOT_SENT_MESSAGE;
+  }
+  // Supabase's built-in mailer reaches only its own team; its wording ("Email address not authorized") reads as a problem with the person's address.
+  if (error.code === "email_address_not_authorized" || /email address not authorized/i.test(error.message)) {
+    return "We couldn't send the email just now. Please try again later, or contact support.";
+  }
+  if (error.code === "email_address_invalid" || /^Email address ".*" is invalid$/i.test(error.message)) {
+    return "That email address can't receive email. Check it and try again.";
+  }
+  if (error.code === "signup_disabled" || /signups not allowed/i.test(error.message)) {
+    return "New accounts can't be created here.";
   }
   return error.message;
 }
@@ -261,4 +275,46 @@ export async function updatePasswordAction(newPassword: string, currentPassword?
   if (signOutError) console.error("updatePasswordAction: other sessions not signed out", { error: signOutError.message });
   await auditPasswordChange(user.id, recovery ? "recovery_link" : "current_password", !signOutError);
   return { ok: true };
+}
+
+const DELETE_ACCOUNT_LIMIT = { maxAttempts: 5, windowSeconds: 15 * 60 };
+
+type DeleteAccountResult = { ok: true; emailed: boolean } | { ok: false; error: string };
+
+/**
+ * Deletes the signed-in person's own account (owner request 2026-12-26).
+ * Needs the word DELETE and, for an account with a password, that
+ * password; an account that signs in only with Google or Microsoft types
+ * its email address instead. The rules on organizations are in
+ * lib/auth/accountDeletion.ts. A confirmation email goes to the address
+ * the account had; the result says truthfully whether it was sent (§17.5).
+ */
+export async function deleteAccountAction(input: { confirm: string; password?: string; email?: string }): Promise<DeleteAccountResult> {
+  const session = await getSessionUser();
+  const supabase = await supabaseServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // A person's own browser session only (never an automation credential's token).
+  if (!session || !user?.email || user.id !== session.id) return { ok: false, error: "Sign in again to delete your account." };
+  if ((input?.confirm ?? "").trim() !== "DELETE") return { ok: false, error: "Type DELETE to confirm." };
+
+  const limit = await checkAndRecordAttempt("delete-account:user", user.id, DELETE_ACCOUNT_LIMIT);
+  if (!limit.allowed) return { ok: false, error: "Too many attempts. Please try again later." };
+
+  const hasPassword = (user.identities ?? []).some((i) => i.provider === "email");
+  if (hasPassword) {
+    if (!input.password || !(await currentPasswordMatches(user.email, input.password))) return { ok: false, error: "Your password is not correct." };
+  } else if ((input.email ?? "").trim().toLowerCase() !== user.email.toLowerCase()) {
+    return { ok: false, error: "Type your email address exactly as it appears above." };
+  }
+
+  const address = user.email;
+  const result = await deleteOwnAccount(user.id);
+  if (!result.ok) return { ok: false, error: "blocker" in result ? result.blocker.message : result.error };
+
+  // The session is already ended in Supabase; clear this browser's cookies too.
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  const sent = await sendPlatformEmail(accountDeletedEmail(address, result.closed));
+  return { ok: true, emailed: sent.ok };
 }

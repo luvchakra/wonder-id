@@ -439,14 +439,18 @@ async function sendInvitationEmail(v: ValidInvite, tenant: { tenantId: string; n
       email: v.email,
       options: { redirectTo: `${tenant.url}/auth/callback?next=/update-password` },
     });
-    const link = data?.properties?.action_link;
-    if (error || !link) return false;
+    const hash = data?.properties?.hashed_token;
+    if (error || !hash) return false;
+    // Straight to the organization's /auth/callback, which verifies the token on the server, so the link works on any
+    // device (26 Dec 2026: Supabase's own action_link returned no session there and landed on the sign-in page).
+    const link = `${tenant.url}/auth/callback?next=/update-password&token_hash=${encodeURIComponent(hash)}&type=recovery`;
     return await send({
       to: v.email,
       subject: `You have been invited to ${tenant.name} on WonderID`,
+      action: { label: "Set your password", url: link },
       text:
         `${actor.email ?? "An administrator"} invited you to ${tenant.name} on WonderID.\n\n` +
-        `Set your password and sign in: ${link}\n\n` +
+        `Set your password and sign in:\n${link}\n\n` +
         `Your organization's address: ${tenant.url}\n\nWonderID\nIDENTITIES • AGENTS • ACCESS • SECURITY\n`,
     });
   } catch {
