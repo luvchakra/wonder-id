@@ -42,13 +42,18 @@ function limitLines(l: PlanLimits) {
   ];
 }
 
-export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limits: Record<"free" | "pro" | "max" | "enterprise", PlanLimits> }) {
+/**
+ * `freePeriod` (owner, 2026-12-26): until 31 March 2027 the paid plans and
+ * their prices are hidden, leaving Free and Enterprise; payment plans are
+ * published after that.
+ */
+export function Pricing({ prices, limits, freePeriod = false }: { prices: PublicPrice[] | null; limits: Record<"free" | "pro" | "max" | "enterprise", PlanLimits>; freePeriod?: boolean }) {
   const currencies = useMemo(() => [...new Set((prices ?? []).map((p) => p.currency))].sort((a, b) => (a === "USD" ? -1 : b === "USD" ? 1 : a.localeCompare(b))), [prices]);
   const [interval, setInterval] = useState<"month" | "year">("month");
   const brand = useBrand();
   const [currency, setCurrency] = useState(currencies[0] ?? "USD");
   const priceOf = (plan: "pro" | "max", i: "month" | "year") => prices?.find((p) => p.plan === plan && p.interval === i && p.currency === currency) ?? null;
-  const hasPrices = !!prices?.length;
+  const hasPrices = !freePeriod && !!prices?.length;
 
   const paid = (plan: "pro" | "max") => {
     const p = priceOf(plan, interval);
@@ -63,7 +68,7 @@ export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limi
     };
   };
 
-  const plans = [
+  const allPlans = [
     { key: "free", name: "Free", blurb: "Try WonderID on a small team and its first agents.", price: { amount: money(0, currency), per: "", note: "No card needed" }, lines: limitLines(limits.free), cta: { label: "Get started", href: "/sign-up" } },
     { key: "pro", name: "Pro", blurb: "For a team governing its identities and agents in production.", price: paid("pro"), lines: limitLines(limits.pro), cta: { label: "Start with Pro", href: "/sign-up" } },
     { key: "max", name: "Max", blurb: "For organizations running many agents across many systems.", price: paid("max"), lines: limitLines(limits.max), cta: { label: "Start with Max", href: "/sign-up" } },
@@ -76,6 +81,7 @@ export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limi
       cta: { label: "Talk to us", href: `mailto:${brand.supportEmail}?subject=${encodeURIComponent(`${brand.name} Enterprise`)}` },
     },
   ] as const;
+  const plans = freePeriod ? allPlans.filter((p) => p.key === "free" || p.key === "enterprise") : allPlans;
 
   return (
     <div className="mt-10 space-y-6">
@@ -107,7 +113,7 @@ export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limi
         </div>
       ) : null}
 
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className={cn("grid gap-4 sm:grid-cols-2", freePeriod ? "max-w-3xl" : "xl:grid-cols-4")}>
         {plans.map((plan) => (
           <li key={plan.key} className={cn("flex flex-col rounded-xl border bg-card p-6", plan.key === "pro" ? "border-primary/50 shadow-[var(--shadow-sm)]" : "border-border")}>
             <h3 className="text-base font-semibold text-foreground">{plan.name}</h3>
@@ -133,11 +139,18 @@ export function Pricing({ prices, limits }: { prices: PublicPrice[] | null; limi
         ))}
       </ul>
 
-      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        Every plan includes the whole product — identities, non-human identities, AI agents, access requests, certifications, risk and audit. Plans differ only
-        in scale and how long audit history is kept. Choose or change a paid plan in Administration → Billing after you create your organization; you pay on
-        Stripe&rsquo;s or Razorpay&rsquo;s secure page, and cancelling takes effect at the end of the period you paid for.
-      </p>
+      {freePeriod ? (
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Every organization gets the whole product — identities, non-human identities, AI agents, access requests, certifications, risk and audit. Payment
+          plans will be published after the free period; nothing is charged before then.
+        </p>
+      ) : (
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Every plan includes the whole product — identities, non-human identities, AI agents, access requests, certifications, risk and audit. Plans differ only
+          in scale and how long audit history is kept. Choose or change a paid plan in Administration → Billing after you create your organization; you pay on
+          Stripe&rsquo;s or Razorpay&rsquo;s secure page, and cancelling takes effect at the end of the period you paid for.
+        </p>
+      )}
     </div>
   );
 }

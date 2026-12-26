@@ -2,21 +2,16 @@ import { Gift } from "lucide-react";
 import { wonderIdBrand } from "./brand";
 import { cn } from "@/lib/utils";
 import { brandNode } from "./brandNode";
+import { FREE_UNTIL_LABEL, isFreePeriod } from "@/modules/billing/freePeriod";
 
 /**
- * The free-use period announced by the owner on 2026-12-25: the product is
- * free until 31 March 2027, payment plans are published after that, and
- * feedback is welcome meanwhile. One place for the date and the words, so
- * the landing page, sign-up and Billing never disagree. The notice hides
- * itself once the period has ended (end of 31 March 2027, India time).
+ * The notice for the free-use period (owner, 2026-12-25): free until
+ * 31 March 2027, payment plans published after that, feedback welcome.
+ * The date lives in modules/billing/freePeriod.ts; the notice hides itself
+ * once the period has ended.
  */
-export const FREE_UNTIL_LABEL = "31 March 2027";
-export const FREE_UNTIL_ENDS_AT = Date.parse("2027-03-31T23:59:59+05:30");
+export { FREE_UNTIL_LABEL, isFreePeriod };
 export const FEEDBACK_MAILTO = "mailto:connect@wonderapps.biz?subject=WonderID%20feedback";
-
-export function isFreePeriod(now: number = Date.now()) {
-  return now <= FREE_UNTIL_ENDS_AT;
-}
 
 export function freePeriodText(name: string = wonderIdBrand.name) {
   return {

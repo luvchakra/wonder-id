@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/shared/types/foundation";
 import type { BillingInvoice, BillingPrice, BillingProfile, BillingProvider, Subscription } from "@/lib/shared/types/platform";
 import { getSubscription, getUsageSummary, type UsageCheck } from "@/modules/platform-admin/service";
 import { appBaseUrl, configuredProviders, stripeConfig } from "./config";
+import { FREE_UNTIL_LABEL, isFreePeriod } from "./freePeriod";
 import { toInvoice, toPrice, toProfile } from "./mappers";
 import { chooseProvider, validateBillingProfile } from "./rules";
 import * as stripe from "./stripeClient";
@@ -185,6 +186,8 @@ function hasLiveProviderSubscription(sub: Subscription | null): boolean {
 }
 
 export async function startCheckout(tenantId: string, actorId: string, priceId: string, requestOrigin: string): Promise<{ url: string; provider: BillingProvider }> {
+  // Free until 31 March 2027 (owner, 2026-12-26): no paid checkout before then.
+  if (isFreePeriod()) throw new ApiError(409, "FREE_PERIOD", `WonderID is free to use until ${FREE_UNTIL_LABEL}. Payment plans will be published after that.`);
   const supabase = supabaseServiceRole();
   const [{ data: priceRow, error: priceError }, { data: profileRow }, subscription] = await Promise.all([
     supabase.from("billing_prices").select().eq("id", priceId).eq("active", true).maybeSingle(),
