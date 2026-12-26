@@ -4218,6 +4218,27 @@ modules/operations, app/api/auth, lib/users, lib/tenant/host.test.ts;
 Playwright (local throwaway database) tests/e2e/account-deletion.spec.ts,
 auth.spec.ts, first-organization.spec.ts.
 
+## 2026-12-26 — Pages a member can't open say so instead of crashing
+
+Found walking the test site as the read-only member: 40-odd pages (create
+forms, Audit, Vault, SoD conflicts, every connector "connect" page linked
+from Connection types) showed "Something went wrong". Their page called
+`requirePermission()`, whose 403 thrown from a Server Component reached the
+segment error boundary. New `requirePagePermission()`
+(`lib/rbac/requirePagePermission.ts`): a plain FORBIDDEN redirects to the new
+`/not-allowed` page ("You don't have access to that page"); 401, MFA,
+policy refusals and other errors are thrown on unchanged; the refusal is
+still audited. Used by the 82 customer pages whose only gate was
+`requirePermission()` with no 403 handling (pages that already redirect on
+403 keep their own). Left out: `agents/[id]`, gated by
+`requirePermissionFor()` on the agent.
+
+Verified: `lib/rbac/requirePagePermission.test.ts` (3: allowed, refused,
+other errors untouched); new `tests/e2e/not-allowed.spec.ts` (read-only
+member refused, administrator allowed) passed against a local dev server on
+the test database; reader and admin checked by hand on /audit,
+/identities/new, a connect page and /sod/conflicts; typecheck, eslint and
+`tests/architecture` (34) pass.
 ## 2026-12-26 — HUB-35: account email subjects never repeat
 
 Gmail groups emails with the same subject and opened a repeated sign-up or

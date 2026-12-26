@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { listAgents } from "@/modules/agent-identity/service";
@@ -43,7 +43,7 @@ function describe(e: InvestigationEvent, name: (id: string | null) => string): s
 export default async function InvestigationPage({ params }: { params: Promise<{ id: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("risk.read");
+    ctx = await requirePagePermission("risk.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getAgent, getOwnershipIssues, listOwners } from "@/modules/agent-identity/service";
 import { getFindings } from "@/modules/risk/service";
@@ -26,7 +26,7 @@ export default async function RogueAgentDetailPage({ params }: { params: Promise
   const { agentId: raw } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("risk.read");
+    ctx = await requirePagePermission("risk.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

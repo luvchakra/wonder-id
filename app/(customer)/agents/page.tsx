@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listAgents, listOwnersForTenant } from "@/modules/agent-identity/service";
 import { listFindingSummaries } from "@/modules/risk/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -21,7 +21,7 @@ const CLOSED_FINDING_STATUSES = new Set(["resolved", "false_positive", "exceptio
 export default async function AgentsPage() {
   let ctx;
   try {
-    ctx = await requirePermission("agent.read");
+    ctx = await requirePagePermission("agent.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

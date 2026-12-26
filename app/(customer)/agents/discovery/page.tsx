@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { buildDiscoveryInbox } from "@/modules/agent-identity/service";
 import { listIntegrations } from "@/modules/integrations/service";
 import { triggerSyncAction } from "@/app/actions/integrations";
@@ -60,7 +60,7 @@ const INTEGRATION_STATUS_TONE: Record<string, BadgeTone> = {
 export default async function DiscoveryInboxPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("agent.read");
+    ctx = await requirePagePermission("agent.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

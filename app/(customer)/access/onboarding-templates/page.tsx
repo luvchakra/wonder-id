@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listOnboardingTemplates } from "@/modules/access-governance/service";
 import { listAccountableHumans } from "@/modules/agent-identity/service";
 import { listConnectorDefinitions } from "@/modules/integrations/framework/catalog";
@@ -15,7 +15,7 @@ export const metadata = { title: "Onboarding templates" };
 export default async function OnboardingTemplatesPage() {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

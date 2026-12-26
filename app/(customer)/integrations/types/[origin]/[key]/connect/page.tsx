@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { getConnectorDefinition } from "@/modules/integrations/framework/catalog";
 import { connectionTypeHref, connectorSummary, describeConnectionType } from "@/modules/integrations/framework/typeSummary";
@@ -12,7 +12,7 @@ export default async function CreateConnectionPage({ params }: { params: Promise
   const { origin, key } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("integration.create");
+    ctx = await requirePagePermission("integration.create");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

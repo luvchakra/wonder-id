@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import {
   LINK_MESSAGE,
@@ -104,7 +104,7 @@ function Step({ s }: { s: ApprovalView }) {
 export default async function AccessRequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ link?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

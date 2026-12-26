@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { generateReport } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import type { ReportType } from "@/lib/shared/types/operations";
@@ -23,7 +23,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ t
   const { type } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("report.read");
+    ctx = await requirePagePermission("report.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

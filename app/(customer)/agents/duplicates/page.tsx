@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listDuplicateCandidates } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { confirmDistinctAction } from "@/app/actions/agents";
@@ -12,7 +12,7 @@ import { Card, CardHeader, CardBody, Button, EmptyState, TableContainer, Thead, 
 export default async function DuplicateCandidatesPage() {
   let ctx;
   try {
-    ctx = await requirePermission("agent.create");
+    ctx = await requirePagePermission("agent.create");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

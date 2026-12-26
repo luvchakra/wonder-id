@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { buildNhiInventory } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import type { NhiInventoryEntry, NhiStatus } from "@/lib/shared/types/agent-identity";
@@ -53,7 +53,7 @@ const humanize = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toU
 export default async function NhiInventoryPage({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("agent.read");
+    ctx = await requirePagePermission("agent.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

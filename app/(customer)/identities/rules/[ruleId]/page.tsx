@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getIdentityRule, listAttributeDefinitions, listRuleGrantTargets, SETTABLE_FIELDS } from "@/modules/agent-identity/service";
 import { listRuleRuns } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -29,7 +29,7 @@ const value = (v: unknown) =>
 export default async function IdentityRulePage({ params }: { params: Promise<{ ruleId: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("identity.read");
+    ctx = await requirePagePermission("identity.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getAccountAccessLedger, getInventoryAccount, LEDGER_SOURCE_LABEL, LEDGER_STATUS_LABEL, type LedgerStatus } from "@/modules/access-governance/service";
 import { listAccessFindings, remediationLabel } from "@/modules/risk/service";
@@ -29,7 +29,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export default async function AccountDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ find?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { getRogueFinding, remediationLabel } from "@/modules/risk/service";
@@ -33,7 +33,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: 
 export default async function RogueFindingPage({ params }: { params: Promise<{ findingId: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("risk.read");
+    ctx = await requirePagePermission("risk.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

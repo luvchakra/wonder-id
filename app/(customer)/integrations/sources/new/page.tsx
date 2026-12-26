@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listIntegrations } from "@/modules/integrations/service";
 import { listAttributeDefinitions } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -10,7 +10,7 @@ import { SourceForm } from "../SourceForms";
 export default async function NewIdentitySourcePage() {
   let ctx;
   try {
-    ctx = await requirePermission("integration.create");
+    ctx = await requirePagePermission("integration.create");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

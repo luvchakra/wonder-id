@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listAccountableHumans, listAttributeDefinitions } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { MANUAL_IDENTITY_TYPES } from "@/lib/shared/types/agent-identity";
@@ -13,7 +13,7 @@ import { NewIdentityForm } from "../IdentityForms";
 export default async function NewIdentityPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("identity.manage");
+    ctx = await requirePagePermission("identity.manage");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

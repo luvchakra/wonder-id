@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { listPackages } from "@/modules/access-governance/service";
 import { getIdentityForUser } from "@/modules/agent-identity/service";
@@ -20,7 +20,7 @@ const PAGE_SIZE = 12;
 export default async function PackagesPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string; status?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

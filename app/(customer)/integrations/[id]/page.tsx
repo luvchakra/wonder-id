@@ -3,7 +3,7 @@ import { pageRef } from "@/lib/refs/objectRef";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getConnectionSchedule, getConnectionWrites, getIntegration, getReceiverStatus, listSyncJobs, OAUTH_OUTCOMES, redirectUriFor, type ConnectionWrites, type OAuthOutcome } from "@/modules/integrations/service";
 import { connectSignInAction, resolveHeldMissingAction, testConnectionAction, triggerSyncAction } from "@/app/actions/integrations";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -111,7 +111,7 @@ export default async function IntegrationDetailPage({
   const { credentials, held, oauth, upgraded } = search;
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

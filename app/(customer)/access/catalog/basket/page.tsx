@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { BASKET_LIMITS, listRequestCatalog, listRequestDrafts } from "@/modules/access-governance/service";
 import { getIdentityForUser, listAccountableHumans, listDirectReports, listOwnedIdentities } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -14,7 +14,7 @@ export const metadata = { title: "Request for several" };
 export default async function RequestBasketPage() {
   let ctx;
   try {
-    ctx = await requirePermission("access.request");
+    ctx = await requirePagePermission("access.request");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

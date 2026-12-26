@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listAgents } from "@/modules/agent-identity/service";
 import { listEmergencyControls, listRuntimeDecisions, listRuntimeEvents } from "@/modules/runtime-assurance/service";
 import { EmergencyControlsPanel } from "./EmergencyControlsPanel";
@@ -32,7 +32,7 @@ const DECISION_LABEL: Record<string, string> = {
 export default async function RuntimeIndexPage() {
   let ctx;
   try {
-    ctx = await requirePermission("runtime.read");
+    ctx = await requirePagePermission("runtime.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

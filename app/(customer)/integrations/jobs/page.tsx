@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getJobStatusSummary } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Card, CardHeader, CardBody, EmptyState, TableContainer, Thead, Th, Td, Tr, type BadgeTone, ObjectActionsMenu } from "@/modules/ui";
@@ -23,7 +23,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 export default async function JobStatusPage() {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;
