@@ -113,7 +113,7 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
       from: "notifications@wonderagent.example",
       to: "user1@example.com",
       subject: "Overdue",
-      text: "Body text",
+      text: "Body text\n\nSign in to WonderID to see it and act on it.\n\nWonderID",
     });
     // ID-33: the logo travels inside the e-mail, referenced by cid:, never fetched.
     expect(body.html).toContain('src="cid:brand-logo"');
@@ -206,7 +206,7 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
     expect(mockResolveTenantSmtp).toHaveBeenCalledWith("tenant-1");
     expect(mockSendSmtpMail).toHaveBeenCalledWith(
       server,
-      expect.objectContaining({ from: '"Acme" <it@acme.example>', to: "user1@example.com", subject: "T", text: "B", html: expect.stringContaining("cid:brand-logo"), inline: [expect.objectContaining({ cid: "brand-logo", contentType: "image/png" })] }),
+      expect.objectContaining({ from: '"Acme" <it@acme.example>', to: "user1@example.com", subject: "T", text: expect.stringMatching(/^B\n\nSign in to WonderID to see it/), html: expect.stringContaining("cid:brand-logo"), inline: [expect.objectContaining({ cid: "brand-logo", contentType: "image/png" })] }),
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });

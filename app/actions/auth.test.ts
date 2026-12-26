@@ -49,7 +49,14 @@ vi.mock("@/lib/db/supabaseServer", () => ({
   }),
 }));
 
-const { requestPasswordResetAction, signUpAction, updatePasswordAction } = await import("./auth");
+const deleteOwnAccountMock = vi.fn();
+const sendPlatformEmailMock = vi.fn();
+const getSessionUserMock = vi.fn();
+vi.mock("@/lib/tenant/session", () => ({ getSessionUser: () => getSessionUserMock() }));
+vi.mock("@/lib/auth/accountDeletion", () => ({ deleteOwnAccount: (...a: unknown[]) => deleteOwnAccountMock(...a) }));
+vi.mock("@/modules/operations/service", () => ({ sendPlatformEmail: (...a: unknown[]) => sendPlatformEmailMock(...a) }));
+
+const { deleteAccountAction, requestPasswordResetAction, signUpAction, updatePasswordAction } = await import("./auth");
 
 const EMAIL_NOT_SENT = /couldn't send the email just now/;
 
@@ -275,5 +282,89 @@ describe("updatePasswordAction (ID-25)", () => {
     expect(result).toEqual({ ok: false, error: "Password is known to be weak" });
     expect(signOutMock).not.toHaveBeenCalled();
     expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("signUpAction: Supabase's mailer wording becomes plain words", () => {
+  beforeEach(() => {
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
+    activeKeysMock.mockResolvedValue(null);
+  });
+  it.each([
+    [{ message: "Email address not authorized", code: "email_address_not_authorized" }, /couldn't send the email just now/],
+    [{ message: 'Email address "x@example.com" is invalid', code: "email_address_invalid" }, /can't receive email/],
+    [{ message: "Signups not allowed for this instance", code: "signup_disabled" }, /New accounts can't be created here/],
+  ])("%o", async (error, wanted) => {
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: null }, error });
+    const result = await signUpAction("x@example.com", "long-enough-pw");
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toMatch(wanted);
+  });
+});
+
+describe("deleteAccountAction (delete my account, 26 Dec 2026)", () => {
+  const passwordUser = { id: "u1", email: "a@example.com", identities: [{ provider: "email" }] };
+  beforeEach(() => {
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
+    getUserMock.mockReset().mockResolvedValue({ data: { user: passwordUser } });
+    getSessionUserMock.mockReset().mockResolvedValue({ id: "u1" });
+    verifySignInMock.mockReset().mockResolvedValue({ data: { session: { access_token: "x" } }, error: null });
+    verifySignOutMock.mockReset().mockResolvedValue({ error: null });
+    signOutMock.mockReset().mockResolvedValue({ error: null });
+    deleteOwnAccountMock.mockReset().mockResolvedValue({ ok: true, closed: 1 });
+    sendPlatformEmailMock.mockReset().mockResolvedValue({ ok: true });
+  });
+
+  it("allowed: the right password and DELETE delete the account, sign this browser out and email the old address", async () => {
+    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: true, emailed: true });
+    expect(verifySignInMock).toHaveBeenCalledWith({ email: "a@example.com", password: "pw" });
+    expect(deleteOwnAccountMock).toHaveBeenCalledWith("u1");
+    expect(signOutMock).toHaveBeenCalledWith({ scope: "local" });
+    const [mail] = sendPlatformEmailMock.mock.calls[0] as [{ to: string; subject: string; text: string }];
+    expect(mail.to).toBe("a@example.com");
+    expect(mail.subject).toMatch(/account has been deleted/);
+    expect(mail.text).toContain("closed at the same time");
+  });
+
+  it("says truthfully when the confirmation email could not be sent", async () => {
+    sendPlatformEmailMock.mockResolvedValue({ ok: false, reason: "not_configured" });
+    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: true, emailed: false });
+  });
+
+  it("denied: signed out, or a session that isn't the browser's own", async () => {
+    getSessionUserMock.mockResolvedValue({ id: "someone-else" });
+    expect((await deleteAccountAction({ confirm: "DELETE", password: "pw" })).ok).toBe(false);
+    getSessionUserMock.mockResolvedValue(null);
+    getUserMock.mockResolvedValue({ data: { user: null } });
+    expect((await deleteAccountAction({ confirm: "DELETE", password: "pw" })).ok).toBe(false);
+    expect(deleteOwnAccountMock).not.toHaveBeenCalled();
+  });
+
+  it("denied: without DELETE, or with the wrong password", async () => {
+    expect(await deleteAccountAction({ confirm: "delete", password: "pw" })).toEqual({ ok: false, error: "Type DELETE to confirm." });
+    verifySignInMock.mockResolvedValue({ data: { session: null }, error: { message: "Invalid login credentials" } });
+    expect(await deleteAccountAction({ confirm: "DELETE", password: "wrong" })).toEqual({ ok: false, error: "Your password is not correct." });
+    expect(deleteOwnAccountMock).not.toHaveBeenCalled();
+    expect(sendPlatformEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("denied: too many attempts", async () => {
+    checkAndRecordAttemptMock.mockResolvedValue({ allowed: false });
+    expect((await deleteAccountAction({ confirm: "DELETE", password: "pw" })).ok).toBe(false);
+    expect(verifySignInMock).not.toHaveBeenCalled();
+  });
+
+  it("a Google-only account types its email address instead of a password", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { ...passwordUser, identities: [{ provider: "google" }] } } });
+    expect((await deleteAccountAction({ confirm: "DELETE", email: "other@example.com" })).ok).toBe(false);
+    expect(await deleteAccountAction({ confirm: "DELETE", email: "A@Example.com" })).toEqual({ ok: true, emailed: true });
+    expect(verifySignInMock).not.toHaveBeenCalled();
+  });
+
+  it("denied: a rule refuses (shared organization), and nothing is emailed", async () => {
+    deleteOwnAccountMock.mockResolvedValue({ ok: false, blocker: { code: "SHARED_ORGANIZATION", message: "Other people are members of Globex.", organizations: ["Globex"] } });
+    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: false, error: "Other people are members of Globex." });
+    expect(sendPlatformEmailMock).not.toHaveBeenCalled();
+    expect(signOutMock).not.toHaveBeenCalled();
   });
 });

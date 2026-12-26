@@ -9,9 +9,13 @@ describe("isFreshRecoverySession (ID-25)", () => {
   it("refuses one older than the window", () => {
     expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - RECOVERY_WINDOW_SECONDS - 1 }], now)).toBe(false);
   });
-  it("refuses password, OTP and malformed claims", () => {
+  it("accepts a fresh emailed-link session verified by token hash (otp), within the same window", () => {
+    expect(isFreshRecoverySession([{ method: "otp", timestamp: now - 60 }], now)).toBe(true);
+    expect(isFreshRecoverySession([{ method: "otp", timestamp: now - RECOVERY_WINDOW_SECONDS - 1 }], now)).toBe(false);
+  });
+  it("refuses password, social sign-in and malformed claims", () => {
     expect(isFreshRecoverySession([{ method: "password", timestamp: now }], now)).toBe(false);
-    expect(isFreshRecoverySession([{ method: "otp", timestamp: now }], now)).toBe(false);
+    expect(isFreshRecoverySession([{ method: "oauth", timestamp: now }], now)).toBe(false);
     expect(isFreshRecoverySession([{ method: "recovery" }], now)).toBe(false);
     expect(isFreshRecoverySession(undefined, now)).toBe(false);
     expect(isFreshRecoverySession("recovery", now)).toBe(false);

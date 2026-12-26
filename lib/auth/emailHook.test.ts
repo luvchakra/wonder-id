@@ -51,14 +51,26 @@ const payload = (type: string, extra: Partial<EmailHookPayload["email_data"]> = 
 });
 
 describe("buildAuthEmails", () => {
-  it("sign-up: one email to the user with Supabase's verify link back to the callback", () => {
+  it("sign-up: one email whose link goes straight to WonderID's callback with the token hash, as a button", () => {
     const [email, ...rest] = buildAuthEmails(payload("signup"), SUPABASE)!;
     expect(rest).toHaveLength(0);
     expect(email.to).toBe("a@example.com");
     expect(email.subject).toBe("Confirm your email address");
-    expect(email.text).toContain(
-      "https://ref.supabase.co/auth/v1/verify?token=pkce_abc&type=signup&redirect_to=https%3A%2F%2Fid.wonderapps.biz%2Fauth%2Fcallback",
-    );
+    const link = "https://id.wonderapps.biz/auth/callback?token_hash=pkce_abc&type=signup";
+    expect(email.text).toContain(link);
+    expect(email.action).toEqual({ label: "Confirm email address", url: link });
+  });
+
+  it("keeps the reset page in the callback link", () => {
+    const [email] = buildAuthEmails(payload("recovery", { redirect_to: "https://acme.id.wonderapps.biz/auth/callback?next=/update-password" }), SUPABASE)!;
+    expect(email.action?.url).toBe("https://acme.id.wonderapps.biz/auth/callback?next=%2Fupdate-password&token_hash=pkce_abc&type=recovery");
+  });
+
+  it("falls back to Supabase's verify link without a usable redirect address", () => {
+    const [none] = buildAuthEmails(payload("signup", { redirect_to: undefined }), SUPABASE)!;
+    expect(none.text).toContain("https://ref.supabase.co/auth/v1/verify?token=pkce_abc&type=signup");
+    const [plain] = buildAuthEmails(payload("signup", { redirect_to: "http://evil.example/cb" }), SUPABASE)!;
+    expect(plain.text).toContain("https://ref.supabase.co/auth/v1/verify?token=pkce_abc&type=signup&redirect_to=http%3A%2F%2Fevil.example%2Fcb");
   });
 
   it("recovery: a reset link of type recovery", () => {
@@ -73,9 +85,9 @@ describe("buildAuthEmails", () => {
       SUPABASE,
     )!;
     expect(emails.map((e) => e.to)).toEqual(["old@example.com", "new@example.com"]);
-    expect(emails[0].text).toContain("token=hash_for_current");
-    expect(emails[1].text).toContain("token=hash_for_new");
-    expect(emails[1].text).toContain("654321");
+    expect(emails[0].text).toContain("token_hash=hash_for_current");
+    expect(emails[1].text).toContain("token_hash=hash_for_new");
+    expect(emails[1].text).not.toContain("654321"); // no code: there is no page to type one into
   });
 
   it("email change with secure change off: one email to the new address", () => {
@@ -98,5 +110,12 @@ describe("auth emails are plain text (no Gmail 'Show images' prompt)", () => {
     for (const type of ["signup", "recovery", "invite", "magiclink", "email", "reauthentication", "password_changed_notification"]) {
       for (const email of buildAuthEmails(payload(type), SUPABASE)!) expect(email.text).not.toMatch(/<[a-z][^>]*>/i);
     }
+  });
+});
+
+describe("magic links", () => {
+  it("keep Supabase's verify link, since the callback takes a magic-link token only as the hand-off", () => {
+    const [email] = buildAuthEmails(payload("magiclink"), SUPABASE)!;
+    expect(email.action?.url).toMatch(/^https:\/\/ref\.supabase\.co\/auth\/v1\/verify\?token=pkce_abc&type=magiclink/);
   });
 });

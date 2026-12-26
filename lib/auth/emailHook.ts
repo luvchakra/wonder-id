@@ -53,7 +53,7 @@ export type EmailHookPayload = {
   };
 };
 
-export type AuthEmail = { to: string; subject: string; text: string };
+export type AuthEmail = { to: string; subject: string; text: string; action?: { label: string; url: string } };
 
 const FOOTER = "\n\nIf you didn't ask for this, you can ignore this email.\n\nWonderID";
 
@@ -67,7 +67,29 @@ const NOTIFICATIONS: Record<string, string> = {
   mfa_factor_unenrolled_notification: "A two-step verification method was removed from your WonderID account.",
 };
 
+/**
+ * The link in the email. With a redirect address (always WonderID's own
+ * /auth/callback, which Supabase checked against its allow list before
+ * calling the hook), the link goes straight there with the token hash, and
+ * the callback verifies it on the server, so it works on any device, not
+ * only in the browser that asked (26 Dec 2026: Supabase's own verify link
+ * gave a session only to that browser, and elsewhere landed on the sign-in
+ * page with nothing signed in). Without one, Supabase's verify address.
+ */
 function verifyLink(supabaseUrl: string, tokenHash: string, type: string, redirectTo?: string): string {
+  // A magic link stays on Supabase's address: /auth/callback takes a magic-link token only as the main-address hand-off.
+  if (redirectTo && type !== "magiclink") {
+    try {
+      const target = new URL(redirectTo);
+      if (target.protocol === "https:" || target.hostname === "localhost") {
+        target.searchParams.set("token_hash", tokenHash);
+        target.searchParams.set("type", type);
+        return target.toString();
+      }
+    } catch {
+      // Not a URL: fall back to Supabase's own link.
+    }
+  }
   const url = new URL("/auth/v1/verify", supabaseUrl);
   url.searchParams.set("token", tokenHash);
   url.searchParams.set("type", type);
@@ -75,9 +97,9 @@ function verifyLink(supabaseUrl: string, tokenHash: string, type: string, redire
   return url.toString();
 }
 
-function linkEmail(to: string, subject: string, intro: string, link: string, code?: string): AuthEmail {
-  const codeLine = code ? `\n\nOr enter this code: ${code}` : "";
-  return { to, subject, text: `${intro}\n\n${link}${codeLine}${FOOTER}` };
+/** No code line: WonderID has no page to type one into (checked 26 Dec 2026), so the link is the only way. */
+function linkEmail(to: string, subject: string, intro: string, link: string, label: string): AuthEmail {
+  return { to, subject, text: `${intro}\n\n${link}${FOOTER}`, action: { label, url: link } };
 }
 
 /**
@@ -93,13 +115,13 @@ export function buildAuthEmails(payload: EmailHookPayload, supabaseUrl: string):
 
   switch (type) {
     case "signup":
-      return [linkEmail(to, "Confirm your email address", "Open this link to confirm your email address and finish creating your WonderID account:", link(d.token_hash), d.token)];
+      return [linkEmail(to, "Confirm your email address", "Open this link to confirm your email address and finish creating your WonderID account:", link(d.token_hash), "Confirm email address")];
     case "recovery":
-      return [linkEmail(to, "Reset your WonderID password", "Open this link to set a new password for your WonderID account:", link(d.token_hash), d.token)];
+      return [linkEmail(to, "Reset your WonderID password", "Open this link to set a new password for your WonderID account. It works once, for one hour:", link(d.token_hash), "Set a new password")];
     case "invite":
-      return [linkEmail(to, "You've been invited to WonderID", "You've been invited to WonderID. Open this link to accept and set up your account:", link(d.token_hash))];
+      return [linkEmail(to, "You've been invited to WonderID", "You've been invited to WonderID. Open this link to accept and set up your account:", link(d.token_hash), "Accept invitation")];
     case "magiclink":
-      return [linkEmail(to, "Your WonderID sign-in link", "Open this link to sign in to WonderID:", link(d.token_hash), d.token)];
+      return [linkEmail(to, "Your WonderID sign-in link", "Open this link to sign in to WonderID:", link(d.token_hash), "Sign in")];
     case "email":
       return [{ to, subject: "Your WonderID sign-in code", text: `Your sign-in code is ${d.token ?? ""}.${FOOTER}` }];
     case "reauthentication":
@@ -110,10 +132,10 @@ export function buildAuthEmails(payload: EmailHookPayload, supabaseUrl: string):
       const emails: AuthEmail[] = [];
       const newAddress = user.new_email ?? "";
       if (d.token_hash_new && to) {
-        emails.push(linkEmail(to, "Confirm your email change", `Open this link to confirm changing your WonderID email address to ${newAddress}:`, link(d.token_hash_new), d.token));
+        emails.push(linkEmail(to, "Confirm your email change", `Open this link to confirm changing your WonderID email address to ${newAddress}:`, link(d.token_hash_new), "Confirm email change"));
       }
       if (d.token_hash && newAddress) {
-        emails.push(linkEmail(newAddress, "Confirm your new email address", "Open this link to confirm this as your WonderID email address:", link(d.token_hash), d.token_hash_new ? d.token_new : d.token || d.token_new));
+        emails.push(linkEmail(newAddress, "Confirm your new email address", "Open this link to confirm this as your WonderID email address:", link(d.token_hash), "Confirm new address"));
       }
       return emails.length ? emails : null;
     }

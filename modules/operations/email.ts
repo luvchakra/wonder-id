@@ -8,7 +8,7 @@ import type { NotifyEvent } from "@/lib/shared/types/operations";
 import { resolveTenantSmtp } from "./smtpSettings";
 import { resolvePlatformSmtp } from "./platformSmtp";
 import { getBrand } from "@/modules/platform-admin/brandSettings";
-import { brandEmail, brandedFrom, brandedHtml, EMAIL_LOGO_CID } from "./emailBrand";
+import { brandEmail, brandedFrom, brandedHtml, EMAIL_LOGO_CID, type EmailAction } from "./emailBrand";
 import { emailLogo } from "./emailLogo";
 
 const RESEND_SEND_URL = "https://api.resend.com/emails";
@@ -31,7 +31,9 @@ export async function sendNotificationEmail(event: NotifyEvent): Promise<void> {
     const channel = await resolveChannel(event.tenantId);
     if (!channel) return; // Not configured — in-app-only, no error.
     const recipients = await resolveEmailRecipients(event);
-    await Promise.all(recipients.map((to) => deliver(channel, { to, subject: event.title, text: event.body }, event.type)));
+    // Sign-off added 26 Dec 2026: the email was the finding's text alone, with no word on where to act on it.
+    const text = `${event.body}\n\nSign in to WonderID to see it and act on it.\n\nWonderID`;
+    await Promise.all(recipients.map((to) => deliver(channel, { to, subject: event.title, text }, event.type)));
   } catch (err) {
     console.error("sendNotificationEmail threw", { type: event.type, err });
   }
@@ -96,7 +98,8 @@ export async function sendPlatformEmail(message: Message): Promise<{ ok: true } 
   }
 }
 
-type Message = { to: string; subject: string; text: string };
+/** `action`: the one link the reader should open, shown as a button in the HTML part. */
+type Message = { to: string; subject: string; text: string; action?: EmailAction | null };
 /** `own`: WonderID's own channel, which takes the branding's sender name. */
 type Channel = ({ kind: "smtp"; server: SmtpServer; from: string } | { kind: "resend"; apiKey: string; from: string }) & { own?: boolean };
 
@@ -119,11 +122,12 @@ async function deliver(channel: Channel, original: Message, label: string): Prom
   try {
     // The product name and sender name from Platform Admin › Branding; getBrand() never throws.
     const brand = await getBrand();
-    const message = brandEmail(original, brand);
+    const { action, ...plain } = original;
+    const message = brandEmail(plain, brand);
     const from = channel.own ? brandedFrom(channel.from, brand.emailSenderName) : channel.from;
     // The logo travels inside the e-mail (owner decision 2026-12-26, ID-33), so nothing is fetched from the web.
     const logo = await emailLogo(brand);
-    const html = brandedHtml(message.text, brand, logo);
+    const html = brandedHtml(message.text, brand, logo, action);
     const filename = `logo.${logo?.contentType.split("/")[1] ?? "png"}`;
     if (channel.kind === "smtp") {
       const inline = logo ? [{ cid: EMAIL_LOGO_CID, filename, content: logo.content, contentType: logo.contentType }] : [];

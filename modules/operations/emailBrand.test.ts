@@ -40,3 +40,23 @@ describe("brandedHtml (ID-33)", () => {
     expect(brandedHtml("x", defaultBrand, null)).not.toContain("<img");
   });
 });
+
+describe("brandedHtml layout (26 Dec 2026 email check)", () => {
+  it("shows the action link as a button, keeps the link underneath, and lets long links wrap", async () => {
+    const { brandedHtml } = await import("./emailBrand");
+    const url = "https://id.wonderapps.biz/auth/callback?token_hash=abc&type=signup";
+    const html = brandedHtml(`Open this link:\n\n${url}\n\nWonderID`, defaultBrand, null, { label: "Confirm email address", url });
+    expect(html).toContain(">Confirm email address</a>");
+    expect(html).toContain(`href="https://id.wonderapps.biz/auth/callback?token_hash=abc&amp;type=signup"`);
+    expect(html).toContain("If the button doesn't work");
+    expect(html).toContain("word-break:break-all");
+    expect(html).toContain("max-width:560px");
+    expect(html).toContain('name="viewport"');
+  });
+
+  it("makes no button for a link that is not https, or without an action", async () => {
+    const { brandedHtml } = await import("./emailBrand");
+    expect(brandedHtml("javascript:alert(1)", defaultBrand, null, { label: "Go", url: "javascript:alert(1)" })).not.toContain(">Go</a>");
+    expect(brandedHtml("See https://x.example/a", defaultBrand, null)).not.toContain("If the button");
+  });
+});

@@ -67,16 +67,32 @@ export function isSsoAuthenticated(user: Pick<User, "app_metadata" | "identities
  * on this environment's connected project. Flagged per the backlog's own
  * stop-and-report allowance rather than fabricated/claimed as tested.
  */
+/**
+ * The emailed link types /auth/callback verifies by token hash
+ * (lib/auth/emailHook.ts and the invitation build the links). Not
+ * `magiclink`: that is only the main-address hand-off, which must match its
+ * browser's nonce (below).
+ */
+const EMAIL_LINK_TYPES = ["signup", "recovery", "invite", "email_change", "email"] as const;
+export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
+export function emailLinkType(value: string | null): EmailLinkType | null {
+  return (EMAIL_LINK_TYPES as readonly string[]).includes(value ?? "") ? (value as EmailLinkType) : null;
+}
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const providerError = request.nextUrl.searchParams.get("error");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
+  const linkType = emailLinkType(request.nextUrl.searchParams.get("type"));
   const supabase = await supabaseServer();
 
   let exchangeFailed = false;
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
+    exchangeFailed = !!error;
+  } else if (tokenHash && linkType) {
+    // An emailed link (confirmation, reset, invitation): verified here, on the server, so it works on any device.
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: linkType });
     exchangeFailed = !!error;
   } else if (tokenHash) {
     // A hand-off from the main address (app/auth/handoff): the token is
@@ -96,10 +112,12 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
+    // An expired or used reset link goes back to the reset page, which says so.
+    if (tokenHash && linkType === "recovery") return NextResponse.redirect(new URL("/update-password", requestBase(request)));
     // A failed or cancelled social/SSO round trip lands here with no
     // session; say so on /sign-in rather than silently showing the form.
     const signIn = new URL("/sign-in", requestBase(request));
-    const reason = signInFailureReason(providerError, exchangeFailed);
+    const reason = tokenHash && linkType ? "link_invalid" : signInFailureReason(providerError, exchangeFailed);
     if (reason) signIn.searchParams.set("reason", reason);
     return NextResponse.redirect(signIn);
   }

@@ -38,7 +38,13 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
           ? `This account is not an active member of ${tenant?.name ?? "this organization"}.`
           : reason === "unavailable"
             ? "This organization cannot be signed in to right now."
-            : null;
+            : reason === "link_invalid"
+              ? "That email link has expired or was already used. If you've confirmed your email, sign in below."
+              : reason === "account_deleted"
+                ? "Your account has been deleted and you have been signed out. We've emailed a confirmation."
+                : reason === "account_deleted_unmailed"
+                  ? "Your account has been deleted and you have been signed out. We couldn't send a confirmation email."
+                  : null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

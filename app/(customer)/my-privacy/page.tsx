@@ -185,6 +185,16 @@ export default async function MyPrivacyPage() {
           </CardBody>
         </Card>
       </div>
+
+      <details className="rounded-lg border border-border px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-medium text-foreground">Delete my account</summary>
+        <p className="mt-2 text-muted-foreground">
+          Deletes your sign-in account for good. An organization only you belong to closes with it.{" "}
+          <a href="/delete-account" className="text-destructive hover:underline">
+            Delete my account
+          </a>
+        </p>
+      </details>
     </div>
   );
 }

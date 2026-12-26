@@ -64,7 +64,8 @@ The everyday cycle looks like this:
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
 - **Signing in on the main address:** after signing in at id.wonderapps.biz you go straight into your organization (the one you used last), already signed in there. You no longer sign in a second time on the organization's own address.
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
-- **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
+- **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link works once, for an hour, on any device, and once opened you have 15 minutes to set a new password.
+- **Deleting your account:** My privacy → Delete my account. You confirm with your password (or your email address, if you sign in only with Google or Microsoft) and by typing DELETE. An organization only you belong to closes with the account; if others belong to one of your organizations, an administrator there removes you first. A confirmation email follows.
 - **Changing your password:** signed in, open your account menu and choose Change password, then enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
 - **Signing up:** once WonderID turns it on, the sign-up form asks for a short robot check (Cloudflare Turnstile) first. After you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
 - **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
@@ -730,6 +731,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 26 Dec 2026 | Delete my account (My privacy), with a confirmation email. Email links (confirm your address, reset your password, invitations) now work on any device, not only in the browser that asked, and show a button; long links wrap on phones. |
 | 26 Dec 2026 | Signing in on the main address (Google, Microsoft or password) now carries you into your organization already signed in, instead of showing its sign-in page again. |
 | 26 Dec 2026 | On a phone, the links in the Policies, Integrations, Agents, Risk and Discovery lists and on a review campaign open again when tapped. A campaign's agent items show the agent's name. Sign-up refuses passwords under 8 characters on the server too. security.txt points to the Privacy page's Security section, which says how to report a vulnerability. |
 | 26 Dec 2026 | Emails show the product logo from Branding at the top. It travels inside the email, so Gmail shows it without asking to "Show images". |

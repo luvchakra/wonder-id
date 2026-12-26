@@ -4170,3 +4170,50 @@ the owner approves raising it (a direct API sign-up still accepts 6).
 session; it now names `/privacy#security`, and that section says how to
 report a vulnerability. `tests/e2e/trust-compliance.spec.ts` checks the link
 opens signed out.
+## 2026-12-26 — Account and email flows tested; Delete my account; email links on any device
+
+Owner request (via WonderApps, 26 Dec): test sign-up, sign-in, sign-out, forgot
+and reset password and account deletion with their emails, and fix what is
+broken; build deletion if missing. Tested on id.wonderapps.biz and
+wonder-id-test.vercel.app with throwaway accounts on the test database.
+
+Found and fixed:
+- No self-service account deletion. Added `/delete-account` (linked from My
+  privacy), `deleteAccountAction` (password, or typed email for social-only
+  accounts, plus DELETE; rate-limited) and `lib/auth/accountDeletion.ts`.
+  Rule (coordinator chose the recommended option, owner can change it): an
+  organization only this person belongs to closes with the account
+  (`deprovisioned`, data kept for the closed-organization timeline); refused
+  while they share an organization, while one has environments, and for
+  vendor administrators. Auth user soft-deleted (`deleteUser(id, true)`:
+  email and sign-in methods removed, sessions ended), `users` row
+  pseudonymised, audit `auth.account_deleted` and `tenant.closed_by_owner`
+  with no email. Confirmation email `accountDeletedEmail`; the sign-in page
+  says truthfully whether it was sent. Membership rows stay (the
+  last-administrator trigger refuses removing them; the organization is
+  closed anyway).
+- Emailed links worked only in the browser that asked: Supabase's verify
+  link with a PKCE token returns a code that needs that browser's verifier,
+  and an admin-generated link returned tokens in the URL fragment, landing on
+  /sign-in signed out (reproduced on the test site). The hook's links and the
+  invitation link now go to `/auth/callback?token_hash=…&type=…`, verified
+  server-side with `verifyOtp`. Such a session's `amr` is `otp`, so
+  `isFreshRecoverySession` accepts a fresh `otp` like `recovery` (both prove
+  the mailbox). An expired link says so on /sign-in (`link_invalid`).
+- Emails offered "Or enter this code" with no page to enter it: removed.
+  HTML part: button for the action link, the link underneath, long links wrap
+  (phone width checked at 375 px), 560 px column, viewport meta. Notification
+  emails gained a sign-off.
+- Supabase's raw errors ("Email address not authorized", "… is invalid",
+  "Signups not allowed for this instance") shown on sign-up and reset now read
+  as plain words.
+
+Not fixable in code: no email leaves WonderID until a mailbox is saved on
+Platform admin › Email and the auth hook is switched on (ID-13). Until then
+Supabase's built-in mailer sends sign-up and reset emails only to Supabase
+team members, so a public sign-up can't be confirmed.
+
+Verified: vitest lib/auth, app/auth, app/actions/auth.test.ts,
+modules/operations, app/api/auth, lib/users, lib/tenant/host.test.ts;
+Playwright (local throwaway database) tests/e2e/account-deletion.spec.ts,
+auth.spec.ts, first-organization.spec.ts.
