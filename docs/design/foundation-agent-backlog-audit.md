@@ -4294,3 +4294,13 @@ hit this live). Budget now 1 s: worst about cold start + settings read + 1 s
 `after()`. If the live test after a quiet spell still fails, the fallback is
 Wonder Creator's database-function hook with pg_net (a migration; ask first).
 Route tests 7/7, eslint clean.
+
+## 2026-12-26 — A failed auth email is recorded, also after answering
+
+WonderArk lost a reset email with no failure recorded. WonderID's hook
+already finished a slow send in `after()`; a failure there was only a
+runtime log line (kept briefly on Vercel). Now every failed auth email,
+early or late, also writes `auth_email.not_sent` to `platform_audit_logs`
+(actor = the account the email was for; type, reason, late; no address or
+link). New route test: a slow send that fails after the 200 answer is
+recorded. Tests 89/89 (route, lib/auth, architecture), eslint, typecheck.

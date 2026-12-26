@@ -41,7 +41,7 @@ export function verifyHookSignature(rawBody: string, headers: HookHeaders, secre
 }
 
 export type EmailHookPayload = {
-  user: { email?: string | null; new_email?: string | null };
+  user: { id?: string; email?: string | null; new_email?: string | null };
   email_data: {
     token?: string;
     token_hash?: string;

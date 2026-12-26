@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendPlatformEmailMock = vi.fn();
 vi.mock("@/modules/operations/service", () => ({ sendPlatformEmail: (...a: unknown[]) => sendPlatformEmailMock(...a) }));
+const writePlatformAuditMock = vi.fn();
+vi.mock("@/modules/platform-admin/service", () => ({ writePlatformAudit: (...a: unknown[]) => writePlatformAuditMock(...a) }));
 vi.mock("@/lib/db/env", () => ({ getSupabaseUrl: () => "https://ref.supabase.co" }));
 const afterCallbacks: (() => Promise<void>)[] = [];
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => Promise<void>) => afterCallbacks.push(fn) }));
@@ -13,7 +15,7 @@ const { POST } = await import("./route");
 
 const KEY = Buffer.from("route-test-signing-key").toString("base64");
 const body = JSON.stringify({
-  user: { email: "new@example.com" },
+  user: { id: "11111111-1111-4111-8111-111111111111", email: "new@example.com" },
   email_data: { email_action_type: "signup", token: "123456", token_hash: "pkce_x", redirect_to: "https://id.wonderapps.biz/auth/callback" },
 });
 
@@ -77,6 +79,32 @@ describe("POST /api/auth/email-hook", () => {
       finish({ ok: true });
       await afterCallbacks[0]();
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("records a failure that comes after answering a slow send", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      let finish: (v: { ok: false; reason: "failed" }) => void = () => {};
+      sendPlatformEmailMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      afterCallbacks.length = 0;
+      const pending = POST(request(body));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect((await pending).status).toBe(200);
+      expect(sendPlatformEmailMock).toHaveBeenCalledTimes(1);
+      finish({ ok: false, reason: "failed" });
+      await afterCallbacks[0]();
+      expect(warn).toHaveBeenCalledWith("auth email not sent (after answering)", { type: "signup", reason: "failed" });
+      expect(writePlatformAuditMock).toHaveBeenCalledWith({
+        actorId: "11111111-1111-4111-8111-111111111111",
+        action: "auth_email.not_sent",
+        newValue: { type: "signup", reason: "failed", late: true },
+        result: "failure",
+      });
+    } finally {
+      warn.mockRestore();
       vi.useRealTimers();
     }
   });

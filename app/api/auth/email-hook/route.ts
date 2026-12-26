@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { buildAuthEmails, verifyHookSignature, type EmailHookPayload } from "@/lib/auth/emailHook";
 import { getSupabaseUrl } from "@/lib/db/env";
 import { sendPlatformEmail } from "@/modules/operations/service";
+import { writePlatformAudit } from "@/modules/platform-admin/service";
 
 /**
  * Supabase Auth's Send Email Hook: sign-up, password-reset, invite and
@@ -21,6 +22,16 @@ import { sendPlatformEmail } from "@/modules/operations/service";
 const SEND_BUDGET_MS = 1_000;
 
 type SendResult = Awaited<ReturnType<typeof sendPlatformEmail>>;
+
+/**
+ * A failed auth email is recorded in the vendor audit log as well as the
+ * runtime log, so a missing sign-up or reset email can be traced later. The
+ * actor is the account the email was for; no address or link is stored.
+ */
+async function recordFailure(userId: string | undefined, type: string, reason: string, late: boolean) {
+  console.warn(late ? "auth email not sent (after answering)" : "auth email not sent", { type, reason });
+  if (userId) await writePlatformAudit({ actorId: userId, action: "auth_email.not_sent", newValue: { type, reason, late }, result: "failure" });
+}
 
 async function sendAll(emails: Parameters<typeof sendPlatformEmail>[0][]): Promise<SendResult> {
   for (const email of emails) {
@@ -63,12 +74,12 @@ export async function POST(request: NextRequest) {
   if (sent === "pending") {
     after(async () => {
       const late = await sending;
-      if (!late.ok) console.warn("auth email not sent (after answering)", { type, reason: late.reason });
+      if (!late.ok) await recordFailure(payload.user.id, type, late.reason, true);
     });
     return NextResponse.json({});
   }
   if (!sent.ok) {
-    console.warn("auth email not sent", { type, reason: sent.reason });
+    await recordFailure(payload.user.id, type, sent.reason, false);
     return refuse(sent.reason === "not_configured" ? 503 : 502, "We couldn't send the email just now. Please try again later.");
   }
   return NextResponse.json({});
