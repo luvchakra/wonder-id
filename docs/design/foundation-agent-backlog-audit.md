@@ -4250,3 +4250,25 @@ names WonderID and ends with the send time to the second, in UTC
 (`stampedSubject`, lib/auth/emailHook.ts). Verified: vitest lib/auth,
 lib/users, app/api/auth, modules/operations. The Gmail check waits for the
 mailbox (ID-13).
+
+## 2026-12-26 — Live check of Delete my account; new accounts on the main address
+
+With the owner's OK (decision card, 26 Dec 07:20 UTC) a throwaway account
+(luvchakra+wonderid-delete-test@gmail.com, user 225e4199…) was created on
+production, signed in and deleted through My privacy › Delete my account at
+phone width. It worked: the organization closed, the account was signed out,
+the page said no confirmation email could be sent (no mailbox yet, ID-13),
+and signing in again failed. One closed test organization
+(luvchakra-s-organization-vooced) and its audit rows stay, as agreed.
+
+Two fixes from it:
+- A new password account signing in on the main address went to
+  /organizations, which sent anyone without an organization to the manual
+  /onboarding form instead of /onboarding/start (first organization
+  created automatically). Now /onboarding/start.
+- After deleting, the organization's own sign-in page said the (closed)
+  organization "is suspended". The action now returns the main address's
+  sign-in page in production.
+
+Verified: vitest app/actions/auth.test.ts, tests/architecture (68 passed);
+typecheck and eslint clean.

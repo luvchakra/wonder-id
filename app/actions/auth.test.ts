@@ -316,7 +316,7 @@ describe("deleteAccountAction (delete my account, 26 Dec 2026)", () => {
   });
 
   it("allowed: the right password and DELETE delete the account, sign this browser out and email the old address", async () => {
-    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: true, emailed: true });
+    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: true, emailed: true, signInUrl: "/sign-in?reason=account_deleted" });
     expect(verifySignInMock).toHaveBeenCalledWith({ email: "a@example.com", password: "pw" });
     expect(deleteOwnAccountMock).toHaveBeenCalledWith("u1");
     expect(signOutMock).toHaveBeenCalledWith({ scope: "local" });
@@ -328,7 +328,7 @@ describe("deleteAccountAction (delete my account, 26 Dec 2026)", () => {
 
   it("says truthfully when the confirmation email could not be sent", async () => {
     sendPlatformEmailMock.mockResolvedValue({ ok: false, reason: "not_configured" });
-    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: true, emailed: false });
+    expect(await deleteAccountAction({ confirm: "DELETE", password: "pw" })).toEqual({ ok: true, emailed: false, signInUrl: "/sign-in?reason=account_deleted_unmailed" });
   });
 
   it("denied: signed out, or a session that isn't the browser's own", async () => {
@@ -357,7 +357,7 @@ describe("deleteAccountAction (delete my account, 26 Dec 2026)", () => {
   it("a Google-only account types its email address instead of a password", async () => {
     getUserMock.mockResolvedValue({ data: { user: { ...passwordUser, identities: [{ provider: "google" }] } } });
     expect((await deleteAccountAction({ confirm: "DELETE", email: "other@example.com" })).ok).toBe(false);
-    expect(await deleteAccountAction({ confirm: "DELETE", email: "A@Example.com" })).toEqual({ ok: true, emailed: true });
+    expect(await deleteAccountAction({ confirm: "DELETE", email: "A@Example.com" })).toEqual({ ok: true, emailed: true, signInUrl: "/sign-in?reason=account_deleted" });
     expect(verifySignInMock).not.toHaveBeenCalled();
   });
 
