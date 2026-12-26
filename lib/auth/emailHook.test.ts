@@ -112,3 +112,10 @@ describe("auth emails are plain text (no Gmail 'Show images' prompt)", () => {
     }
   });
 });
+
+describe("magic links", () => {
+  it("keep Supabase's verify link, since the callback takes a magic-link token only as the hand-off", () => {
+    const [email] = buildAuthEmails(payload("magiclink"), SUPABASE)!;
+    expect(email.action?.url).toMatch(/^https:\/\/ref\.supabase\.co\/auth\/v1\/verify\?token=pkce_abc&type=magiclink/);
+  });
+});

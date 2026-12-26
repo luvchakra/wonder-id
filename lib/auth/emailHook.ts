@@ -77,7 +77,8 @@ const NOTIFICATIONS: Record<string, string> = {
  * page with nothing signed in). Without one, Supabase's verify address.
  */
 function verifyLink(supabaseUrl: string, tokenHash: string, type: string, redirectTo?: string): string {
-  if (redirectTo) {
+  // A magic link stays on Supabase's address: /auth/callback takes a magic-link token only as the main-address hand-off.
+  if (redirectTo && type !== "magiclink") {
     try {
       const target = new URL(redirectTo);
       if (target.protocol === "https:" || target.hostname === "localhost") {
