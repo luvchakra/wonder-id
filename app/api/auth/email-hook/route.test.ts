@@ -70,7 +70,7 @@ describe("POST /api/auth/email-hook", () => {
       sendPlatformEmailMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
       afterCallbacks.length = 0;
       const pending = POST(request(body));
-      await vi.advanceTimersByTimeAsync(3_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       const res = await pending;
       expect(res.status).toBe(200);
       expect(afterCallbacks).toHaveLength(1);
