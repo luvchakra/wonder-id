@@ -1270,3 +1270,15 @@ allows HTML but fails on any image not by `cid:` or any remote resource.
 Verified: `npx vitest run modules/operations tests/architecture
 modules/integrations/framework` 35 files, 591 tests pass; typecheck and
 eslint clean.
+
+## 2026-12-26 — Built-in e-mail logo under 3 KB
+
+Gmail shows an attachment paperclip for larger inline pictures (WonderApps
+review). The built-in logo was 307 x 64, 3,587 bytes. Now 288 x 60, 32
+colours, 2,646 bytes, shown at 144 x 30 (`LOGO_HEIGHT` 30). New test in
+`emailBrand.test.ts` keeps it under 3 KB. An uploaded logo (Platform Admin ›
+Branding) is sent as uploaded; none is uploaded today. Verified:
+`npx vitest run modules/operations lib/auth app/api/auth
+tests/architecture/email-plain-text.test.ts` 186/186, eslint clean. Account
+email hook covers sign-up, recovery, email change, invite, magic link, OTP,
+reauthentication and security notices; it stays off until a mailbox is saved.
