@@ -4272,3 +4272,14 @@ Two fixes from it:
 
 Verified: vitest app/actions/auth.test.ts, tests/architecture (68 passed);
 typecheck and eslint clean.
+
+## 2026-12-26 — Email hook answers within Supabase's 5-second limit
+
+Supabase drops a Send Email Hook call after 5 s (another app had to switch
+its hook off for this). Measured on production: a cold request to the route
+took 2.8 s just to answer 401, and a GoDaddy SMTP send adds TLS, AUTH and
+DATA round trips. The route now waits 3 s for the real send result; if the
+send is still running it answers 200 (accepted) and finishes in `after()`,
+logging a late failure. Quick failures (no mail server, send refused) still
+answer an error, so the page says the email wasn't sent. Verified: route
+tests 7/7 (new slow-server test with fake timers), eslint, typecheck.
