@@ -3259,7 +3259,10 @@ Differences found:
     page" at /not-allowed instead of an error.
   - sign-in screenshot baseline: stale. PR 335 put the free-until notice in the sign-in footer. Local
     (`-linux`) and GitHub (`-github`) baselines re-recorded; the Vercel ones are left for its next hand run.
-- Browser tests no longer hold a release (owner, 27 Dec: a platform-admin switch, default off); unit tests
-  and the final check do. A browser failure turns the run red.
+- Owner decision (27 Dec, in WonderApps): automatic tests are optional per app, switched on the portal,
+  off by default; with them off a version goes live once built. Took the refreshed WonderApps files
+  (HUB-51): `release.mjs` (unchanged copy), `release-tests.yml`, `release-start.yml`, and the
+  `TESTS_HOLD` / `BESIDE` flow in `release.yml` and `release-approved.yml`. The unit and browser tests
+  live in one reusable `release-suite.yml`, called by both.
 - Final check: real build via Vercel Trusted Sources when the rule exists (adding it is waiting on the
   owner; auto mode stopped it), otherwise the copy. The bypass-secret path is removed.

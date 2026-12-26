@@ -1,5 +1,6 @@
-# Every new version of main, from the tests to the live site, with a change request in the WonderApps
-# portal. The stages and what to do when one stops: docs/releases.md.
+# Every new version of main, to the live site, with a change request in the WonderApps portal. The tests
+# run here only when the portal's switches say they may stop a release; otherwise they run beside the
+# live version (release-tests.yml). The stages and what to do when one stops: docs/releases.md.
 #
 # Vercel builds each merge to main. Once the "Release gate" deployment check is on the project, it keeps
 # the build off id.wonderapps.biz until the commit status "Release gate" is green. This workflow tests
@@ -54,6 +55,8 @@ jobs:
       ours: ${{ steps.which.outputs.ours }}
       change_id: ${{ steps.open.outputs.CHANGE_ID }}
       skip: ${{ steps.open.outputs.SKIP }}
+      tests_hold: ${{ steps.open.outputs.TESTS_HOLD }}
+      sha: ${{ env.RELEASE_SHA }}
     steps:
       - name: What Vercel said
         env:
@@ -97,121 +100,66 @@ jobs:
 
   # ---- Stage 2: the tests, on a fresh build of this commit with a throwaway database built from
   # supabase/migrations (as e2e-local.yml). Test data only; nothing touches the live database.
-  unit:
-    name: Unit tests
+  # ---- Stage 2, only when the app's switches on the portal's CI/CD page say its tests may stop a release.
+  # Otherwise the version goes live now, and release-tests.yml runs whatever is switched on beside it.
+  tests:
+    name: Tests
     needs: open
-    if: needs.open.outputs.ours == 'true' && needs.open.outputs.skip == 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_SHA }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: npx vitest run --reporter=dot --reporter=junit --outputFile.junit=reports/unit.xml
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-reports-unit
-          path: reports/
-          if-no-files-found: ignore
-          retention-days: 90
-
-  browser:
-    name: Browser tests
-    needs: open
-    if: needs.open.outputs.ours == 'true' && needs.open.outputs.skip == 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # Four jobs, each with its own database and one worker, as e2e-local.yml (shared E2E users).
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_SHA }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Start the throwaway database
-        run: scripts/e2e-local-db.sh start "$GITHUB_ENV"
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium >/dev/null
-      - name: Build the app
-        run: bash scripts/write-version.sh "$RELEASE_SHA" && npm run build >/dev/null
-      - name: Start the app
-        run: |
-          OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
-          for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
-          echo "The app did not start"; tail -50 /tmp/e2e-server.log; exit 1
-      # The read-only release checks against this copy too. Stage 3 uses this report only if Vercel does
-      # not let the checks into its own build (Trusted Sources rule missing; docs/releases.md).
-      - name: Release checks on this copy
-        if: matrix.shard == 1
-        continue-on-error: true
-        env:
-          SMOKE_URL: http://localhost:3100
-          SMOKE_REPORT: reports/candidate-copy.json
-        run: npx playwright test -c playwright.smoke.config.ts
-      - name: Run the suite
-        env:
-          SHARD: ${{ matrix.shard }}
-          E2E_BASE_URL: http://localhost:3100
-          E2E_SNAPSHOT_ENV: github
-          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/browser-${{ matrix.shard }}.json
-        run: npx playwright test --shard="$SHARD/4" --workers=1 --reporter=line,json
-      - name: Server errors
-        if: failure()
-        run: grep -E "⨯|Error" /tmp/e2e-server.log | grep -v "aborted" | sort | uniq -c | sort -rn | head -40 || true
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-reports-browser-${{ matrix.shard }}
-          path: reports/
-          if-no-files-found: ignore
-          retention-days: 90
-      - name: Stop the throwaway database
-        if: always()
-        run: scripts/e2e-local-db.sh stop
+    if: needs.open.outputs.ours == 'true' && needs.open.outputs.skip == 'false' && needs.open.outputs.tests_hold == 'true'
+    uses: ./.github/workflows/release-suite.yml
+    with:
+      sha: ${{ needs.open.outputs.sha }}
 
   release:
     name: Release
-    needs: [open, unit, browser]
+    needs: [open, tests]
     if: always() && needs.open.result == 'success' && needs.open.outputs.ours == 'true' && needs.open.outputs.skip == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      statuses: write
-      id-token: write
+      statuses: write # the gate
+      actions: write # starts release-tests.yml
+      id-token: write # the portal, and Vercel's Trusted Sources for the final check
     env:
       CHANGE_ID: ${{ needs.open.outputs.change_id }}
+      TESTS_HOLD: ${{ needs.open.outputs.tests_hold }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
+        if: env.TESTS_HOLD != 'true'
+        with:
+          node-version: "22"
+
+      # ---- Stages 2 and 3 only when the tests may stop a release (TESTS_HOLD, from the portal's switches).
+      - if: env.TESTS_HOLD == 'true'
+        uses: ./.github/actions/setup
+      - if: env.TESTS_HOLD == 'true'
+        uses: actions/download-artifact@v4
         with:
           pattern: release-reports-*
           path: reports
           merge-multiple: true
-      # Browser tests don't hold a release (Kunal, 27 Dec 2026: a platform-admin switch, off by default).
-      # Their failure turns this run red at the end, which GitHub emails. Unit tests always hold it.
       - name: Report the tests
+        if: env.TESTS_HOLD == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          OUTCOME: ${{ needs.unit.result == 'success' && 'success' || 'failure' }}
-        run: node scripts/release.mjs stage test "$OUTCOME" --suite "Unit tests=reports/unit.xml"
+          OUTCOME: ${{ needs.tests.result == 'success' && 'success' || 'failure' }}
+        run: |
+          node scripts/release.mjs stage test "$OUTCOME" --suite "Unit tests=reports/unit.xml" \
+            --suite "Browser tests, part 1=reports/browser-1.json" --suite "Browser tests, part 2=reports/browser-2.json" \
+            --suite "Browser tests, part 3=reports/browser-3.json" --suite "Browser tests, part 4=reports/browser-4.json"
 
       # ---- Stage 3: the exact version that will go live, at its own address. Vercel lets the checks in
-      # by this run's GitHub identity (Trusted Sources, tests/smoke/fixtures.ts). If it doesn't yet, the
-      # same checks ran on a copy of this commit in stage 2 and their report is used.
-      - run: npx playwright install --with-deps chromium >/dev/null
+      # by this run's GitHub identity (Trusted Sources, tests/smoke/fixtures.ts). If it doesn't, the same
+      # checks ran on a copy of this commit in stage 2 and their report is used.
+      - if: env.TESTS_HOLD == 'true'
+        run: npx playwright install --with-deps chromium >/dev/null
       - name: Final check starts
+        if: env.TESTS_HOLD == 'true'
         run: |
           pass=$(curl -sf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fgithub.com%2Fluvchakra" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>process.stdout.write(JSON.parse(d).value))')
           echo "::add-mask::$pass"
@@ -221,6 +169,7 @@ jobs:
           node scripts/release.mjs stage candidate running --site "$CANDIDATE_URL"
       - name: Final check
         id: candidate
+        if: env.TESTS_HOLD == 'true'
         continue-on-error: true
         env:
           SMOKE_URL: ${{ env.CANDIDATE_URL }}
@@ -233,6 +182,7 @@ jobs:
             node -e 'const r=require("./reports/candidate.json"); process.exit(r.stats && !r.stats.unexpected ? 0 : 1)'
           fi
       - name: Report the final check
+        if: env.TESTS_HOLD == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs stage candidate "${{ steps.candidate.outcome }}" --site "$CANDIDATE_URL" --note "Checked on $CANDIDATE_SITE" --suite "Checks of the new version=reports/candidate.json"
@@ -245,40 +195,27 @@ jobs:
       - name: Wait for the live address to switch
         if: env.GO == 'true'
         run: node scripts/release.mjs await-live
+      - name: It is live
+        if: env.GO == 'true'
+        run: node scripts/release.mjs stage golive success
 
-      # ---- Stage 5: the live site.
-      - name: Live check starts
-        if: env.GO == 'true'
-        run: node scripts/release.mjs stage golive success && node scripts/release.mjs stage live running
-      - name: Live check
-        id: live
-        if: env.GO == 'true'
-        continue-on-error: true
+      # ---- Stage 5 runs on its own (release-tests.yml), so the next release doesn't wait for it.
+      - name: Start what runs beside it
+        if: env.BESIDE == 'true'
         env:
-          SMOKE_URL: ${{ env.LIVE_URL }}
-          SMOKE_REPORT: reports/live.json
-        run: npx playwright test -c playwright.smoke.config.ts
-      - name: Report the live check
-        if: env.GO == 'true'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/release.mjs stage live "${{ steps.live.outcome }}" --site "$LIVE_URL" --suite "Checks of the live site=reports/live.json"
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-tests.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$RELEASE_SHA"
 
       - name: Say so if the run itself died
-        if: (failure() || cancelled()) && env.REPORTED != 'true'
+        if: (failure() || cancelled()) && env.REPORTED != 'true' && env.BESIDE == ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs abort
       - name: Keep the reports
-        if: always()
+        if: always() && env.TESTS_HOLD == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: release-CHG-${{ env.CHANGE_ID }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: reports/
           retention-days: 90
           if-no-files-found: ignore
-      - name: Browser tests failed (they didn't hold the release)
-        if: always() && needs.browser.result != 'success'
-        run: |
-          echo "::error::The browser tests failed (${{ needs.browser.result }}). They don't hold a release; fix them before the next one."
-          exit 1
