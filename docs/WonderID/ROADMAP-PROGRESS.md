@@ -8,7 +8,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 
 | # | Phase | Progress |
 |---|---|---|
-| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 81% |
+| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 82% |
 | 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
 | 4 | [Provisioning](#4-provisioning) | `██████░░░░` 62% |
@@ -22,12 +22,13 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
 | 13 | [Release readiness](#13-release-readiness) | `█████████░` 94% |
 
-## 1. Foundation, sign-in and identity — 81%
+## 1. Foundation, sign-in and identity — 82%
 
 - ✅ Organizations, own web addresses and branding
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
 - ✅ Product branding set in the vendor console: name, logo, icon, colours, words, support email (used across pages, the installed app and emails)
 - ✅ Organization addresses and environments (dev, test, staging)
+- ✅ One sign-in on the main address carries into the organization's own address
 - ✅ Sign-in: password, Google
 - 🔶 Sign-in with Microsoft and LinkedIn (app ready; provider keys pending)
 - 🔶 Sign-up confirmation and password-reset emails sent through the GoDaddy mailbox (app ready; mail settings pending)

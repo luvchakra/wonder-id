@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * Owner request (2026-10-13): no list of organizations on the main address.
- * A signed-in person is sent straight to their organization's own address
- * (sessions are per address, so its sign-in): the one they last used,
+ * A signed-in person is sent straight to their organization's own address,
+ * through the session hand-off (app/auth/handoff, 26 Dec 2026) so they need
+ * not sign in again there: the one they last used,
  * else their first. Someone with no organization creates one; a platform
  * administrator with none goes to the vendor console. Only the person's own
  * active memberships are considered (my_memberships).
@@ -30,5 +31,5 @@ export default async function OrganizationsPage() {
   const target = mine.find((m) => m.tenantId === last) ?? mine[0];
   const url = await urlForTenant(target.slug);
   // Without organization addresses (local runs), the product is served here.
-  redirect(url ? `${url}/sign-in` : "/");
+  redirect(url ? `${url}/auth/handoff` : "/");
 }

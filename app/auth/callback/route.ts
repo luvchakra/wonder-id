@@ -7,6 +7,7 @@ import { supabaseServer } from "@/lib/db/supabaseServer";
 import { getFullActiveSsoConnectionByDomain, provisionSsoMembership } from "@/lib/auth/sso";
 import { TENANT_COOKIE_NAME, getTenantContext } from "@/lib/tenant/getTenantContext";
 import { SESSION_LAST_SEEN_COOKIE, SESSION_STARTED_COOKIE } from "@/lib/tenant/sessionSecurity";
+import { HANDOFF_COOKIE, handoffMatches, requestBase } from "@/lib/auth/sessionHandoff";
 
 /**
  * True only for a same-origin relative path — rejects a protocol-relative
@@ -66,15 +67,28 @@ export function isSsoAuthenticated(user: Pick<User, "app_metadata" | "identities
  * on this environment's connected project. Flagged per the backlog's own
  * stop-and-report allowance rather than fabricated/claimed as tested.
  */
+
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const providerError = request.nextUrl.searchParams.get("error");
+  const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const supabase = await supabaseServer();
 
   let exchangeFailed = false;
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     exchangeFailed = !!error;
+  } else if (tokenHash) {
+    // A hand-off from the main address (app/auth/handoff): the token is
+    // used only by the browser that started it, whose nonce cookie matches.
+    const started = handoffMatches(request.cookies.get(HANDOFF_COOKIE)?.value, request.nextUrl.searchParams.get("handoff"));
+    (await cookies()).delete({ name: HANDOFF_COOKIE, path: "/auth/callback" });
+    if (started && request.nextUrl.searchParams.get("type") === "magiclink") {
+      const { error } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
+      exchangeFailed = !!error;
+    } else {
+      exchangeFailed = true;
+    }
   }
 
   const {
@@ -84,7 +98,7 @@ export async function GET(request: NextRequest) {
   if (!user?.email) {
     // A failed or cancelled social/SSO round trip lands here with no
     // session; say so on /sign-in rather than silently showing the form.
-    const signIn = new URL("/sign-in", request.url);
+    const signIn = new URL("/sign-in", requestBase(request));
     const reason = signInFailureReason(providerError, exchangeFailed);
     if (reason) signIn.searchParams.set("reason", reason);
     return NextResponse.redirect(signIn);
@@ -96,7 +110,7 @@ export async function GET(request: NextRequest) {
   const host = await getHostTenant();
   const refused = await refuseNonMemberOnTenantAddress(supabase, host, user.id);
   if (refused) {
-    const signIn = new URL("/sign-in", request.url);
+    const signIn = new URL("/sign-in", requestBase(request));
     signIn.searchParams.set("reason", host.tenant && host.tenant.status === "active" ? "not_member" : "unavailable");
     return NextResponse.redirect(signIn);
   }
@@ -123,7 +137,7 @@ export async function GET(request: NextRequest) {
   // stamping.
   const next = request.nextUrl.searchParams.get("next");
   if (isSafeRelativeNextPath(next)) {
-    return NextResponse.redirect(new URL(next, request.url));
+    return NextResponse.redirect(new URL(next, requestBase(request)));
   }
 
   // Only an SSO sign-in can join the organization that owns the domain;
@@ -145,7 +159,7 @@ export async function GET(request: NextRequest) {
         secure: process.env.NODE_ENV === "production",
         path: "/",
       });
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL("/", requestBase(request)));
     }
   }
 
@@ -161,5 +175,5 @@ export async function GET(request: NextRequest) {
   // /onboarding/start, which gives a brand-new account its first
   // organization (or falls back to /onboarding for invitations).
   const ctx = await getTenantContext();
-  return NextResponse.redirect(new URL(ctx.tenantId ? "/" : "/onboarding/start", request.url));
+  return NextResponse.redirect(new URL(ctx.tenantId ? "/" : "/onboarding/start", requestBase(request)));
 }
