@@ -4637,3 +4637,30 @@ Verified: `npx vitest run modules/ui/FreeUntilNotice.test.tsx modules/ui/help`
 21/21; eslint clean on changed files; `tests/e2e/welcome.spec.ts -g free-until`
 1/1 against a local dev server; screenshots of hero and sign-up at 1280 and
 390 wide.
+
+## 2026-12-26 — Paid prices and checkout hidden until 31 March 2027
+
+Owner decision (ID-34, via WonderApps, 26 Dec: "yes" to hiding the $499 and
+$1,499 prices and paid checkout until April). The date moved to
+`modules/billing/freePeriod.ts` (`isFreePeriod()`), shared by:
+- landing pricing (`app/welcome/Pricing.tsx`, `freePeriod` prop): Free and
+  Enterprise only, no period or currency toggle, heading "Free until 31
+  March 2027."; billing_prices is not read; the "Pay with Stripe or
+  Razorpay" What's new card is hidden;
+- Settings › Billing: no "Choose a plan" card;
+- `startCheckout()` (modules/billing/service.ts) refuses with 409
+  FREE_PERIOD before touching the database or a provider, so the API
+  refuses too, not only the UI.
+Everything returns on 1 April 2027 IST without a code change (landing page
+revalidates hourly). Not changed: the Terms' "Plans, fees and taxes"
+section, and the environment order form in Manage organizations (test
+payments only; no money moves).
+
+Verified: `npx vitest run modules/billing modules/ui/FreeUntilNotice.test.tsx
+modules/ui/help` 61/61 (new `modules/billing/freePeriod.test.ts`: refusal
+during the period, normal path after); eslint and typecheck clean;
+`tests/e2e/welcome.spec.ts -g "free|pricing"` 2 passed, 1 skipped (the paid
+catalogue test, skipped only until the date) on a local dev server;
+`trust-compliance.spec.ts` billing test now expects FREE_PERIOD (needs the
+E2E database; runs nightly). Screenshot of pricing at 1280 and 390 wide, no
+horizontal overflow.

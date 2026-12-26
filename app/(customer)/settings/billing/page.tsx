@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Card, CardBody, CardHeader, EmptyState, FreeUntilNotice, TableContainer, Td, Th, Thead, Tr, type BadgeTone } from "@/modules/ui";
+import { isFreePeriod } from "@/modules/billing/freePeriod";
 import { getBillingOverview } from "@/modules/billing/service";
 import { defaultCurrencyFor, formatMoney, planLabel } from "@/modules/billing/rules";
 import { PLAN_DEFAULTS } from "@/modules/platform-admin/service";
@@ -147,7 +148,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </Card>
       </div>
 
-      {canManage && !paid ? (
+      {/* No paid checkout during the free period (owner, 2026-12-26); startCheckout refuses it too. */}
+      {canManage && !paid && !isFreePeriod() ? (
         <Card>
           <CardHeader title="Choose a plan" description="Billed in advance; cancel any time, effective at the end of the paid period." />
           <CardBody>

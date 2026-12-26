@@ -816,11 +816,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     id: "billing",
     title: "Billing: plans, payment and invoices",
     category: "Settings",
-    updated: "2026-12-25",
+    updated: "2026-12-26",
     summary:
       "WonderID is free to use until 31 March 2027; payment plans will be published after that. Choose or change your plan in Administration › Organization Settings › Billing & Subscription; you pay on Stripe's or Razorpay's secure page and WonderID never sees card or bank details.",
     body: [
-      "WonderID is free to use until 31 March 2027. Payment plans will be published after that. Until then, use it, enjoy it and tell us what you think with the notice's Send feedback link. The Billing page, the sign-up page and the home page show the same notice.",
+      "WonderID is free to use until 31 March 2027. Payment plans will be published after that. Until then, use it, enjoy it and tell us what you think with the notice's Send feedback link. The Billing page, the sign-up page and the home page show the same notice. Until then, paid plans and their prices are hidden and no paid plan can be bought; the rest of this article applies once payment plans are published.",
       "Billing shows your plan, its status, your usage against the plan's limits, and your invoices. Viewing needs the View billing permission; choosing a plan, paying, cancelling or changing billing details needs Manage billing.",
       "Add your billing details first: the legal entity to invoice, its country and, for tax, a GSTIN (India) or VAT number (EU/UK). Indian prices include 18% GST; invoices show CGST and SGST for a supply within the supplier's state, or IGST otherwise, and carry a consecutive invoice number.",
       "Payments in Indian rupees go through Razorpay (cards, UPI, net banking and RBI e-mandates); US dollars and euros go through Stripe. After paying, your plan changes as soon as the provider confirms the payment, usually within a minute. If online payment isn't set up for your deployment, the page says so and points you to your WonderID account team.",

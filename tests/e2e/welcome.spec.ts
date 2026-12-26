@@ -28,7 +28,26 @@ test.describe("landing page (signed out)", () => {
     await expect(page.getByRole("heading", { name: "Sign in to WonderID" })).toBeVisible();
   });
 
+  // Until 31 March 2027 (owner, 2026-12-26) paid plans and prices are hidden; after it the catalogue test below applies again.
+  const freePeriod = Date.now() <= Date.parse("2027-03-31T23:59:59+05:30");
+
+  test("during the free period, pricing shows only Free and Enterprise, with no paid price", async ({ page }) => {
+    await page.goto("/#pricing");
+    const pricing = page.locator("#pricing");
+    if (!freePeriod) {
+      await expect(pricing.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
+      return;
+    }
+    await expect(pricing.getByRole("heading", { name: "Free until 31 March 2027." })).toBeVisible();
+    for (const plan of ["Free", "Enterprise"]) await expect(pricing.getByRole("heading", { name: plan, exact: true })).toBeVisible();
+    for (const plan of ["Pro", "Max"]) await expect(pricing.getByRole("heading", { name: plan, exact: true })).toHaveCount(0);
+    await expect(pricing.getByText(/^(\$|₹|€)[1-9][\d,]*$/)).toHaveCount(0);
+    await expect(pricing.getByRole("button", { name: "Yearly" })).toHaveCount(0);
+    await expect(pricing.getByRole("link", { name: "Talk to us" })).toHaveAttribute("href", /^mailto:/);
+  });
+
   test("pricing shows the billing catalogue's plans, by period and currency", async ({ page }) => {
+    test.skip(freePeriod, "Paid plans are hidden until 31 March 2027 (owner decision, 2026-12-26)");
     await page.goto("/#pricing");
     const pricing = page.locator("#pricing");
     await expect(pricing.getByRole("heading", { name: "Start free. Pay as you grow." })).toBeVisible();
@@ -51,7 +70,6 @@ test.describe("landing page (signed out)", () => {
   });
 
   test("the free-until-31-March-2027 notice shows on the landing page and sign-up, then goes", async ({ page }) => {
-    const freePeriod = Date.now() <= Date.parse("2027-03-31T23:59:59+05:30");
     for (const path of ["/", "/sign-up"]) {
       await page.goto(path);
       const note = page.getByRole("note", { name: "Free to use" }).first();

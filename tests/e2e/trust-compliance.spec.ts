@@ -69,7 +69,12 @@ test.describe.serial("trust and compliance", () => {
     expect(profile.tenantId).not.toBe("00000000-0000-0000-0000-000000000000");
 
     const checkout = await request.post("/api/v1/billing/checkout", { data: { priceId: "pro_month_inr" } });
-    if (checkout.status() !== 200) {
+    // Free until 31 March 2027 (owner, 2026-12-26): no plan picker, and the server refuses any paid checkout.
+    if (Date.now() <= Date.parse("2027-03-31T23:59:59+05:30")) {
+      await expect(page.getByRole("heading", { name: "Choose a plan" })).toHaveCount(0);
+      expect(checkout.status()).toBe(409);
+      expect((await checkout.json()).error.code).toBe("FREE_PERIOD");
+    } else if (checkout.status() !== 200) {
       expect([409, 503]).toContain(checkout.status());
       expect(["PROVIDER_NOT_CONFIGURED", "SUBSCRIPTION_EXISTS", "CHECKOUT_IN_PROGRESS"]).toContain((await checkout.json()).error.code);
     }

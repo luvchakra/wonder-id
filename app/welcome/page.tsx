@@ -49,6 +49,7 @@ import usersDesktopLight from "@/assets/product/users-desktop-light.png";
 import { PLAN_DEFAULTS } from "@/modules/platform-admin/service";
 import { listPublicPrices } from "@/modules/billing/service";
 import { Pricing, type PublicPrice } from "./Pricing";
+import { FREE_UNTIL_LABEL, isFreePeriod } from "@/modules/billing/freePeriod";
 import { listCareerJobs } from "@/modules/careers/wonderjobs";
 import { JobList } from "@/app/careers/JobList";
 import { BrandName } from "@/modules/ui/BrandContext";
@@ -472,7 +473,8 @@ async function loadPrices(): Promise<PublicPrice[] | null> {
 }
 
 export default async function WelcomePage() {
-  const [prices, jobs, brand] = await Promise.all([loadPrices(), listCareerJobs(), getBrand()]);
+  const freePeriod = isFreePeriod();
+  const [prices, jobs, brand] = await Promise.all([freePeriod ? Promise.resolve(null) : loadPrices(), listCareerJobs(), getBrand()]);
   return (
     <>
       {/* ---------------------------------------------------------- hero */}
@@ -981,7 +983,7 @@ export default async function WelcomePage() {
             </p>
           </div>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {WHATS_NEW.map((item) => (
+            {WHATS_NEW.filter((item) => !(freePeriod && item.tag === "Billing")).map((item) => (
               <li key={item.title} className="rounded-xl border border-border bg-card p-5">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{item.tag}</p>
                 <h3 className="mt-2 text-base font-semibold text-foreground">{item.title}</h3>
@@ -1022,15 +1024,16 @@ export default async function WelcomePage() {
           <div className="max-w-2xl">
             <SectionLabel>Pricing</SectionLabel>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
-              Start free. Pay as you grow.
+              {freePeriod ? `Free until ${FREE_UNTIL_LABEL}.` : "Start free. Pay as you grow."}
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Every plan has the whole product. Choose by how many people, agents and integrations
-              you govern, and how long you need to keep audit history.
+              {freePeriod
+                ? "Use the whole product free while we gather feedback. Payment plans will be published after that."
+                : "Every plan has the whole product. Choose by how many people, agents and integrations you govern, and how long you need to keep audit history."}
             </p>
           </div>
           <FreeUntilNotice className="mt-8 max-w-3xl" />
-          <Pricing prices={prices} limits={PLAN_DEFAULTS} />
+          <Pricing prices={prices} limits={PLAN_DEFAULTS} freePeriod={freePeriod} />
         </div>
       </section>
 
