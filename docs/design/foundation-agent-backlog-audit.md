@@ -4159,3 +4159,14 @@ Playwright against the local throwaway database: `tenant-address.spec.ts`
 (two new tests: main-address sign-in lands signed in on the organization's
 address; a hand-off link opened in another browser is refused), `auth.spec.ts`
 and `multi-org-isolation.spec.ts`, 62/62 passed.
+## 2026-12-26 — Sign-up password length on the server; security.txt policy link
+
+`signUpAction` refused nothing under 8 characters; only the form's
+`minLength` did, and Supabase's own minimum is 6. It now returns "Use at least
+8 characters." before calling Supabase (`MIN_PASSWORD_LENGTH`;
+`app/actions/auth.test.ts`, 24 pass). Supabase's live setting stays 6 until
+the owner approves raising it (a direct API sign-up still accepts 6).
+`public/.well-known/security.txt` named `/help` as its Policy, which needs a
+session; it now names `/privacy#security`, and that section says how to
+report a vulnerability. `tests/e2e/trust-compliance.spec.ts` checks the link
+opens signed out.

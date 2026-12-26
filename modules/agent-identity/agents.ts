@@ -195,6 +195,24 @@ export async function listAgents(tenantId: string, filter?: AgentFilter): Promis
  * change (matching `createOrUpdateFinding()`'s own discipline of only
  * auditing a genuinely new state, not every re-evaluation refresh).
  */
+/**
+ * The names and page numbers of a set of agents, for lists in other modules
+ * that hold agent ids (a campaign's items). One query, read as the user under
+ * RLS and filtered by tenant (§14, §15.1 #4). Unknown ids are left out.
+ */
+export async function getAgentLabels(tenantId: string, agentIds: string[]): Promise<Record<string, { name: string; ref: number | null }>> {
+  const ids = [...new Set(agentIds.filter(Boolean))];
+  if (ids.length === 0) return {};
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.from("agents").select("id, agent_name, display_name, ref").eq("tenant_id", tenantId).in("id", ids);
+  if (error) throw new ApiError(500, "QUERY_FAILED", error.message);
+  const labels: Record<string, { name: string; ref: number | null }> = {};
+  for (const a of (data ?? []) as Array<{ id: string; agent_name: string; display_name: string | null; ref: number | null }>) {
+    labels[a.id] = { name: a.display_name || a.agent_name, ref: a.ref ?? null };
+  }
+  return labels;
+}
+
 export async function updateAgentRiskScore(tenantId: string, agentId: string, riskScore: number): Promise<void> {
   const supabase = supabaseServiceRole();
   const { error } = await supabase

@@ -731,6 +731,7 @@ Newest first.
 | Date | What changed |
 |---|---|
 | 26 Dec 2026 | Signing in on the main address (Google, Microsoft or password) now carries you into your organization already signed in, instead of showing its sign-in page again. |
+| 26 Dec 2026 | On a phone, the links in the Policies, Integrations, Agents, Risk and Discovery lists and on a review campaign open again when tapped. A campaign's agent items show the agent's name. Sign-up refuses passwords under 8 characters on the server too. security.txt points to the Privacy page's Security section, which says how to report a vulnerability. |
 | 26 Dec 2026 | Emails show the product logo from Branding at the top. It travels inside the email, so Gmail shows it without asking to "Show images". |
 | 25 Dec 2026 | Vendor console › Branding: the product name, logo, icon, colours and words are set in one place, and every page, the installed app and every email follow them. Global Configuration is now its own page beside it. |
 | 25 Dec 2026 | The home page, sign-up and Billing say WonderID is free to use until 31 March 2027, that payment plans will be published after that, and invite feedback. |

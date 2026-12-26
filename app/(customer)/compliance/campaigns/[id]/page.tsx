@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { requirePermission } from "@/lib/rbac/requirePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getCampaign, getCampaignMetrics, listCampaignItemsPage } from "@/modules/certification-compliance/service";
+import { getAgentLabels } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { CampaignItemsTable } from "./CampaignItemsTable";
 import { EvidenceDrawerClient } from "./EvidenceDrawerClient";
@@ -39,6 +40,8 @@ export default async function CampaignItemsPage({ params, searchParams }: { para
   ]);
   if (!campaign) notFound();
   const items = page.rows;
+  // An agent's item shows the agent's name, not its id: one query for the page's agents.
+  const agentLabels = await getAgentLabels(ctx.tenantId!, items.flatMap((i) => (i.agentId && !i.identityId ? [i.agentId] : [])));
 
   return (
     <div className="space-y-4">
@@ -73,7 +76,7 @@ export default async function CampaignItemsPage({ params, searchParams }: { para
           {page.total === 0 && !sp.items_q ? (
             <EmptyState title={campaign.buildStatus === "building" ? "Building…" : "No items in this campaign"} />
           ) : (
-            <CampaignItemsTable items={items} totalCount={page.total} currentUserId={ctx.userId} />
+            <CampaignItemsTable items={items} totalCount={page.total} currentUserId={ctx.userId} agentLabels={agentLabels} />
           )}
         </CardBody>
       </Card>
