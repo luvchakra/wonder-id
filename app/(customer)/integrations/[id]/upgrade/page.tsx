@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { previewConnectionUpgrade } from "@/modules/integrations/framework/catalog";
 import type { UpgradeArea } from "@/modules/integrations/framework/upgrade";
@@ -26,7 +26,7 @@ export default async function UpgradeConnectionPage({ params, searchParams }: { 
   const { version, failed } = search;
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

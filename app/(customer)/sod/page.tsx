@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listAccessConflictRules, listEntitlementsForTenant, listPolicies, listSoDRules } from "@/modules/access-governance/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Card, EmptyState, ObjectActionsMenu, TableContainer, Td, Th, Thead, Tr } from "@/modules/ui";
@@ -20,7 +20,7 @@ const STATUS: Record<string, { label: string; tone: "success" | "warning" | "neu
 export default async function SoDRulesPage() {
   let ctx;
   try {
-    ctx = await requirePermission("policy.read");
+    ctx = await requirePagePermission("policy.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

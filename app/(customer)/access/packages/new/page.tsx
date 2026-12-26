@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { listAccountableHumans } from "@/modules/agent-identity/service";
 import { Card, CardBody, CardHeader } from "@/modules/ui";
@@ -12,7 +12,7 @@ import { PackageForm } from "../PackageForms";
 export default async function NewPackagePage() {
   let ctx;
   try {
-    ctx = await requirePermission("access.manage");
+    ctx = await requirePagePermission("access.manage");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

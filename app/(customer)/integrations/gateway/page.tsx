@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { listConnectorTraffic, TRAFFIC_PAGE_SIZE } from "@/modules/integrations/service";
 import { Card, CardHeader, CardBody, EmptyState, LinkButton, TableContainer, Thead, Th, Td, Tr } from "@/modules/ui";
@@ -15,7 +15,7 @@ import { formatBytes, formatCount, formatDuration, last24Hours } from "./format"
 export default async function GatewayPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

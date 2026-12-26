@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { listRuntimeEvents, getDid, compareShouldCanDid } from "@/modules/runtime-assurance/service";
 import { getAgent } from "@/modules/agent-identity/service";
@@ -59,7 +59,7 @@ export default async function AgentRuntimePage({ params }: { params: Promise<{ a
   const { agentId: raw } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("runtime.read");
+    ctx = await requirePagePermission("runtime.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

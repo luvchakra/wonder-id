@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getRogueAccessTrend, listOpenAccessFindingsPage } from "@/modules/risk/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { TrendChart } from "@/modules/ui/charts.lazy";
@@ -27,7 +27,7 @@ const TREND_SERIES = [
 export default async function RogueAccountsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("risk.read");
+    ctx = await requirePagePermission("risk.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

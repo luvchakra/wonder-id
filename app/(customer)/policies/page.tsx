@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listPolicies } from "@/modules/access-governance/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { POLICY_TARGET_TYPES, type PolicyTargetType } from "@/lib/shared/types/access-governance";
@@ -22,7 +22,7 @@ const TARGET_LABEL: Record<PolicyTargetType, string> = {
 export default async function PoliciesPage() {
   let ctx;
   try {
-    ctx = await requirePermission("policy.read");
+    ctx = await requirePagePermission("policy.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

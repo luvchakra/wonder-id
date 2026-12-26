@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { listPrivilegedAccounts, listVaultCredentials } from "@/modules/access-governance/service";
 import { Badge, Card, EmptyState, KpiCard, ObjectActionsMenu, TableContainer, Td, Th, Thead, Tr } from "@/modules/ui";
@@ -14,7 +14,7 @@ import { AddCredentialForm } from "./VaultForms";
 export default async function VaultPage() {
   let ctx;
   try {
-    ctx = await requirePermission("vault.read");
+    ctx = await requirePagePermission("vault.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

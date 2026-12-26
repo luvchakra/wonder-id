@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { emailDeliveryConfigured, listNotificationPreferences } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { MANDATORY_NOTIFICATION_TYPES } from "@/lib/shared/types/operations";
@@ -17,7 +17,7 @@ import { Card, CardHeader, CardBody, Badge, TableContainer, Thead, Th, Td, Tr } 
 export default async function NotificationPreferencesPage() {
   let ctx;
   try {
-    ctx = await requirePermission("notification.manage");
+    ctx = await requirePagePermission("notification.manage");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

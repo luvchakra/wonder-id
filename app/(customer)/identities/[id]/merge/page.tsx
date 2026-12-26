@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef, resolveRef } from "@/lib/refs/objectRef";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Button, Card, EmptyState } from "@/modules/ui";
@@ -14,7 +14,7 @@ import { DirectorySearch, MergeForm, type MergeRow } from "../../IdentityForms";
 export default async function MergeIdentityPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ with?: string; q?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("identity.manage");
+    ctx = await requirePagePermission("identity.manage");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getCampaign, getCampaignMetrics, listCampaignItemsPage } from "@/modules/certification-compliance/service";
 import { getAgentLabels } from "@/modules/agent-identity/service";
@@ -17,7 +17,7 @@ export default async function CampaignItemsPage({ params, searchParams }: { para
   const [{ id: rawId }, sp] = await Promise.all([params, searchParams]);
   let ctx;
   try {
-    ctx = await requirePermission("compliance.read");
+    ctx = await requirePagePermission("compliance.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

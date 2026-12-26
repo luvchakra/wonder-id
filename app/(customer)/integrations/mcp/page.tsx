@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getMcpInventory } from "@/modules/integrations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import type { McpServerInventory, McpToolOperation } from "@/lib/shared/types/integrations";
@@ -133,7 +133,7 @@ function ServerCard({ server, canDiscover }: { server: McpServerInventory; canDi
 export default async function McpInventoryPage() {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

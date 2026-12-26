@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { listAuditLogs } from "@/modules/operations/service";
 import { MAX_EXCEPTION_DAYS, SOD_CONFLICT_ACTION, listHeldAccessConflicts, listSoDRules, listSodExceptions, toSoDConflict, violationState } from "@/modules/access-governance/service";
@@ -26,7 +26,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numer
 export default async function SoDConflictsPage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("audit.read");
+    ctx = await requirePagePermission("audit.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

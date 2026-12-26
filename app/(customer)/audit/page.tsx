@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listAuditLogs } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Card, CardBody, Badge, Button, EmptyState, TextField, TableContainer, Thead, Th, Td, Tr, ObjectActionsMenu } from "@/modules/ui";
@@ -16,7 +16,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   let ctx;
   try {
-    ctx = await requirePermission("audit.read");
+    ctx = await requirePagePermission("audit.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

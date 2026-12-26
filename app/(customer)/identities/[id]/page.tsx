@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import {
   getIdentity,
   getIdentityNames,
@@ -128,7 +128,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 export default async function IdentityDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; merged?: string; unmerged?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("identity.read");
+    ctx = await requirePagePermission("identity.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

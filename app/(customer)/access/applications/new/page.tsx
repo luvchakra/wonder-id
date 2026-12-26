@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listAccountableHumans } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Card, CardBody, CardHeader } from "@/modules/ui";
@@ -11,7 +11,7 @@ import { ApplicationForm } from "../ApplicationForm";
 export default async function RegisterApplicationPage() {
   let ctx;
   try {
-    ctx = await requirePermission("access.manage");
+    ctx = await requirePagePermission("access.manage");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

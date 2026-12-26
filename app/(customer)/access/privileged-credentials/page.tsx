@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { getPrivilegedCredentialReport, parsePostureView, type CredentialPosture, type PostureView } from "@/modules/access-governance/service";
 import { Badge, Card, EmptyState, KpiCard, LinkButton, TableContainer, Td, Th, Thead, Tr } from "@/modules/ui";
@@ -35,7 +35,7 @@ const VIEW_LABEL: Record<PostureView, string> = {
 export default async function PrivilegedCredentialsPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { parseRefParam, resolveRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getDiscoveryCandidate } from "@/modules/agent-identity/service";
 import { linkDiscoveryCandidateAction, registerDiscoveryCandidateAction } from "@/app/actions/agents";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -29,7 +29,7 @@ export default async function DiscoveryCandidatePage({
   const { integrationId: rawIntegrationId, externalId } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("agent.read");
+    ctx = await requirePagePermission("agent.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

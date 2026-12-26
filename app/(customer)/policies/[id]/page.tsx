@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import Link from "next/link";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getPolicy, listPolicyExceptions, listPolicyHistory, listPolicyRules } from "@/modules/access-governance/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { addPolicyRuleAction, addPolicyExceptionAction, revokeExceptionAction } from "@/app/actions/access";
@@ -17,7 +17,7 @@ export default async function PolicyDetailPage({ params }: { params: Promise<{ i
   const { id: rawId } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("policy.read");
+    ctx = await requirePagePermission("policy.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;
