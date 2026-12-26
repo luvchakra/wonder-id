@@ -7,16 +7,18 @@ portal with its tickets, test results and history.
 | Stage | What happens | Where |
 |---|---|---|
 | Checks | Typecheck, lint, unit tests, audit and secret scan on the pull request, reported to its change request | `security.yml` (`report-start`, `report`) |
-| Tests | All unit tests, and the full browser suite in four parts, on a fresh build of the commit with a throwaway database built from `supabase/migrations` (test data only) | `release.yml` (`unit`, `browser`) |
+| Tests | All unit tests on the commit; they hold the release. The full browser suite runs beside it in four parts, on a fresh build with a throwaway database built from `supabase/migrations` (test data only). It does not hold the release (Kunal's default, until the portal's switch "Browser tests can stop a release" exists); a failure turns the run red | `release.yml` (`unit`, `browser`) |
 | Final check | The read-only checks in `tests/smoke/` against the version about to go live | `release.yml` |
 | Go live | The commit status "Release gate" turns green; Vercel then moves `id.wonderapps.biz` to it | `release.yml` |
 | Live check | The same checks against `https://id.wonderapps.biz`; then the tickets are closed | `release.yml`, `release-approved.yml` |
 
 - Only production builds of the live Vercel project (`wonder-id`) start a release. The repository
   also feeds other Vercel projects; their builds are ignored.
-- New Vercel builds are behind Vercel's sign-in. Until the pipeline is allowed in, the final check runs
-  against a copy of the same commit built on GitHub (the browser tests' first part). With
-  `VERCEL_AUTOMATION_BYPASS_SECRET` set as a repository secret it checks Vercel's own build instead.
+- New Vercel builds are behind Vercel's sign-in. The final check gets in with this run's GitHub identity
+  token (Vercel Trusted Sources: issuer `token.actions.githubusercontent.com`, audience
+  `https://github.com/luvchakra`, repository `luvchakra/wonder-id`, ref `refs/heads/main`, production),
+  sent only to the build's own address (`tests/smoke/fixtures.ts`). No key is stored. If Vercel doesn't
+  let it in, the same checks run on a copy of the commit built on GitHub, and the change request says so.
 - `/.well-known/version.json` (written at build by `scripts/write-version.sh`) holds the first 12
   characters of the commit, so the pipeline can see the switch. It is a static file, not a route, so
   it stays outside the connector-boundary rule for session-less routes and outside `proxy.ts`.

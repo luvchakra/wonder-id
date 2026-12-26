@@ -3247,3 +3247,19 @@ Differences found:
 - Left out: the "Release gate" deployment check (added after the first change request appears),
   one-click rollback (needs an unapproved hosting key), the test-site deploy (needs a Vercel token in
   GitHub).
+
+## 2026-12-26 — Release pipeline follow-ups and three stale browser tests
+
+- First release run (CHG-12) failed its test stage on three browser specs broken on main:
+  - account deletion: app fault. The redirect after deletion was `https://<BASE_APP_HOST>/sign-in`
+    whenever NODE_ENV was production, unreachable on a local or test server (http, port 3100). New
+    `mainAddressUrl()` in `lib/tenant/host.ts`: relative on the main address, otherwise the configured
+    host with the request's scheme and port (never its host name). Tests in `lib/tenant/host.test.ts`.
+  - RBAC requester on /policies: stale test. Since PR 339 the page shows "You don't have access to that
+    page" at /not-allowed instead of an error.
+  - sign-in screenshot baseline: stale. PR 335 put the free-until notice in the sign-in footer. Local
+    (`-linux`) and GitHub (`-github`) baselines re-recorded; the Vercel ones are left for its next hand run.
+- Browser tests no longer hold a release (owner, 27 Dec: a platform-admin switch, default off); unit tests
+  and the final check do. A browser failure turns the run red.
+- Final check: real build via Vercel Trusted Sources when the rule exists (adding it is waiting on the
+  owner; auto mode stopped it), otherwise the copy. The bypass-secret path is removed.

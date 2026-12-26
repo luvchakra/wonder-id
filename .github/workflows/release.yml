@@ -146,8 +146,8 @@ jobs:
           OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
           for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
           echo "The app did not start"; tail -50 /tmp/e2e-server.log; exit 1
-      # The read-only release checks against this copy too. Stage 3 uses this report while Vercel's new
-      # builds are behind its sign-in and no bypass secret is set (docs/releases.md).
+      # The read-only release checks against this copy too. Stage 3 uses this report only if Vercel does
+      # not let the checks into its own build (Trusted Sources rule missing; docs/releases.md).
       - name: Release checks on this copy
         if: matrix.shard == 1
         continue-on-error: true
@@ -188,7 +188,6 @@ jobs:
       id-token: write
     env:
       CHANGE_ID: ${{ needs.open.outputs.change_id }}
-      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -200,21 +199,24 @@ jobs:
           pattern: release-reports-*
           path: reports
           merge-multiple: true
+      # Browser tests don't hold a release (Kunal, 27 Dec 2026: a platform-admin switch, off by default).
+      # Their failure turns this run red at the end, which GitHub emails. Unit tests always hold it.
       - name: Report the tests
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          OUTCOME: ${{ needs.unit.result == 'success' && needs.browser.result == 'success' && 'success' || 'failure' }}
-        run: |
-          node scripts/release.mjs stage test "$OUTCOME" --suite "Unit tests=reports/unit.xml" \
-            --suite "Browser tests, part 1=reports/browser-1.json" --suite "Browser tests, part 2=reports/browser-2.json" \
-            --suite "Browser tests, part 3=reports/browser-3.json" --suite "Browser tests, part 4=reports/browser-4.json"
+          OUTCOME: ${{ needs.unit.result == 'success' && 'success' || 'failure' }}
+        run: node scripts/release.mjs stage test "$OUTCOME" --suite "Unit tests=reports/unit.xml"
 
-      # ---- Stage 3: the exact version that will go live. Its own address when Vercel lets the checks in
-      # (bypass secret set); otherwise the same checks ran on a copy of this commit in stage 2.
+      # ---- Stage 3: the exact version that will go live, at its own address. Vercel lets the checks in
+      # by this run's GitHub identity (Trusted Sources, tests/smoke/fixtures.ts). If it doesn't yet, the
+      # same checks ran on a copy of this commit in stage 2 and their report is used.
       - run: npx playwright install --with-deps chromium >/dev/null
       - name: Final check starts
         run: |
-          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then site="$CANDIDATE_URL"; else site="a copy of this commit (new builds are behind Vercel's sign-in)"; fi
+          pass=$(curl -sf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fgithub.com%2Fluvchakra" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>process.stdout.write(JSON.parse(d).value))')
+          echo "::add-mask::$pass"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "x-vercel-trusted-oidc-idp-token: $pass" "$CANDIDATE_URL$VERSION_PATH")
+          if [ "$code" = "200" ]; then echo "CANDIDATE_REAL=true" >> "$GITHUB_ENV"; site="the new build at its own address"; else site="a copy of this commit (Vercel answered $code to the new build's address)"; fi
           echo "CANDIDATE_SITE=$site" >> "$GITHUB_ENV"
           node scripts/release.mjs stage candidate running --site "$CANDIDATE_URL"
       - name: Final check
@@ -224,7 +226,7 @@ jobs:
           SMOKE_URL: ${{ env.CANDIDATE_URL }}
           SMOKE_REPORT: reports/candidate.json
         run: |
-          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+          if [ "$CANDIDATE_REAL" = "true" ]; then
             npx playwright test -c playwright.smoke.config.ts
           else
             test -f reports/candidate-copy.json && cp reports/candidate-copy.json reports/candidate.json
@@ -253,7 +255,6 @@ jobs:
         if: env.GO == 'true'
         continue-on-error: true
         env:
-          VERCEL_AUTOMATION_BYPASS_SECRET: ""
           SMOKE_URL: ${{ env.LIVE_URL }}
           SMOKE_REPORT: reports/live.json
         run: npx playwright test -c playwright.smoke.config.ts
@@ -276,3 +277,8 @@ jobs:
           path: reports/
           retention-days: 90
           if-no-files-found: ignore
+      - name: Browser tests failed (they didn't hold the release)
+        if: always() && needs.browser.result != 'success'
+        run: |
+          echo "::error::The browser tests failed (${{ needs.browser.result }}). They don't hold a release; fix them before the next one."
+          exit 1

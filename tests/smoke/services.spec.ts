@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /** The parts behind the pages, as a signed-out visitor sees them. Nothing here signs in, sends or saves. */
 test("it is the version being released", async ({ request }) => {

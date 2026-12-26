@@ -11,7 +11,7 @@ import { checkAndRecordAttempt, isDistinguishingClientIp, type RateLimitResult }
 import { SESSION_STARTED_COOKIE, SESSION_LAST_SEEN_COOKIE } from "@/lib/tenant/sessionSecurity";
 import { deleteOwnAccount } from "@/lib/auth/accountDeletion";
 import { getSessionUser } from "@/lib/tenant/session";
-import { baseAppHost } from "@/lib/tenant/host";
+import { mainAddressUrl } from "@/lib/tenant/host";
 import { accountDeletedEmail } from "@/lib/auth/accountEmails";
 import { sendPlatformEmail } from "@/modules/operations/service";
 
@@ -322,7 +322,7 @@ export async function deleteAccountAction(input: { confirm: string; password?: s
   await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   const sent = await sendPlatformEmail(accountDeletedEmail(address, result.closed));
   // The main address's sign-in page: the organization's own one now says the closed organization is paused (live check, 26 Dec 2026).
-  const base = baseAppHost();
   const path = `/sign-in?reason=${sent.ok ? "account_deleted" : "account_deleted_unmailed"}`;
-  return { ok: true, emailed: sent.ok, signInUrl: base && process.env.NODE_ENV === "production" ? `https://${base}${path}` : path };
+  return { ok: true, emailed: sent.ok, signInUrl: mainAddressUrl(await headers(), path) };
 }
+
