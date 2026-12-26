@@ -3266,3 +3266,7 @@ Differences found:
   live in one reusable `release-suite.yml`, called by both.
 - Final check: real build via Vercel Trusted Sources when the rule exists (adding it is waiting on the
   owner; auto mode stopped it), otherwise the copy. The bypass-secret path is removed.
+- Second set of WonderApps release files (version 14): new `release.mjs` copy; "Stored data" job in
+  `security.yml` (red on a migration that can lose stored data until Kunal's yes in the portal); the
+  `look` job in `release-approved.yml` re-runs that check after a yes; `release-start.yml` honours
+  `vercel.json`'s ignoreCommand; `release.yml`'s `url` input is optional. Migrations stay hand-applied.

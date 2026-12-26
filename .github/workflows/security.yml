@@ -117,6 +117,24 @@ jobs:
           if git ls-files | grep -E '(^|/)\.env(\.local)?$'; then echo "An .env file is tracked"; exit 1; fi
           if git grep -nE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|sk_live_[A-Za-z0-9]{10,}|rzp_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{20,}' -- ':!*.test.ts' ':!docs/**'; then echo "A secret-looking value is committed"; exit 1; fi
 
+  # Red while the pull request has a migration that can lose stored data (drop, truncate, delete, rename,
+  # change of type, set not null) and Kunal hasn't said yes in the WonderApps portal. Until it is green,
+  # don't merge, and don't run that SQL on the live database by hand either (docs/releases.md).
+  stored-data:
+    name: Stored data
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node scripts/release.mjs data
+
   # Reports this pull request's checks to its change request in the WonderApps portal
   # (docs/releases.md). Reporting never blocks a merge. Forks get no identity token, so they don't report.
   report-start:
