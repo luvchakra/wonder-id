@@ -3237,11 +3237,11 @@ Differences found:
   `scripts/release.mjs`, `release-approved.yml` and `release-pr-closed.yml` from wonder-apps; new
   `release.yml` runs unit tests and the browser suite (four parts, throwaway database as
   `e2e-local.yml`), the read-only checks in `tests/smoke/` (`playwright.smoke.config.ts`), the gate
-  and the live check. `security.yml` reports PR checks. New `/api/version`. Guide: `docs/releases.md`.
+  and the live check. `security.yml` reports PR checks. New static `/.well-known/version.json` written at build (not a route, so the connector-boundary allowlist is unchanged). Guide: `docs/releases.md`.
 - Only dispatches for the live project `prj_lHTAkZq0hRDN8mWqHm5AW9GCxtD8` (production, `main`) count.
 - Vercel builds are behind its sign-in (`ssoProtection: all_except_custom_domains`), left unchanged:
   the final check runs on a copy of the commit until the owner's chosen access method is in place.
-- Verified: `tests/releases/pipeline.test.ts` 5/5 and `app/api/version/route.test.ts` 2/2 (Vitest);
+- Verified: `tests/releases/pipeline.test.ts` 5/5 and `scripts/write-version.sh` checked by hand (Vitest);
   smoke checks 7/7 against live (version check skipped, route not yet live) and 8/8 against a local
   build on the throwaway database; actionlint clean on the four workflows.
 - Left out: the "Release gate" deployment check (added after the first change request appears),

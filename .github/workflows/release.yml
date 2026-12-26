@@ -25,8 +25,10 @@ permissions:
   contents: read
 
 # One at a time. If several versions wait, only the newest runs; it carries the others' changes.
+# Only real releases share the queue: any other event (a build of another Vercel project, a preview)
+# gets a group of its own, so it can never push a waiting release out.
 concurrency:
-  group: release
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.project.id == 'prj_lHTAkZq0hRDN8mWqHm5AW9GCxtD8' && github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main')) && 'release' || format('release-ignored-{0}', github.run_id) }}
   cancel-in-progress: false
 
 env:
@@ -34,6 +36,7 @@ env:
   CANDIDATE_URL: ${{ github.event.client_payload.url || inputs.url }}
   LIVE_URL: https://id.wonderapps.biz
   LIVE_PROJECT: prj_lHTAkZq0hRDN8mWqHm5AW9GCxtD8
+  VERSION_PATH: /.well-known/version.json
   ROLLBACK_URL: https://vercel.com/d?to=%2F%5Bteam%5D%2Fwonder-id%2Fdeployments
 
 jobs:
@@ -137,10 +140,10 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium >/dev/null
       - name: Build the app
-        run: npm run build >/dev/null
+        run: bash scripts/write-version.sh "$RELEASE_SHA" && npm run build >/dev/null
       - name: Start the app
         run: |
-          VERCEL_GIT_COMMIT_SHA="$RELEASE_SHA" OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
+          OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
           for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
           echo "The app did not start"; tail -50 /tmp/e2e-server.log; exit 1
       # The read-only release checks against this copy too. Stage 3 uses this report while Vercel's new

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /** The parts behind the pages, as a signed-out visitor sees them. Nothing here signs in, sends or saves. */
 test("it is the version being released", async ({ request }) => {
   test.skip(!process.env.RELEASE_SHA, "No version to compare with.");
-  const { version } = await (await request.get("/api/version")).json();
+  const { version } = await (await request.get("/.well-known/version.json")).json();
   expect(process.env.RELEASE_SHA!.slice(0, version.length)).toBe(version);
 });
 

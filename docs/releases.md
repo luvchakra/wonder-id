@@ -17,7 +17,9 @@ portal with its tickets, test results and history.
 - New Vercel builds are behind Vercel's sign-in. Until the pipeline is allowed in, the final check runs
   against a copy of the same commit built on GitHub (the browser tests' first part). With
   `VERCEL_AUTOMATION_BYPASS_SECRET` set as a repository secret it checks Vercel's own build instead.
-- `/api/version` answers the first 12 characters of the live commit, so the pipeline can see the switch.
+- `/.well-known/version.json` (written at build by `scripts/write-version.sh`) holds the first 12
+  characters of the commit, so the pipeline can see the switch. It is a static file, not a route, so
+  it stays outside the connector-boundary rule for session-less routes and outside `proxy.ts`.
 - The Vercel deployment check "Release gate" (production only) is what holds a build back. It is added
   only after the first change request has appeared; without it, builds go live as before and the
   pipeline only reports.

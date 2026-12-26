@@ -52,6 +52,7 @@ jobs:
       CHANGE_ID: ${{ matrix.change.id }}
       RELEASE_SHA: ${{ matrix.change.sha }}
       LIVE_URL: https://id.wonderapps.biz
+      VERSION_PATH: /.well-known/version.json
     steps:
       # The checks come from the version that is going live, so an older version gets its own.
       - uses: actions/checkout@v4
