@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { WonderIDLogo } from "./Logo";
+import { FreeUntilNotice } from "./FreeUntilNotice";
 import { brandNode } from "./brandNode";
 import { BrandHomeLink } from "./BrandContext";
 
@@ -64,6 +65,7 @@ export function AuthShell({
               Privacy
             </Link>
           </div>
+          <FreeUntilNotice className="mt-3 text-center" />
         </div>
       </main>
     </div>

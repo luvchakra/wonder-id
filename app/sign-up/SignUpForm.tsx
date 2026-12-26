@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signUpAction } from "@/app/actions/auth";
-import { AuthShell, Button, FreeUntilNotice, SocialAuthButtons, TextField } from "@/modules/ui";
+import { AuthShell, Button, SocialAuthButtons, TextField } from "@/modules/ui";
 import { TurnstileWidget } from "./TurnstileWidget";
 
 /** The sign-up form. `turnstileSiteKey` is set when the robot check is on (ID-27). */
@@ -76,7 +76,6 @@ export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | nu
         </>
       }
     >
-      <FreeUntilNotice compact className="mb-5" />
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField
           label="Email"

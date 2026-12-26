@@ -1,4 +1,3 @@
-import { Gift } from "lucide-react";
 import { wonderIdBrand } from "./brand";
 import { cn } from "@/lib/utils";
 import { brandNode } from "./brandNode";
@@ -20,26 +19,20 @@ export function freePeriodText(name: string = wonderIdBrand.name) {
   };
 }
 
-export function FreeUntilNotice({ className, compact = false, now }: { className?: string; compact?: boolean; now?: number }) {
+/**
+ * One quiet line (owner, 2026-12-26: "keep this free message subtle, not in
+ * the middle of pages"). It sits in page footers: the landing page, the
+ * sign-in and sign-up screens, and the foot of Billing.
+ */
+export function FreeUntilNotice({ className, now }: { className?: string; now?: number }) {
   if (!isFreePeriod(now)) return null;
   const { headline, detail } = freePeriodText();
   return (
-    <div
-      role="note"
-      aria-label="Free to use"
-      className={cn(
-        "flex items-start gap-2.5 rounded-lg border border-primary/30 bg-primary/10 text-left text-foreground",
-        compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
-        className,
-      )}
-    >
-      <Gift className={cn("mt-0.5 shrink-0 text-primary", compact ? "size-3.5" : "size-4")} aria-hidden="true" />
-      <p className="leading-relaxed">
-        <span className="font-semibold">{brandNode(headline)}</span> {detail}{" "}
-        <a href={FEEDBACK_MAILTO} className="font-medium text-primary underline-offset-2 hover:underline">
-          Send feedback
-        </a>
-      </p>
-    </div>
+    <p role="note" aria-label="Free to use" className={cn("text-xs leading-relaxed text-muted-foreground", className)}>
+      {brandNode(headline)} {detail}{" "}
+      <a href={FEEDBACK_MAILTO} className="underline underline-offset-2 hover:text-foreground">
+        Send feedback
+      </a>
+    </p>
   );
 }

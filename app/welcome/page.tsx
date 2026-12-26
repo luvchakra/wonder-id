@@ -511,8 +511,6 @@ export default async function WelcomePage() {
             </LinkButton>
           </div>
 
-          <FreeUntilNotice className="mx-auto mt-6 max-w-2xl" />
-
           <p className="mt-6 text-sm text-muted-foreground">
             Read-only to start. Your IdP and HR systems stay the system of record.
           </p>
@@ -1032,7 +1030,6 @@ export default async function WelcomePage() {
                 : "Every plan has the whole product. Choose by how many people, agents and integrations you govern, and how long you need to keep audit history."}
             </p>
           </div>
-          <FreeUntilNotice className="mt-8 max-w-3xl" />
           <Pricing prices={prices} limits={PLAN_DEFAULTS} freePeriod={freePeriod} />
         </div>
       </section>
@@ -1129,6 +1126,7 @@ export default async function WelcomePage() {
             </LinkButton>
           </div>
         </div>
+        <FreeUntilNotice className="mx-auto max-w-6xl px-4 pb-6 sm:px-6" />
       </footer>
     </>
   );
