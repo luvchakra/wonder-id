@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readMemberSource } from "@/lib/auth/memberSource";
 import { supabaseServer, supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { writeAudit } from "@/lib/audit/writeAudit";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -618,7 +619,9 @@ export async function exportForRequest(tenantId: string, actorId: string, reques
 /** A member downloads their own data at any time (no request needed; the session is the verification). */
 export async function exportMyData(tenantId: string, userId: string): Promise<Record<string, unknown>> {
   const email = await memberEmail(tenantId, userId);
-  const out = await buildSubjectExport(tenantId, { userId, email });
+  const [out, joinedFrom] = await Promise.all([buildSubjectExport(tenantId, { userId, email }), readMemberSource(userId)]);
+  // ID-55: your own account's record of where you came from when you joined (WonderID's, not the organization's).
+  out.joinedFrom = joinedFrom;
   await audit(tenantId, userId, "privacy.self_export_generated", "user", userId);
   return out;
 }

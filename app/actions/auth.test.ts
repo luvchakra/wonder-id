@@ -55,10 +55,34 @@ const getSessionUserMock = vi.fn();
 vi.mock("@/lib/tenant/session", () => ({ getSessionUser: () => getSessionUserMock() }));
 vi.mock("@/lib/auth/accountDeletion", () => ({ deleteOwnAccount: (...a: unknown[]) => deleteOwnAccountMock(...a) }));
 vi.mock("@/modules/operations/service", () => ({ sendPlatformEmail: (...a: unknown[]) => sendPlatformEmailMock(...a) }));
+const recordMemberSourceLaterMock = vi.fn();
+vi.mock("@/lib/auth/memberSource", () => ({ recordMemberSourceLater: (...a: unknown[]) => recordMemberSourceLaterMock(...a) }));
 
 const { deleteAccountAction, requestPasswordResetAction, signUpAction, updatePasswordAction } = await import("./auth");
 
 const EMAIL_NOT_SENT = /couldn't send the email just now/;
+
+describe("signUpAction keeps where the member came from (ID-55)", () => {
+  const source = { source: "youtube", medium: "video", campaign: "ww-p1", landing: "/welcome" };
+  beforeEach(() => {
+    headersMap.clear();
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
+    activeKeysMock.mockReset().mockResolvedValue(null);
+    recordMemberSourceLaterMock.mockReset();
+  });
+
+  it("hands the values to the service with the new, unconfirmed account", async () => {
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: { id: "u-new", identities: [{ provider: "email" }] } }, error: null });
+    expect(await signUpAction("new@example.com", "long-enough-pw", undefined, source)).toEqual({ ok: true, needsConfirmation: true });
+    expect(recordMemberSourceLaterMock).toHaveBeenCalledWith("u-new", source);
+  });
+
+  it("writes nothing for an address that is already registered (no sign-in methods come back)", async () => {
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: { id: "fake", identities: [] } }, error: null });
+    await signUpAction("taken@example.com", "long-enough-pw", undefined, source);
+    expect(recordMemberSourceLaterMock).not.toHaveBeenCalled();
+  });
+});
 
 describe("signUpAction robot check (ID-27)", () => {
   beforeEach(() => {

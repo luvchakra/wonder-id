@@ -8,6 +8,7 @@ import { getFullActiveSsoConnectionByDomain, provisionSsoMembership } from "@/li
 import { TENANT_COOKIE_NAME, getTenantContext } from "@/lib/tenant/getTenantContext";
 import { SESSION_LAST_SEEN_COOKIE, SESSION_STARTED_COOKIE } from "@/lib/tenant/sessionSecurity";
 import { HANDOFF_COOKIE, handoffMatches, requestBase } from "@/lib/auth/sessionHandoff";
+import { recordMemberSourceLater } from "@/lib/auth/memberSource";
 
 /**
  * True only for a same-origin relative path — rejects a protocol-relative
@@ -171,6 +172,8 @@ export async function GET(request: NextRequest) {
       const claims = { ...identityData, ...user.user_metadata };
 
       await provisionSsoMembership(user.id, connection, claims);
+      // ID-55: added by a company (a new account only; the service checks the 24 hours).
+      recordMemberSourceLater(user.id, null, { addedByOrganization: true });
       cookieStore.set(TENANT_COOKIE_NAME, connection.tenantId, {
         httpOnly: true,
         sameSite: "lax",

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { deleteMemberSource } from "./memberSource";
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { writeAudit } from "@/lib/audit/writeAudit";
 import { accountDeletionBlocker, type DeletionMembership, type DeletionBlocker } from "./accountDeletionRules";
@@ -107,6 +108,9 @@ export async function deleteOwnAccount(userId: string): Promise<AccountDeletionR
   const erasedEmail = `deleted-${userId.slice(0, 8)}-${Date.now().toString(36)}@erased.invalid`;
   const { error: profileError } = await db.from("users").update({ email: erasedEmail, display_name: null }).eq("id", userId);
   if (profileError) console.error("deleteOwnAccount: profile not pseudonymised", { message: profileError.message });
+
+  // ID-55: where they came from goes with the account (a soft delete keeps the auth row, so no cascade).
+  await deleteMemberSource(userId);
 
   // Soft delete: Supabase removes the email, phone and sign-in methods, and ends every session.
   const { error: authError } = await db.auth.admin.deleteUser(userId, true);

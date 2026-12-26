@@ -14,6 +14,7 @@ import { getSessionUser } from "@/lib/tenant/session";
 import { baseAppHost } from "@/lib/tenant/host";
 import { accountDeletedEmail } from "@/lib/auth/accountEmails";
 import { sendPlatformEmail } from "@/modules/operations/service";
+import { recordMemberSourceLater } from "@/lib/auth/memberSource";
 
 type AuthActionResult = { ok: true } | { ok: false; error: string };
 type SignUpResult = { ok: true; needsConfirmation: boolean } | { ok: false; error: string };
@@ -144,7 +145,7 @@ async function stampSessionCookies() {
  * address that is already registered answers the same way (no session,
  * no error), so the form still reveals nothing about who has an account.
  */
-export async function signUpAction(email: string, password: string, captchaToken?: string): Promise<SignUpResult> {
+export async function signUpAction(email: string, password: string, captchaToken?: string, source?: unknown): Promise<SignUpResult> {
   // The form asks for 8 characters; the server holds the same line (Supabase's own minimum is lower).
   if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
     return { ok: false, error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
@@ -170,6 +171,9 @@ export async function signUpAction(email: string, password: string, captchaToken
     options: { emailRedirectTo: `${origin}/auth/callback` },
   });
   if (error) return { ok: false, error: authEmailError(error) };
+  // ID-55: where they came from, kept with the unconfirmed account (counted once confirmed). An
+  // address that is already registered comes back with no sign-in methods: nothing is written for it.
+  if (data.user?.id && (data.user.identities?.length ?? 0) > 0) recordMemberSourceLater(data.user.id, source);
   return { ok: true, needsConfirmation: !data.session };
 }
 

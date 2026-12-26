@@ -7,6 +7,8 @@ import { brandStyle, titleFor } from "@/modules/ui/brandResolve";
 import { getBrand } from "@/modules/platform-admin/brandSettings";
 import { InstallAppBanner } from "@/modules/ui/install/InstallAppBanner";
 import { InstallPromptCapture } from "@/modules/ui/install/InstallPromptCapture";
+import { MemberSourceCapture } from "@/modules/ui/MemberSourceCapture";
+import { memberSourceSavingOn } from "@/lib/auth/memberSource";
 
 /**
  * globals.css has always mapped --font-sans/--font-mono onto
@@ -78,6 +80,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BrandProvider brand={brand}>
           {/* EXPERIENCE-P0-26 — phones and tablets only, when the browser can install the app. */}
           <InstallAppBanner />
+          {/* ID-55: where a new member came from, held in this tab until they join (off until switched on). */}
+          <MemberSourceCapture on={memberSourceSavingOn()} />
           {children}
         </BrandProvider>
       </body>

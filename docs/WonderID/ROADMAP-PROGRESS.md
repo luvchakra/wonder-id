@@ -20,7 +20,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 10 | [Workflow, forms and configuration](#10-workflow-forms-and-configuration) | `██████░░░░` 59% |
 | 11 | [Advanced governance](#11-advanced-governance) | `░░░░░░░░░░` 0% |
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
-| 13 | [Release readiness](#13-release-readiness) | `█████████░` 94% |
+| 13 | [Release readiness](#13-release-readiness) | `█████████░` 90% |
 
 ## 1. Foundation, sign-in and identity — 83%
 
@@ -196,7 +196,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ⬜ Owner queues
 - ⬜ Governed AI assistant
 
-## 13. Release readiness — 94%
+## 13. Release readiness — 90%
 
 - ✅ Security hardening pass
 - ✅ Protection against AI-assisted copying (robots.txt, noindex, per-person limits, client-bundle guard)
@@ -207,6 +207,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Paid prices and paid checkout hidden until 31 March 2027
 - ✅ Automatic releases: each merge tested, then live with a change request
 - 🔶 Closed organizations: full data export, and four-eyes deletion after retention (built, switched off)
+- 🔶 Where new members come from, as totals for the WonderApps portal (built, switched off until the privacy wording is approved)
 
 ---
 Updated with every merge: change an item's mark, run `npm run roadmap` to recompute the percentages, and commit both in the same pull request.

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { signUpAction } from "@/app/actions/auth";
 import { AuthShell, Button, SocialAuthButtons, TextField } from "@/modules/ui";
 import { TurnstileWidget } from "./TurnstileWidget";
+import { forgetHeldMemberSource, readHeldMemberSource } from "@/modules/ui/MemberSourceCapture";
 
 /** The sign-up form. `turnstileSiteKey` is set when the robot check is on (ID-27). */
 export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
@@ -24,8 +25,10 @@ export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | nu
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    const result = await signUpAction(email, password, captchaToken ?? undefined);
+    // ID-55: sent with the request, since the confirmation link may open in another tab or on a phone.
+    const result = await signUpAction(email, password, captchaToken ?? undefined, readHeldMemberSource() ?? undefined);
     setSubmitting(false);
+    if (result.ok) forgetHeldMemberSource();
     if (!result.ok) {
       setError(result.error);
       // A Turnstile token is accepted once; get a fresh one for the next try.

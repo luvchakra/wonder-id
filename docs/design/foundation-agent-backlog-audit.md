@@ -4304,3 +4304,40 @@ early or late, also writes `auth_email.not_sent` to `platform_audit_logs`
 (actor = the account the email was for; type, reason, late; no address or
 link). New route test: a slow send that fails after the 200 answer is
 recorded. Tests 89/89 (route, lib/auth, architecture), eslint, typecheck.
+
+## 2026-12-27 — Where new members come from (ID-55)
+
+Owner request (via WonderApps): save each new member's source at sign-up
+for the portal's marketing analysis. Shared spec: WonderApps
+`marketing/member-source-spec.md` v1, counting rule v1.3, untagged wonderapps.biz links as medium `ad` (v1.5), plus `ig`/`fb`
+tags and Instagram's `utm_content=link_in_bio` (profile/bio).
+
+- Migration 0229 (additions only): `member_sources` (one row per account,
+  no tenant_id, RLS on, no client policy or grant, update refused by
+  trigger); schema `wonderapps_dashboard` with `excluded_accounts` and the
+  view `new_members_by_source` (day in IST from `email_confirmed_at`;
+  leaves out platform admins, example/.test/.invalid/.localhost addresses,
+  demo/sandbox/test-only members, automation and deleted accounts, and
+  excluded ids). The portal role gets USAGE and SELECT on the view only.
+- `lib/auth/memberSourceRules.ts` decides the source in the browser and
+  checks it on the server; `lib/auth/memberSource.ts` writes once, only for
+  an account under 24 hours old, in `after()`, never throwing. Invited and
+  SSO-provisioned people are `share`.
+- Browser: `modules/ui/MemberSourceCapture.tsx` (root layout) holds the
+  values in sessionStorage on the first public page; email sign-up sends
+  them with the form, a social sign-up from `/onboarding*` to
+  `POST /api/v1/users/me/source` (self-service, own account only).
+- Deleted with the account (self-deletion and privacy erasure); included
+  as `joinedFrom` in the member's own data download.
+- Off until `MEMBER_SOURCE_SAVING=on`, which also shows the approved
+  sentence on /privacy (spec §6: needs the owner's yes).
+
+Verified: unit tests 205/205 (rules 12, service 8, sign-up 2, route 2,
+architecture, privacy, users, callback); `tests/foundation/member-sources.sql`
+on the local database: "counted=unknown//:+1,youtube/video/ww-p1:+1 | write
+once=refused 42501 | portal view=ok | portal table=refused 42501 | portal
+exclusions=refused 42501 | signed-in view=refused 42501 | signed-in
+table=refused 42501 | deleted with account=0"; `tests/e2e/member-source.spec.ts`
+13/13 locally (spec §7 checks 1–5 and 8; Google sign-in itself is simulated
+by a first password sign-in in the same tab). Not done: applying 0229 live
+(ask first); switching saving on (owner's yes on the sentence).

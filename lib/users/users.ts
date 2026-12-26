@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMemberSourceLater } from "@/lib/auth/memberSource";
 import { stampedSubject } from "@/lib/auth/emailHook";
 
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
@@ -375,6 +376,8 @@ export async function inviteUser(
     userId = created.user.id;
     // handle_new_user() created public.users; give it the name.
     await db.from("users").update({ display_name: v.displayName }).eq("id", userId);
+    // ID-55: someone an organization added is `share`.
+    recordMemberSourceLater(userId, null, { addedByOrganization: true });
   }
 
   const now = new Date().toISOString();
