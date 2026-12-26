@@ -116,3 +116,38 @@ jobs:
         run: |
           if git ls-files | grep -E '(^|/)\.env(\.local)?$'; then echo "An .env file is tracked"; exit 1; fi
           if git grep -nE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|sk_live_[A-Za-z0-9]{10,}|rzp_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{20,}' -- ':!*.test.ts' ':!docs/**'; then echo "A secret-looking value is committed"; exit 1; fi
+
+  # Reports this pull request's checks to its change request in the WonderApps portal
+  # (docs/releases.md). Reporting never blocks a merge. Forks get no identity token, so they don't report.
+  report-start:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node scripts/release.mjs checks running
+        continue-on-error: true
+
+  report:
+    needs: [report-start, typecheck, lint, test, security]
+    if: "!cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/release.mjs checks finished
+        continue-on-error: true

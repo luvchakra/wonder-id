@@ -51,3 +51,4 @@ next-env.d.ts
 
 # Temporary git worktrees of parallel Claude Code agents
 .claude/worktrees/
+/public/.well-known/version.json

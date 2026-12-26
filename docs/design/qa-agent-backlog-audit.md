@@ -3230,3 +3230,20 @@ Differences found:
 - Left out: the test-first release flow (owner has not switched it on);
   e-mail, AI, billing and sign-in provider keys. How-to:
   `docs/testing/TEST-ENVIRONMENT.md`.
+
+## 2026-12-26 — Automatic release pipeline (WonderApps)
+
+- Owner said yes (in WonderApps) to all apps joining the WonderApps release pipeline. Copied
+  `scripts/release.mjs`, `release-approved.yml` and `release-pr-closed.yml` from wonder-apps; new
+  `release.yml` runs unit tests and the browser suite (four parts, throwaway database as
+  `e2e-local.yml`), the read-only checks in `tests/smoke/` (`playwright.smoke.config.ts`), the gate
+  and the live check. `security.yml` reports PR checks. New static `/.well-known/version.json` written at build (not a route, so the connector-boundary allowlist is unchanged). Guide: `docs/releases.md`.
+- Only dispatches for the live project `prj_lHTAkZq0hRDN8mWqHm5AW9GCxtD8` (production, `main`) count.
+- Vercel builds are behind its sign-in (`ssoProtection: all_except_custom_domains`), left unchanged:
+  the final check runs on a copy of the commit until the owner's chosen access method is in place.
+- Verified: `tests/releases/pipeline.test.ts` 5/5 and `scripts/write-version.sh` checked by hand (Vitest);
+  smoke checks 7/7 against live (version check skipped, route not yet live) and 8/8 against a local
+  build on the throwaway database; actionlint clean on the four workflows.
+- Left out: the "Release gate" deployment check (added after the first change request appears),
+  one-click rollback (needs an unapproved hosting key), the test-site deploy (needs a Vercel token in
+  GitHub).
