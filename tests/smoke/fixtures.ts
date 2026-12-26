@@ -34,9 +34,19 @@ export const test = base.extend({
     if (closed)
       await context.route(
         (u) => u.origin === site,
-        async (r) => r.fulfill({ response: await r.fetch({ headers: { ...r.request().headers(), ...(await entry()) }, maxRedirects: 0 }) }),
+        async (r) => {
+          const headers = { ...r.request().headers(), ...(await entry()) };
+          // The page has moved on or closed, or the address didn't answer: then the page's own check fails.
+          try {
+            await r.fulfill({ response: await r.fetch({ headers, maxRedirects: 0 }) });
+          } catch {
+            await r.abort().catch(() => undefined);
+          }
+        },
       );
     await provide(context);
+    // Pictures and fonts may still be on their way when a check is done.
+    await context.unrouteAll({ behavior: "ignoreErrors" });
   },
   // Requests to the checked site by path; redirects are not followed, so the pass never leaves it.
   request: async ({ playwright }, provide) => {
