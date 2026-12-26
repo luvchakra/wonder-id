@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const sendPlatformEmailMock = vi.fn();
 vi.mock("@/modules/operations/service", () => ({ sendPlatformEmail: (...a: unknown[]) => sendPlatformEmailMock(...a) }));
 vi.mock("@/lib/db/env", () => ({ getSupabaseUrl: () => "https://ref.supabase.co" }));
+const afterCallbacks: (() => Promise<void>)[] = [];
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => Promise<void>) => afterCallbacks.push(fn) }));
 
 const { POST } = await import("./route");
 
@@ -59,6 +61,24 @@ describe("POST /api/auth/email-hook", () => {
   it("answers an error when the send fails", async () => {
     sendPlatformEmailMock.mockResolvedValueOnce({ ok: false, reason: "failed" });
     expect((await POST(request(body))).status).toBe(502);
+  });
+
+  it("answers within Supabase's 5-second limit when the mail server is slow, and finishes the send afterwards", async () => {
+    vi.useFakeTimers();
+    try {
+      let finish: (v: { ok: true }) => void = () => {};
+      sendPlatformEmailMock.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      afterCallbacks.length = 0;
+      const pending = POST(request(body));
+      await vi.advanceTimersByTimeAsync(3_000);
+      const res = await pending;
+      expect(res.status).toBe(200);
+      expect(afterCallbacks).toHaveLength(1);
+      finish({ ok: true });
+      await afterCallbacks[0]();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("refuses an email type it doesn't know", async () => {
