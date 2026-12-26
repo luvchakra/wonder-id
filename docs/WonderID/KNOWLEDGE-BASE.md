@@ -62,6 +62,7 @@ The everyday cycle looks like this:
 
 **Signing in**
 - **Ways to sign in:** email and password, Google, Microsoft, LinkedIn, or your organization's single sign-on (SSO).
+- **Signing in on the main address:** after signing in at id.wonderapps.biz you go straight into your organization (the one you used last), already signed in there. You no longer sign in a second time on the organization's own address.
 - **Two-step verification:** add an authenticator app in Settings → Security. An administrator can require it for everyone (Global Configuration → Sign-in and sessions); turning it on needs a session that has itself used it.
 - **Forgotten password:** use "Forgot password" on the sign-in page; the emailed link lets you set a new password within 15 minutes.
 - **Changing your password:** signed in, open your account menu and choose Change password, then enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
@@ -729,6 +730,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 26 Dec 2026 | Signing in on the main address (Google, Microsoft or password) now carries you into your organization already signed in, instead of showing its sign-in page again. |
 | 26 Dec 2026 | Emails show the product logo from Branding at the top. It travels inside the email, so Gmail shows it without asking to "Show images". |
 | 25 Dec 2026 | Vendor console › Branding: the product name, logo, icon, colours and words are set in one place, and every page, the installed app and every email follow them. Global Configuration is now its own page beside it. |
 | 25 Dec 2026 | The home page, sign-up and Billing say WonderID is free to use until 31 March 2027, that payment plans will be published after that, and invite feedback. |
