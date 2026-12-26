@@ -2393,3 +2393,10 @@ name, run in tonight's nightly (owner instruction: E2E only at night).
 ## 2026-10-21 — Audit history is the identity page's last tab (owner feedback)
 
 Moved after Edit. No other change.
+
+## 2026-12-26 — getAgentLabels for other modules' lists
+
+Added `getAgentLabels(tenantId, agentIds)` to `agents.ts`, exported from
+`service.ts`: names (display name, else agent name) and page numbers for a
+set of agent ids, one `.in()` query as the user under RLS with an explicit
+tenant filter. Used by the campaign items page (Compliance). No schema change.

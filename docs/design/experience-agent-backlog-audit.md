@@ -4678,3 +4678,20 @@ section's content while paid plans are hidden.
 Verified: `npx vitest run modules/ui/FreeUntilNotice.test.tsx modules/ui/help`
 pass; eslint clean; `tests/e2e/welcome.spec.ts -g "free|pricing"` on a local
 dev server; screenshots of the landing footer and sign-in.
+
+## 2026-12-26 — Phone list cards: links tappable, no nested buttons
+
+Found in a sweep of the test site (thread "Find and fix self-fixable issues").
+`DataTable`'s generic phone card was always a `<button>`, `disabled` when the
+table has no `onRowClick` (no table passes one). Links and buttons inside a
+disabled button can't be tapped: on an iPhone-size viewport, policy and
+integration links did nothing (Playwright: "element is not enabled"). On the
+campaign page the card also put the Evidence `<button>` inside the card
+button, a React hydration error (#418) on every load. The card is now a plain
+`<div>` unless the row is clickable. Affects Agents, Discovery, Risk agents,
+Policies, Integrations and campaign items.
+
+Verified: new `modules/ui/DataTable.test.tsx` (2 pass: no button nesting, no
+link inside a disabled button; a clickable row is still a button); local dev
+server against the test database: campaign page loads with no hydration
+error. Typecheck and eslint clean.

@@ -222,25 +222,37 @@ export function DataTable<T>({
             </ul>
           ) : (
             <ul className="space-y-2 md:hidden">
-              {rows.map((row) => (
-                <li key={getRowId(row)}>
-                  <button
-                    type="button"
-                    onClick={() => onRowClick?.(row)}
-                    disabled={!onRowClick}
-                    className="w-full rounded-lg border border-border bg-background p-3 text-left shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
-                  >
-                    <dl className="space-y-1">
-                      {columns.map((col) => (
-                        <div key={col.key} className="flex items-baseline justify-between gap-3 text-sm">
-                          <dt className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">{col.cardLabel ?? col.header}</dt>
-                          <dd className="text-right text-foreground">{col.render(row)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </button>
-                </li>
-              ))}
+              {rows.map((row) => {
+                const fields = (
+                  <dl className="space-y-1">
+                    {columns.map((col) => (
+                      <div key={col.key} className="flex items-baseline justify-between gap-3 text-sm">
+                        <dt className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">{col.cardLabel ?? col.header}</dt>
+                        <dd className="text-right text-foreground">{col.render(row)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                );
+                const cardClass = "w-full rounded-lg border border-border bg-background p-3 text-left shadow-sm";
+                return (
+                  <li key={getRowId(row)}>
+                    {/* A card is a button only when the row itself is clickable. Otherwise it is a plain box, so the
+                        links and buttons inside it work on a phone (a disabled button swallowed their taps) and
+                        no button sits inside another (a hydration error). */}
+                    {onRowClick ? (
+                      <button
+                        type="button"
+                        onClick={() => onRowClick(row)}
+                        className={`${cardClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring`}
+                      >
+                        {fields}
+                      </button>
+                    ) : (
+                      <div className={cardClass}>{fields}</div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

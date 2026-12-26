@@ -44,6 +44,11 @@ test.describe.serial("trust and compliance", () => {
     const txt = await request.get("/.well-known/security.txt");
     expect(txt.status()).toBe(200);
     expect(await txt.text()).toContain("Contact:");
+    // The policy it names opens signed out (the help guide needs a session).
+    expect(await txt.text()).toContain("Policy: https://id.wonderapps.biz/privacy#security");
+    const policy = await request.get("/privacy", { maxRedirects: 0 });
+    expect(policy.status()).toBe(200);
+    expect(await policy.text()).toContain("report a suspected vulnerability");
 
     const forged = await request.post("/api/v1/billing/checkout", { headers: { Origin: "https://attacker.example" }, data: { priceId: "pro_month_usd" } });
     expect(forged.status()).toBe(403);
