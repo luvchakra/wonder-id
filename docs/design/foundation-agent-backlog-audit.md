@@ -4283,3 +4283,24 @@ send is still running it answers 200 (accepted) and finishes in `after()`,
 logging a late failure. Quick failures (no mail server, send refused) still
 answer an error, so the page says the email wasn't sent. Verified: route
 tests 7/7 (new slow-server test with fake timers), eslint, typecheck.
+
+## 2026-12-26 — Email hook send budget 1 s
+
+Measured again after a quiet spell: first request to the route 1.6 s to first
+byte from outside Vercel (0.39 s warm); earlier worst 2.8 s. Supabase's 5 s
+counts the cold start, so 3 s of waiting could pass the limit (Wonder Creator
+hit this live). Budget now 1 s: worst about cold start + settings read + 1 s
+≈ 4 s. A missing mail server still answers an error; slower sends finish in
+`after()`. If the live test after a quiet spell still fails, the fallback is
+Wonder Creator's database-function hook with pg_net (a migration; ask first).
+Route tests 7/7, eslint clean.
+
+## 2026-12-26 — A failed auth email is recorded, also after answering
+
+WonderArk lost a reset email with no failure recorded. WonderID's hook
+already finished a slow send in `after()`; a failure there was only a
+runtime log line (kept briefly on Vercel). Now every failed auth email,
+early or late, also writes `auth_email.not_sent` to `platform_audit_logs`
+(actor = the account the email was for; type, reason, late; no address or
+link). New route test: a slow send that fails after the 200 answer is
+recorded. Tests 89/89 (route, lib/auth, architecture), eslint, typecheck.
