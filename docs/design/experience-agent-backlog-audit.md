@@ -4664,3 +4664,17 @@ catalogue test, skipped only until the date) on a local dev server;
 `trust-compliance.spec.ts` billing test now expects FREE_PERIOD (needs the
 E2E database; runs nightly). Screenshot of pricing at 1280 and 390 wide, no
 horizontal overflow.
+
+## 2026-12-26 — Free notice made subtle
+
+Owner (via WonderApps, 26 Dec): "keep this free message subtle not in middle
+of pages". `FreeUntilNotice` is now one muted text-xs line (no box, no icon),
+same meaning and Send feedback link. Removed from the landing hero, the
+pricing section and the sign-up card; now in the landing footer, the
+AuthShell footer (sign-in and sign-up) and the foot of Settings › Billing.
+The pricing heading "Free until 31 March 2027." stays, since it is that
+section's content while paid plans are hidden.
+
+Verified: `npx vitest run modules/ui/FreeUntilNotice.test.tsx modules/ui/help`
+pass; eslint clean; `tests/e2e/welcome.spec.ts -g "free|pricing"` on a local
+dev server; screenshots of the landing footer and sign-in.

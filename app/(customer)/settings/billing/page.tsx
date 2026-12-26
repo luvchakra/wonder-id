@@ -73,8 +73,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </p>
       </div>
 
-      <FreeUntilNotice />
-
       {sp.checkout === "success" ? (
         <p role="status" className="rounded-md border border-info/30 bg-info/10 px-3 py-2 text-sm text-info">
           Payment submitted. Your plan changes here as soon as the payment provider confirms it, usually within a minute.
@@ -224,6 +222,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
         </CardBody>
       </Card>
+      <FreeUntilNotice className="pt-2" />
     </div>
   );
 }

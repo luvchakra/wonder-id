@@ -637,7 +637,7 @@ runs inside your organization and respects the viewer's permissions.
 
 ## 14. Billing
 
-- **Free until 31 March 2027:** WonderID is free to use until then; payment plans will be published after that. The home page, sign-up and Billing say so, with a Send feedback link. Until then the home page shows only the Free and Enterprise plans, Billing has no plan picker, and no paid plan can be bought.
+- **Free until 31 March 2027:** WonderID is free to use until then; payment plans will be published after that. A short line at the foot of the home page, sign-in, sign-up and Billing says so, with a Send feedback link. Until then the home page shows only the Free and Enterprise plans, Billing has no plan picker, and no paid plan can be bought.
 - **Plans:** paid on the provider's own secure page: Stripe in USD and EUR, Razorpay in INR. WonderID never sees card or bank details.
 - **Invoices:** numbered without gaps and never changed after they are issued.
 - **Tax:** Indian GST is calculated automatically.
