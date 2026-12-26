@@ -109,12 +109,17 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers.Authorization).toBe("Bearer re_test_key");
     const body = JSON.parse(init.body);
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       from: "notifications@wonderagent.example",
       to: "user1@example.com",
       subject: "Overdue",
       text: "Body text",
     });
+    // ID-33: the logo travels inside the e-mail, referenced by cid:, never fetched.
+    expect(body.html).toContain('src="cid:brand-logo"');
+    expect(body.html).toContain("Body text");
+    expect(body.attachments).toEqual([expect.objectContaining({ content_id: "brand-logo", content_type: "image/png", filename: "logo.png" })]);
+    expect(Buffer.from(body.attachments[0].content, "base64").subarray(1, 4).toString("ascii")).toBe("PNG");
   });
 
   it("broadcasts to every active tenant member when userId is unset", async () => {
@@ -199,7 +204,10 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
     await sendNotificationEmail({ tenantId: "tenant-1", userId: "user-1", type: "critical_finding", title: "T", body: "B" });
 
     expect(mockResolveTenantSmtp).toHaveBeenCalledWith("tenant-1");
-    expect(mockSendSmtpMail).toHaveBeenCalledWith(server, { from: '"Acme" <it@acme.example>', to: "user1@example.com", subject: "T", text: "B" });
+    expect(mockSendSmtpMail).toHaveBeenCalledWith(
+      server,
+      expect.objectContaining({ from: '"Acme" <it@acme.example>', to: "user1@example.com", subject: "T", text: "B", html: expect.stringContaining("cid:brand-logo"), inline: [expect.objectContaining({ cid: "brand-logo", contentType: "image/png" })] }),
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -264,7 +272,7 @@ describe("sendNotificationEmail — OPERATIONS-P0-02.1 (Resend)", () => {
     await expect(sendTenantEmail("tenant-1", { to: "a@b.example", subject: "s", text: "t" })).resolves.toBe(true);
     expect(mockSendSmtpMail).toHaveBeenCalledWith(
       { host: "smtpout.secureserver.net", port: 465, security: "ssl", username: "no-reply@id.example", password: "pw" },
-      { from: "WonderID <no-reply@id.example>", to: "a@b.example", subject: "s", text: "t" },
+      expect.objectContaining({ from: "WonderID <no-reply@id.example>", to: "a@b.example", subject: "s", text: "t", html: expect.stringContaining("cid:brand-logo") }),
     );
     expect(fetchSpy).not.toHaveBeenCalled();
     await expect(emailDeliveryConfigured("tenant-1")).resolves.toBe(true);

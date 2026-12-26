@@ -8,7 +8,8 @@ import type { NotifyEvent } from "@/lib/shared/types/operations";
 import { resolveTenantSmtp } from "./smtpSettings";
 import { resolvePlatformSmtp } from "./platformSmtp";
 import { getBrand } from "@/modules/platform-admin/brandSettings";
-import { brandEmail, brandedFrom } from "./emailBrand";
+import { brandEmail, brandedFrom, brandedHtml, EMAIL_LOGO_CID } from "./emailBrand";
+import { emailLogo } from "./emailLogo";
 
 const RESEND_SEND_URL = "https://api.resend.com/emails";
 
@@ -120,8 +121,13 @@ async function deliver(channel: Channel, original: Message, label: string): Prom
     const brand = await getBrand();
     const message = brandEmail(original, brand);
     const from = channel.own ? brandedFrom(channel.from, brand.emailSenderName) : channel.from;
+    // The logo travels inside the e-mail (owner decision 2026-12-26, ID-33), so nothing is fetched from the web.
+    const logo = await emailLogo(brand);
+    const html = brandedHtml(message.text, brand, logo);
+    const filename = `logo.${logo?.contentType.split("/")[1] ?? "png"}`;
     if (channel.kind === "smtp") {
-      await sendSmtpMail(channel.server, { from, ...message });
+      const inline = logo ? [{ cid: EMAIL_LOGO_CID, filename, content: logo.content, contentType: logo.contentType }] : [];
+      await sendSmtpMail(channel.server, { from, ...message, html, inline });
       return true;
     }
     const response = await fetch(RESEND_SEND_URL, {
@@ -130,7 +136,12 @@ async function deliver(channel: Channel, original: Message, label: string): Prom
         "Content-Type": "application/json",
         Authorization: `Bearer ${channel.apiKey}`,
       },
-      body: JSON.stringify({ from, ...message }),
+      body: JSON.stringify({
+        from,
+        ...message,
+        html,
+        ...(logo ? { attachments: [{ filename, content: logo.content.toString("base64"), content_type: logo.contentType, content_id: EMAIL_LOGO_CID }] } : {}),
+      }),
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => "");

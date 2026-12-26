@@ -22,7 +22,15 @@ export type SmtpServer = {
   password: string | null;
 };
 
-export type SmtpMessage = { from: string; to: string; subject: string; text: string };
+/** `html` and `inline`: an HTML part with images carried inside the message (`cid:`), never loaded from the web. */
+export type SmtpMessage = {
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  inline?: { cid: string; filename: string; content: Buffer; contentType: string }[];
+};
 
 export async function sendSmtpMail(server: SmtpServer, message: SmtpMessage): Promise<void> {
   const address = await resolveSafeHost(server.host);
@@ -39,7 +47,8 @@ export async function sendSmtpMail(server: SmtpServer, message: SmtpMessage): Pr
     socketTimeout: 20_000,
   });
   try {
-    await transport.sendMail(message);
+    const { inline, ...rest } = message;
+    await transport.sendMail({ ...rest, ...(inline?.length ? { attachments: inline.map((a) => ({ ...a, contentDisposition: "inline" as const })) } : {}) });
   } finally {
     transport.close();
   }
