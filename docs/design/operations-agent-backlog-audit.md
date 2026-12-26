@@ -1251,3 +1251,22 @@ server forms (organization Email (SMTP) and Platform admin › Email) now have
 anything that is not one address (no header injection). Verified: vitest on
 modules/operations, app/actions and the email settings page (130 passed),
 eslint clean, typecheck clean apart from the known `app/welcome` images.
+
+## 2026-12-26 — The branding logo in every email (ID-33)
+
+Owner decision (via WonderApps, 26 Dec, "yes" to "Put the logo in WonderID's
+emails?"). Reconciled with the 25 Dec no-"Show images" rule by carrying the
+logo inside the message: `deliver()` (`modules/operations/email.ts`) now adds
+an HTML part (`brandedHtml()`: escaped text, line breaks, https links, the
+logo on top) with the logo as an inline attachment referenced by
+`cid:brand-logo` — nodemailer `attachments` (multipart/related, checked by
+building a message) and Resend `attachments[].content_id`. The logo is the
+uploaded Branding logo (`platform_brand_assets`), else a 3.5 KB built-in copy
+(`emailLogo.generated.ts`, 307×64, 64 colours). The plain-text part is
+unchanged. `SmtpMessage` (Integration's smtp driver) gains optional `html`
+and `inline` — additive. `tests/architecture/email-plain-text.test.ts` now
+allows HTML but fails on any image not by `cid:` or any remote resource.
+
+Verified: `npx vitest run modules/operations tests/architecture
+modules/integrations/framework` 35 files, 591 tests pass; typecheck and
+eslint clean.

@@ -681,7 +681,7 @@ These pages are for the WonderID service operator only, never for customers. The
 - **Feature flags.**
 - **Usage and limits.**
 - **Maintenance mode and announcements.**
-- **Branding:** the product's name, logo, logo for dark backgrounds, icon, colours (primary, accent, second accent, dark), tagline, statement, descriptor, company name, support email and the name emails are sent as. Every page, tab title, the installed app's name and icon, the help guide, the Terms and Privacy pages and every email use them; a field left empty uses the built-in WonderID value. Images are PNG, JPEG or WebP up to 512 KB. Saves are versioned (roll back from Version history) and recorded in the platform audit trail. Emails stay plain text, so they carry the name but not the logo.
+- **Branding:** the product's name, logo, logo for dark backgrounds, icon, colours (primary, accent, second accent, dark), tagline, statement, descriptor, company name, support email and the name emails are sent as. Every page, tab title, the installed app's name and icon, the help guide, the Terms and Privacy pages and every email use them; a field left empty uses the built-in WonderID value. Images are PNG, JPEG or WebP up to 512 KB. Saves are versioned (roll back from Version history) and recorded in the platform audit trail. Emails carry the logo inside the message itself, so Gmail never asks to "Show images".
 - **Platform health.**
 - **Billing and refunds.**
 - **Platform audit trail.**
@@ -729,6 +729,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 26 Dec 2026 | Emails show the product logo from Branding at the top. It travels inside the email, so Gmail shows it without asking to "Show images". |
 | 25 Dec 2026 | Vendor console › Branding: the product name, logo, icon, colours and words are set in one place, and every page, the installed app and every email follow them. Global Configuration is now its own page beside it. |
 | 25 Dec 2026 | The home page, sign-up and Billing say WonderID is free to use until 31 March 2027, that payment plans will be published after that, and invite feedback. |
 | 25 Dec 2026 | Signing in with Google (and Microsoft, once it is switched on) asks which account to use, so after Log Out you are not signed straight back in with the last account. |

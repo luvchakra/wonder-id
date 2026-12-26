@@ -26,3 +26,17 @@ describe("brandedFrom", () => {
     expect(brandedFrom("noreply@id.example", 'Acme"\r\nBcc: x')).toBe('"AcmeBcc: x" <noreply@id.example>');
   });
 });
+
+describe("brandedHtml (ID-33)", () => {
+  it("puts the logo first, sized from its shape, and escapes the text", async () => {
+    const { brandedHtml } = await import("./emailBrand");
+    const html = brandedHtml('Hi "you" & <them>\nline two', resolveBrand({ productName: "Acme ID" }), { content: Buffer.from(""), contentType: "image/png", width: 400, height: 100 });
+    expect(html).toContain('alt="Acme ID" width="128" height="32"');
+    expect(html).toContain("Hi &quot;you&quot; &amp; &lt;them&gt;<br>\nline two");
+  });
+
+  it("has no image without a logo", async () => {
+    const { brandedHtml } = await import("./emailBrand");
+    expect(brandedHtml("x", defaultBrand, null)).not.toContain("<img");
+  });
+});
