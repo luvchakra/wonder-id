@@ -1741,3 +1741,14 @@ on changed files.
 new one and turn the old one off). An open campaign from the previous
 round does not hold back the next one. Migration not applied to the live
 database: waits for Kunal's go-ahead.
+
+## 2026-12-26 — Campaign items show the agent's name
+
+An agent's campaign item showed the agent's UUID as its link text. The page
+now loads the page's agents' names and numbers in one query through
+Identity's published `getAgentLabels(tenantId, ids)` (new, read as the user
+under RLS, tenant-filtered; recorded in the Identity audit log) and links by
+number. An agent no longer in the organization shows "An agent no longer
+listed". Verified on a local dev server against the test database
+(campaign 1: "ITOps Runbook Agent", "Procurement Copilot" ...). Typecheck and
+eslint clean.

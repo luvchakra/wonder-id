@@ -9,7 +9,7 @@ import "server-only";
  * module's internal schema can evolve without breaking consumers.
  */
 
-export { createAgent, getAgent, listAgents, setAgentGatewayOnly, updateAgentRiskScore, type CreateAgentInput } from "./agents";
+export { createAgent, getAgent, getAgentLabels, listAgents, setAgentGatewayOnly, updateAgentRiskScore, type CreateAgentInput } from "./agents";
 export {
   getAgentContract,
   listContractVersions,

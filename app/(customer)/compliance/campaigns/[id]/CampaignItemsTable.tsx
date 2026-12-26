@@ -29,7 +29,17 @@ type CampaignItemRow = {
 };
 
 /** §15: the page passes one page of items, paged, sorted and filtered in the database; this table keeps that state in the URL. */
-export function CampaignItemsTable({ items, totalCount, currentUserId }: { items: CampaignItemRow[]; totalCount: number; currentUserId: string }) {
+export function CampaignItemsTable({
+  items,
+  totalCount,
+  currentUserId,
+  agentLabels = {},
+}: {
+  items: CampaignItemRow[];
+  totalCount: number;
+  currentUserId: string;
+  agentLabels?: Record<string, { name: string; ref: number | null }>;
+}) {
   const state = useTableState("items", { sortKey: "status", pageSize: 25 });
   const columns: DataTableColumn<CampaignItemRow>[] = [
     {
@@ -70,8 +80,8 @@ export function CampaignItemsTable({ items, totalCount, currentUserId }: { items
             </span>
           </span>
         ) : (
-          <Link href={`/agents/${i.agentId}`} className="text-primary hover:underline">
-            {i.agentId}
+          <Link href={`/agents/${(i.agentId && agentLabels[i.agentId]?.ref) ?? i.agentId}`} className="text-primary hover:underline">
+            {(i.agentId && agentLabels[i.agentId]?.name) ?? "An agent no longer listed"}
           </Link>
         ),
     },

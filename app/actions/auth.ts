@@ -144,6 +144,10 @@ async function stampSessionCookies() {
  * no error), so the form still reveals nothing about who has an account.
  */
 export async function signUpAction(email: string, password: string, captchaToken?: string): Promise<SignUpResult> {
+  // The form asks for 8 characters; the server holds the same line (Supabase's own minimum is lower).
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+    return { ok: false, error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+  }
   const ip = await clientIp();
   const checks: Promise<RateLimitResult>[] = [checkAndRecordAttempt("signup:email", email.toLowerCase(), SIGNUP_LIMIT)];
   if (isDistinguishingClientIp(ip)) checks.push(checkAndRecordAttempt("signup:ip", ip, SIGNUP_LIMIT));

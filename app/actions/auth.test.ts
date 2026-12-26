@@ -142,6 +142,14 @@ describe("signUpAction", () => {
   });
 });
 
+describe("signUpAction password length", () => {
+  it("refuses a password shorter than 8 characters before calling Supabase", async () => {
+    signUpMock.mockClear();
+    expect(await signUpAction("new@example.com", "short7c")).toEqual({ ok: false, error: "Use at least 8 characters." });
+    expect(signUpMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("requestPasswordResetAction", () => {
   beforeEach(() => {
     headersMap.clear();
