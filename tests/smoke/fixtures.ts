@@ -29,7 +29,13 @@ async function entry(): Promise<Record<string, string>> {
 
 export const test = base.extend({
   context: async ({ context }, provide) => {
-    if (closed) await context.route((u) => u.origin === site, async (r) => r.continue({ headers: { ...r.request().headers(), ...(await entry()) } }));
+    // Fetched here without following redirects and handed back as is: the browser follows a redirect
+    // itself, so a request to another address (a sign-in page, say) goes out without the pass.
+    if (closed)
+      await context.route(
+        (u) => u.origin === site,
+        async (r) => r.fulfill({ response: await r.fetch({ headers: { ...r.request().headers(), ...(await entry()) }, maxRedirects: 0 }) }),
+      );
     await provide(context);
   },
   // Requests to the checked site by path; redirects are not followed, so the pass never leaves it.
