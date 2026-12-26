@@ -3,8 +3,6 @@
 name: Release approved
 
 on:
-  repository_dispatch:
-    types: [vercel.deployment.promoted]
   schedule:
     - cron: "*/10 * * * *" # a backstop only: GitHub can start scheduled runs hours late
   workflow_dispatch:
@@ -58,6 +56,7 @@ jobs:
       RELEASE_SHA: ${{ matrix.change.sha }}
       LIVE_URL: https://id.wonderapps.biz
       VERSION_PATH: /.well-known/version.json
+      VERCEL_STATUS: Vercel # the live project's commit status
     steps:
       - uses: actions/checkout@v4
         with:

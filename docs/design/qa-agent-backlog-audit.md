@@ -3270,3 +3270,8 @@ Differences found:
   `security.yml` (red on a migration that can lose stored data until Kunal's yes in the portal); the
   `look` job in `release-approved.yml` re-runs that check after a yes; `release-start.yml` honours
   `vercel.json`'s ignoreCommand; `release.yml`'s `url` input is optional. Migrations stay hand-applied.
+- Third set (wonder-apps v23, HUB-59): a release starts at the merge (`release.yml` on push to main),
+  beside the build; `release-start.yml` takes Vercel's signals for the live project only and starts it
+  when the merge didn't or tests come first; `VERCEL_STATUS: Vercel` names the live project's commit
+  status. Left as is: CI on push to main (PR runs only related tests, so the main run is the first full
+  unit run before the nightly) and the separate report jobs (part D, self-merging, is not for WonderID).

@@ -11,17 +11,19 @@ change request says "Tests are off". Pull request checks still run before every 
 | Workflow | What it does |
 |---|---|
 | `security.yml` | Typecheck, lint, unit tests, audit and secret scan on the pull request; `report-start` and `report` send them to its change request |
-| `release.yml` | Opens the change request for each production build of the live Vercel project (`wonder-id`), then: when the tests may stop a release (`TESTS_HOLD`), runs them (`release-suite.yml`) and the read-only final check of the new build; the "Release gate" status; waits for `id.wonderapps.biz` to switch; starts `release-tests.yml` |
+| `release.yml` | Starts at each merge to `main`, beside Vercel's build, and opens the change request; then: when the tests may stop a release (`TESTS_HOLD`), runs them (`release-suite.yml`) and the read-only final check of the new build; the "Release gate" status; waits for `id.wonderapps.biz` to switch; starts `release-tests.yml` |
 | `release-suite.yml` | All unit tests, and the browser suite in four parts on a fresh build with a throwaway database built from `supabase/migrations` (test data only) |
 | `release-tests.yml` | Beside a live version, in its own queue per version: the live check (`tests/smoke/`) and, when switched on without holding, the suite. A failure is recorded on the change request |
 | `release-approved.yml` | Lets a version through after the founder approves it in the portal |
-| `release-start.yml` | Starts a release itself when Vercel's signal hasn't come within 12 minutes of a merge |
+| `release-start.yml` | On Vercel's ready, error or failed signal for the live project: starts the release when the merge didn't, or when the tests come first and need the built address |
 | `release-pr-closed.yml` | Marks the change request of a pull request closed without merging |
 
 - Never edit `scripts/release.mjs`: it is the WonderApps copy. WonderID's differences live in the workflows.
 - Builds of any other Vercel project connected to this repository are ignored, and queue apart.
 - Still held whatever the switches say: a failed build, a database change that can lose stored data, a
   version that was rolled back. "Founder check:" in a pull request is only a note now.
+- "Stored data" does not detect an upsert that overwrites existing rows: say so in the pull request and
+  check those by hand.
 - Migrations reach the live database by hand only. A pull request with a migration that drops,
   truncates, deletes, renames, changes a type or sets `not null` has a red "Stored data" check
   (`security.yml`) until Kunal says yes in the portal. Until it is green, don't merge it and don't run

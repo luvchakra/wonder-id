@@ -6,13 +6,14 @@
 # the build off id.wonderapps.biz until the commit status "Release gate" is green. This workflow tests
 # the version and turns it green.
 #
-# The repository feeds more than one Vercel project, so only production builds of the live project
-# (wonder-id, LIVE_PROJECT) start a release. Builds of any other project are ignored.
+# Starts at the merge, beside Vercel's build, so the gate is usually open before the build is done. When
+# the tests can stop a release it starts once the version is built instead, because they need its address
+# (release-start.yml, which also starts it if this run never did).
 name: Release
 
 on:
-  repository_dispatch:
-    types: [vercel.deployment.ready, vercel.deployment.error, vercel.deployment.failed]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       sha:
@@ -21,23 +22,30 @@ on:
       url:
         description: "Address of the version Vercel built for it (needed only when tests can stop a release)"
         required: false
+      early:
+        description: "Just merged, still being built"
+        type: boolean
+        default: false
+      failed:
+        description: "Vercel couldn't build it"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # One at a time. If several versions wait, only the newest runs; it carries the others' changes.
-# Only real releases share the queue: any other event (a build of another Vercel project, a preview)
-# gets a group of its own, so it can never push a waiting release out.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.project.id == 'prj_lHTAkZq0hRDN8mWqHm5AW9GCxtD8' && github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main')) && 'release' || format('release-ignored-{0}', github.run_id) }}
+  group: release
   cancel-in-progress: false
 
 env:
-  RELEASE_SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
-  CANDIDATE_URL: ${{ github.event.client_payload.url || inputs.url }}
+  RELEASE_SHA: ${{ inputs.sha || github.sha }}
+  CANDIDATE_URL: ${{ inputs.url }}
+  EARLY: ${{ github.event_name == 'push' || inputs.early }}
   LIVE_URL: https://id.wonderapps.biz
-  LIVE_PROJECT: prj_lHTAkZq0hRDN8mWqHm5AW9GCxtD8
   VERSION_PATH: /.well-known/version.json
+  VERCEL_STATUS: Vercel # the live project's commit status (the repository feeds more than one Vercel project)
   ROLLBACK_URL: https://vercel.com/d?to=%2F%5Bteam%5D%2Fwonder-id%2Fdeployments
 
 jobs:
@@ -52,60 +60,34 @@ jobs:
       statuses: write # the gate
       id-token: write # proves to the portal which repository this is
     outputs:
-      ours: ${{ steps.which.outputs.ours }}
       change_id: ${{ steps.open.outputs.CHANGE_ID }}
       skip: ${{ steps.open.outputs.SKIP }}
       tests_hold: ${{ steps.open.outputs.TESTS_HOLD }}
       sha: ${{ env.RELEASE_SHA }}
     steps:
-      - name: What Vercel said
-        env:
-          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
-        run: echo "$PAYLOAD"
-      - name: Is it a production build of the live project?
-        id: which
-        env:
-          EVENT: ${{ github.event_name }}
-          PROJECT: ${{ github.event.client_payload.project.id }}
-          TARGET: ${{ github.event.client_payload.environment }}
-          REF: ${{ github.event.client_payload.git.ref }}
-        run: |
-          if [ "$EVENT" = "workflow_dispatch" ] || { [ "$PROJECT" = "$LIVE_PROJECT" ] && [ "$TARGET" = "production" ] && [ "$REF" = "main" ]; }; then
-            echo "ours=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Not a production build of the live project ($PROJECT, $TARGET, $REF); nothing to release."
-            echo "ours=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.which.outputs.ours == 'true'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
-      - if: steps.which.outputs.ours == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
       - id: open
-        if: steps.which.outputs.ours == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs open
       - name: Vercel couldn't build it
-        if: steps.which.outputs.ours == 'true' && steps.open.outputs.SKIP == 'false' && (github.event.action == 'vercel.deployment.error' || github.event.action == 'vercel.deployment.failed')
+        if: steps.open.outputs.SKIP == 'false' && inputs.failed
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CHANGE_ID: ${{ steps.open.outputs.CHANGE_ID }}
         run: node scripts/release.mjs stage candidate failure --note "Vercel couldn't build this version."
 
-  # ---- Stage 2: the tests, on a fresh build of this commit with a throwaway database built from
-  # supabase/migrations (as e2e-local.yml). Test data only; nothing touches the live database.
   # ---- Stage 2, only when the app's switches on the portal's CI/CD page say its tests may stop a release.
   # Otherwise the version goes live now, and release-tests.yml runs whatever is switched on beside it.
   tests:
     name: Tests
     needs: open
-    if: needs.open.outputs.ours == 'true' && needs.open.outputs.skip == 'false' && needs.open.outputs.tests_hold == 'true'
+    if: needs.open.outputs.skip == 'false' && needs.open.outputs.tests_hold == 'true'
     uses: ./.github/workflows/release-suite.yml
     with:
       sha: ${{ needs.open.outputs.sha }}
@@ -113,7 +95,7 @@ jobs:
   release:
     name: Release
     needs: [open, tests]
-    if: always() && needs.open.result == 'success' && needs.open.outputs.ours == 'true' && needs.open.outputs.skip == 'false'
+    if: always() && needs.open.result == 'success' && needs.open.outputs.skip == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -194,6 +176,8 @@ jobs:
         run: node scripts/release.mjs gate
       - name: Wait for the live address to switch
         if: env.GO == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs await-live
       - name: It is live
         if: env.GO == 'true'
