@@ -24,7 +24,8 @@ export function DeleteAccountForm({ hasPassword, closes }: { hasPassword: boolea
       return;
     }
     // The session is gone, so this page can't show again: the sign-in page says it is done, and whether the email went.
-    router.replace(`/sign-in?reason=${result.emailed ? "account_deleted" : "account_deleted_unmailed"}`);
+    if (result.signInUrl.startsWith("/")) router.replace(result.signInUrl);
+    else window.location.href = result.signInUrl; // the main address, from an organization's own one
   }
 
   return (
