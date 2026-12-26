@@ -40,7 +40,7 @@ export function brandedFrom(from: string, senderName: string | null): string {
 export type EmailLogo = { content: Buffer; contentType: string; width: number; height: number };
 
 export const EMAIL_LOGO_CID = "brand-logo";
-const LOGO_HEIGHT = 32;
+const LOGO_HEIGHT = 30;
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

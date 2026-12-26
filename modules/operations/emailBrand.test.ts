@@ -31,7 +31,7 @@ describe("brandedHtml (ID-33)", () => {
   it("puts the logo first, sized from its shape, and escapes the text", async () => {
     const { brandedHtml } = await import("./emailBrand");
     const html = brandedHtml('Hi "you" & <them>\nline two', resolveBrand({ productName: "Acme ID" }), { content: Buffer.from(""), contentType: "image/png", width: 400, height: 100 });
-    expect(html).toContain('alt="Acme ID" width="128" height="32"');
+    expect(html).toContain('alt="Acme ID" width="120" height="30"');
     expect(html).toContain("Hi &quot;you&quot; &amp; &lt;them&gt;<br>\nline two");
   });
 
@@ -58,5 +58,12 @@ describe("brandedHtml layout (26 Dec 2026 email check)", () => {
     const { brandedHtml } = await import("./emailBrand");
     expect(brandedHtml("javascript:alert(1)", defaultBrand, null, { label: "Go", url: "javascript:alert(1)" })).not.toContain(">Go</a>");
     expect(brandedHtml("See https://x.example/a", defaultBrand, null)).not.toContain("If the button");
+  });
+});
+
+describe("built-in e-mail logo", () => {
+  it("stays under 3 KB so Gmail shows no attachment paperclip", async () => {
+    const { BUILT_IN_EMAIL_LOGO } = await import("./emailLogo.generated");
+    expect(Buffer.from(BUILT_IN_EMAIL_LOGO.base64, "base64").length).toBeLessThan(3 * 1024);
   });
 });
