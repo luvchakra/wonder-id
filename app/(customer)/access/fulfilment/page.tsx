@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { activeGroupIdsOf, fulfilmentWorkload, listFulfilmentTasks, type FulfilmentTask } from "@/modules/access-governance/service";
 import { getIdentityForUser, listAccountableHumans } from "@/modules/agent-identity/service";
@@ -25,7 +25,7 @@ const CONNECTOR: Record<NonNullable<FulfilmentTask["connectorStatus"]>, { label:
 export default async function FulfilmentTasksPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

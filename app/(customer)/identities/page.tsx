@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { countIdentitiesByType, countOpenLifecycleTasks, getIdentityHealth } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Card, CardBody, CardHeader, KpiCard, LinkButton } from "@/modules/ui";
@@ -13,7 +13,7 @@ import { BrandName } from "@/modules/ui/BrandContext";
 export default async function IdentitiesOverviewPage() {
   let ctx;
   try {
-    ctx = await requirePermission("identity.read");
+    ctx = await requirePagePermission("identity.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

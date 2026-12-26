@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { ApiError } from "@/lib/shared/types/foundation";
 import {
@@ -45,7 +45,7 @@ const TYPE_LABEL: Record<string, string> = { HUMAN: "people", EXTERNAL: "externa
 export default async function PackagePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ find?: string; app?: string; page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

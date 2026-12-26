@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listIntegrations } from "@/modules/integrations/service";
 import { connectionTypeOf } from "@/modules/integrations/framework/typeSummary";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -11,7 +11,7 @@ import { IntegrationsTable, type ConnectionRow } from "./IntegrationsTable";
 export default async function ConnectionsPage() {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

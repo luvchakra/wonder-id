@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { DISCOVERY_STATUSES, getDiscoveryCounts, listDiscoveries, listIntegrations, type DiscoveryStatus } from "@/modules/integrations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, KpiCard, LinkButton, TableContainer, Td, Th, Thead, Tr, fieldInputClass, fieldLabelClass, ObjectActionsMenu } from "@/modules/ui";
@@ -19,7 +19,7 @@ const PAGE_SIZE = 50;
 export default async function ApplicationDiscoveryPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

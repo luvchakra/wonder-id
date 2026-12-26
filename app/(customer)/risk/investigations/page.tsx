@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { listAgents } from "@/modules/agent-identity/service";
 import { listFindingSummaries, listInvestigations } from "@/modules/risk/service";
@@ -27,7 +27,7 @@ const ACTIVE: InvestigationStatus[] = ["open", "in_progress", "awaiting_remediat
 export default async function InvestigationsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("risk.read");
+    ctx = await requirePagePermission("risk.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

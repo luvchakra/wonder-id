@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { allowedDecisions, getDiscovery, getIntegration } from "@/modules/integrations/service";
 import { getApplicationDetail, listApplicationsForMatching } from "@/modules/access-governance/service";
 import { listAccountableHumans } from "@/modules/agent-identity/service";
@@ -50,7 +50,7 @@ const EVIDENCE_LABEL: Record<string, string> = {
 export default async function DiscoveryDetailPage({ params }: { params: Promise<{ id: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

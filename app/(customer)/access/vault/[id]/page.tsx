@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { pageRef } from "@/lib/refs/objectRef";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -28,7 +28,7 @@ const at = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", 
 export default async function VaultCredentialPage({ params }: { params: Promise<{ id: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("vault.read");
+    ctx = await requirePagePermission("vault.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

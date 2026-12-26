@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { resolveRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getIdentitySource, getReconciliationRun } from "@/modules/integrations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { getIdentityNames } from "@/modules/agent-identity/service";
@@ -29,7 +29,7 @@ const CHANGES_PAGE = 50;
 export default async function ReconciliationRunPage({ params, searchParams }: { params: Promise<{ sourceId: string; runId: string }>; searchParams: Promise<{ page?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listLifecycleTasks, sweepEndDates } from "@/modules/agent-identity/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Card, EmptyState, TableContainer, Td, Th, Thead, Tr, ObjectActionsMenu } from "@/modules/ui";
@@ -18,7 +18,7 @@ const VIEWS = [
 export default async function LifecycleWorkPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("identity.read");
+    ctx = await requirePagePermission("identity.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

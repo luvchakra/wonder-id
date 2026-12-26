@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getTenantConfig } from "@/lib/config/tenantConfig";
 import { listAuthorizationPolicies } from "@/lib/rbac/authorizationPolicies";
 import { listPolicies, listRequestPolicies, listSoDRules, SOD_CONFLICT_ACTION } from "@/modules/access-governance/service";
@@ -22,7 +22,7 @@ const windowStart = (days: number) => new Date(Date.now() - days * 86_400_000).t
 export default async function ControlCenterPage() {
   let ctx;
   try {
-    ctx = await requirePermission("policy.read");
+    ctx = await requirePagePermission("policy.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

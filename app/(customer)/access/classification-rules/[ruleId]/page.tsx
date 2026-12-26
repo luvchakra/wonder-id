@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getClassificationRule, listClassificationRuns, listLiveApplications } from "@/modules/access-governance/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -24,7 +24,7 @@ const shown = (v: unknown) => (v && typeof v === "object" ? JSON.stringify(v) : 
 export default async function ClassificationRulePage({ params }: { params: Promise<{ ruleId: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

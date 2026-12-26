@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { getRequestCatalogItem, requestsActingFor, withinContract } from "@/modules/access-governance/service";
 import { getAgentContract, getIdentityForUser, listDirectReports, listIdentities, listOwnedIdentities } from "@/modules/agent-identity/service";
@@ -15,7 +15,7 @@ import { RequestForm, type RequestOption } from "../RequestForm";
 export default async function RequestAccessPage({ params, searchParams }: { params: Promise<{ applicationId: string }>; searchParams: Promise<{ entitlement?: string; find?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.request");
+    ctx = await requirePagePermission("access.request");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

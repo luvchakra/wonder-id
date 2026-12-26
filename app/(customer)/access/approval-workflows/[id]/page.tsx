@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { pageRef } from "@/lib/refs/objectRef";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { getApprovalWorkflow } from "@/modules/access-governance/service";
@@ -21,7 +21,7 @@ function policyHref(applicationId: string | null): string {
 export default async function ApprovalWorkflowPage({ params }: { params: Promise<{ id: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

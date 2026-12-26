@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { listAgentDelegations, listDelegations } from "@/modules/access-governance/service";
 import { listAgents, listOwnersForTenant } from "@/modules/agent-identity/service";
@@ -17,7 +17,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "n
 export default async function DelegationsPage() {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

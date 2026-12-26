@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { listRequestCatalog } from "@/modules/access-governance/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, LinkButton, fieldInputClass, fieldLabelClass } from "@/modules/ui";
@@ -15,7 +15,7 @@ const PAGE_SIZE = 20;
 export default async function RequestCatalogPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; all?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

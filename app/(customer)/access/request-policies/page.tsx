@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { approvalChoiceOf, listApplicationsForMatching, listApprovalWorkflows, listEntitlementsForApplication, listGovernanceChanges, listRequestPolicies } from "@/modules/access-governance/service";
 import { listTenantMembersWithRoles } from "@/lib/rbac/roles";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -22,7 +22,7 @@ const APPROVAL: Record<string, string> = { manager_approval: "Manager", owner_ap
 export default async function RequestPoliciesPage({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("access.read");
+    ctx = await requirePagePermission("access.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

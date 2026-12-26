@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { getConnectorDefinition } from "@/modules/integrations/framework/catalog";
 import { connectionTypeHref, describeConnectionType } from "@/modules/integrations/framework/typeSummary";
@@ -23,7 +23,7 @@ export default async function ConnectionTypePage({ params }: { params: Promise<{
   const { origin, key } = await params;
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

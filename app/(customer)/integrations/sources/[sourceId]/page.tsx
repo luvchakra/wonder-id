@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getRecordProvenance } from "@/lib/provenance/recordProvenance";
 import { notFound, redirect } from "next/navigation";
 import { pageRef } from "@/lib/refs/objectRef";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import { getIdentitySource, listIntegrations, listReconciliationRuns } from "@/modules/integrations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { listAttributeDefinitions } from "@/modules/agent-identity/service";
@@ -18,7 +18,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "nume
 export default async function IdentitySourcePage({ params }: { params: Promise<{ sourceId: string }> }) {
   let ctx;
   try {
-    ctx = await requirePermission("integration.read");
+    ctx = await requirePagePermission("integration.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;

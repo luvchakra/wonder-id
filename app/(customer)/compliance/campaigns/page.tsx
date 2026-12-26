@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requirePermission } from "@/lib/rbac/requirePermission";
+import { requirePagePermission } from "@/lib/rbac/requirePagePermission";
 import Link from "next/link";
 import { campaignCalendar, campaignItemCounts, listCampaignDecisionCounts, listCampaigns, listCampaignTemplates, listReviewerBacklog, summarizeCampaigns } from "@/modules/certification-compliance/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -16,7 +16,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const launching = search.launch === "1";
   let ctx;
   try {
-    ctx = await requirePermission("compliance.read");
+    ctx = await requirePagePermission("compliance.read");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/sign-in");
     throw err;
