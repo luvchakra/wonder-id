@@ -4128,6 +4128,37 @@ Added `tests/architecture/email-plain-text.test.ts` (fails if an HTML body
 or a remote resource enters any of those files) and a plain-text check on
 every hook email. Verified: 16/16 in those two files, eslint clean.
 
+## 2026-12-26 — Signing in on the main address no longer bounces back to sign-in
+
+Owner report: Google sign-in with one of his accounts "throws me back to the
+sign-in page". Reproduced on production: Google and Supabase succeed (a new
+session at 06:05 UTC), the callback on `id.wonderapps.biz` sends a member to
+`/organizations`, which sent them to `<org>/sign-in` because sessions are per
+address. The organization's address had no session, so the person saw a
+sign-in page again. The same happened after a password sign-in on the main
+address.
+
+Fix: a session hand-off (`lib/auth/sessionHandoff.ts`, `app/auth/handoff`).
+`/organizations` now goes to `<org>/auth/handoff`, which sets a random nonce
+in a host-only cookie (2 minutes, path `/auth/callback`) and asks the main
+address; the main address checks the session and an active membership of that
+organization, mints a one-time sign-in token for the same account
+(`auth.admin.generateLink`, nothing emailed; refused if the account differs),
+audits `auth.session_handoff`, and returns to `<org>/auth/callback`. The
+callback uses the token only when the nonce matches the cookie (no login CSRF
+from a link made elsewhere), then runs the usual non-member refusal and
+session stamps. Sessions stay per address; no cookie is shared across hosts.
+Any failure falls back to the organization's sign-in page (the old
+behaviour). The callback's redirects now use the Host header the browser
+sent (`requestBase`), since `request.url` named the server's own host under a
+local `next start`.
+
+Verified: typecheck clean apart from the known `app/welcome` images; eslint
+clean; vitest 20/20 (`lib/auth/sessionHandoff.test.ts`, `app/auth`);
+Playwright against the local throwaway database: `tenant-address.spec.ts`
+(two new tests: main-address sign-in lands signed in on the organization's
+address; a hand-off link opened in another browser is refused), `auth.spec.ts`
+and `multi-org-isolation.spec.ts`, 62/62 passed.
 ## 2026-12-26 — Account and email flows tested; Delete my account; email links on any device
 
 Owner request (via WonderApps, 26 Dec): test sign-up, sign-in, sign-out, forgot

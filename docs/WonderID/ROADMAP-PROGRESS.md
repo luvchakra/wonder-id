@@ -28,6 +28,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
 - ✅ Product branding set in the vendor console: name, logo, icon, colours, words, support email (used across pages, the installed app and emails)
 - ✅ Organization addresses and environments (dev, test, staging)
+- ✅ One sign-in on the main address carries into the organization's own address
 - ✅ Sign-in: password, Google
 - 🔶 Sign-in with Microsoft and LinkedIn (app ready; provider keys pending)
 - 🔶 Sign-up confirmation and password-reset emails sent through the GoDaddy mailbox (app ready; mail settings pending)

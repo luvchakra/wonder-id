@@ -96,6 +96,45 @@ test.describe("tenant addresses", () => {
     await page.context().close();
   });
 
+  test("26 Dec 2026: signing in on the main address carries the session to the organization's address", async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(new URL("/sign-in", BASE).toString());
+    await page.getByRole("textbox", { name: "Email" }).fill(TEST_USERS.multiOrg.email);
+    await page.locator("#password").fill(TEST_USERS.multiOrg.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
+    // /organizations is where the main address sends a signed-in person (Google and Microsoft sign-in included).
+    await page.goto(new URL("/organizations", BASE).toString());
+    await page.waitForURL((url) => url.hostname.endsWith(".localhost") && !url.pathname.startsWith("/auth/"));
+    expect(new URL(page.url()).pathname).toBe("/");
+    await expect(page.getByRole("button", { name: "Switch organization" })).toBeVisible();
+    await ctx.close();
+  });
+
+  test("a hand-off link made in another browser does not sign this one in (login CSRF)", async ({ browser }) => {
+    // Step 2 run in browser A, with A's nonce; the resulting link opened in browser B, which has no nonce cookie.
+    const a = await browser.newContext();
+    const pageA = await a.newPage();
+    await pageA.goto(new URL("/sign-in", BASE).toString());
+    await pageA.getByRole("textbox", { name: "Email" }).fill(TEST_USERS.multiOrg.email);
+    await pageA.locator("#password").fill(TEST_USERS.multiOrg.password);
+    await pageA.getByRole("button", { name: "Sign in", exact: true }).click();
+    await pageA.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
+    const nonce = "n".repeat(32);
+    const res = await pageA.request.get(new URL(`/auth/handoff?org=${TENANT_ONE.slug}&nonce=${nonce}`, BASE).toString(), { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    const link = res.headers()["location"];
+    expect(link).toContain("/auth/callback?token_hash=");
+    await a.close();
+
+    const b = await browser.newContext();
+    const pageB = await b.newPage();
+    await pageB.goto(link);
+    await expect(pageB).toHaveURL(/\/sign-in\?reason=oauth_failed/);
+    await b.close();
+  });
+
   test("a member of two organizations gets the one the address names", async ({ browser }) => {
     const page = await signIn(browser, TENANT_TWO.slug, "multiOrg");
     await expect(page).toHaveURL(at(TENANT_TWO.slug, "/"));
