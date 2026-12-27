@@ -30,8 +30,10 @@ const reply = (status: number, body: unknown) => Promise.resolve(new Response(JS
 
 describe("the WonderJobs careers client", () => {
   it("only talks to an https wonderapps.biz host", () => {
-    expect(careersBase({})).toBe("https://jobs.wonderapps.biz");
-    expect(careersBase({ WONDERJOBS_CAREERS_URL: "https://jobs.wonderapps.biz/" })).toBe("https://jobs.wonderapps.biz");
+    expect(careersBase({})).toBe("https://works.wonderapps.biz");
+    expect(careersBase({ WONDERJOBS_CAREERS_URL: "https://works.wonderapps.biz/" })).toBe("https://works.wonderapps.biz");
+    // The retired address, still saved in the console, points at the new one.
+    expect(careersBase({ WONDERJOBS_CAREERS_URL: "https://jobs.wonderapps.biz/" })).toBe("https://works.wonderapps.biz");
     expect(careersBase({ WONDERJOBS_CAREERS_URL: "https://evil.example.com" })).toBeNull();
     expect(careersBase({ WONDERJOBS_CAREERS_URL: "http://jobs.wonderapps.biz" })).toBeNull();
     expect(careersBase({ WONDERJOBS_CAREERS_URL: "https://wonderapps.biz.evil.com" })).toBeNull();
@@ -49,7 +51,7 @@ describe("the WonderJobs careers client", () => {
     fetchMock.mockReturnValueOnce(reply(200, { jobs: [job] }));
     expect(await listCareerJobs()).toEqual({ state: "ok", data: [job] });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://jobs.wonderapps.biz/api/careers/v1/jobs");
+    expect(url).toBe("https://works.wonderapps.biz/api/careers/v1/jobs");
     expect(init.headers.authorization).toBe("Bearer wjcs_testkey_0123456789abcdef");
   });
 
@@ -94,7 +96,7 @@ describe("the WonderJobs careers client", () => {
     fetchMock.mockReturnValueOnce(reply(200, { application: { status: "new" } }));
     await careerApplicationStatus("wjst_" + "a".repeat(43));
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://jobs.wonderapps.biz/api/careers/v1/applications/status");
+    expect(url).toBe("https://works.wonderapps.biz/api/careers/v1/applications/status");
     expect(url).not.toContain("wjst_");
     expect(JSON.parse(init.body)).toEqual({ token: "wjst_" + "a".repeat(43), action: "view" });
   });

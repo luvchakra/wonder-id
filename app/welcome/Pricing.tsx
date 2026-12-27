@@ -148,7 +148,7 @@ export function Pricing({ prices, limits, freePeriod = false }: { prices: Public
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           Every plan includes the whole product — identities, non-human identities, AI agents, access requests, certifications, risk and audit. Plans differ only
           in scale and how long audit history is kept. Choose or change a paid plan in Administration → Billing after you create your organization; you pay on
-          Stripe&rsquo;s or Razorpay&rsquo;s secure page, and cancelling takes effect at the end of the period you paid for.
+          the payment provider&rsquo;s secure page, and cancelling takes effect at the end of the period you paid for.
         </p>
       )}
     </div>

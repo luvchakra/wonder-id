@@ -117,3 +117,19 @@ export function mainAddressRedirect(pathname: string, signedIn: boolean): string
   if (pathname === "/") return signedIn ? "/organizations" : null;
   return signedIn ? "/organizations" : "/sign-in";
 }
+
+/**
+ * The same path on the main address. Relative when the request is already
+ * there; otherwise the configured BASE_APP_HOST, keeping only the request's
+ * scheme and port (so a local or test server on http://localhost:3100 stays
+ * reachable). The host name never comes from the request.
+ */
+export function mainAddressUrl(h: { get(name: string): string | null }, path: string, env: Record<string, string | undefined> = process.env): string {
+  const base = baseAppHost(env);
+  if (!base) return path;
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  const [hostname, port] = host.split(":");
+  if (!hostname || hostname === base) return path;
+  const proto = h.get("x-forwarded-proto")?.split(",")[0].trim() === "http" ? "http" : "https";
+  return `${proto}://${base}${port && /^\d+$/.test(port) ? `:${port}` : ""}${path}`;
+}

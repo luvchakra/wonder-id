@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /** Public pages a signed-out visitor opens. Nothing here signs in, sends or saves. */
 test("the landing page opens", async ({ page }) => {

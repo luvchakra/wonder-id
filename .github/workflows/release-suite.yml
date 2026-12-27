@@ -1,0 +1,95 @@
+# The automatic tests of one version: all unit tests, and the full browser suite in four parts, on a fresh
+# build of the commit with a throwaway database built from supabase/migrations (as e2e-local.yml). Test data
+# only; nothing touches the live database. Called by release.yml (when the tests hold a release) and by
+# release-tests.yml (when they run beside a live version). Reports are kept as artifacts release-reports-*.
+name: Release suite
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: "Commit to test (full)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_SHA: ${{ inputs.sha }}
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npx vitest run --reporter=dot --reporter=junit --outputFile.junit=reports/unit.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-reports-unit
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 90
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Four jobs, each with its own database and one worker, as e2e-local.yml (shared E2E users).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Start the throwaway database
+        run: scripts/e2e-local-db.sh start "$GITHUB_ENV"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium >/dev/null
+      - name: Build the app
+        run: bash scripts/write-version.sh "$RELEASE_SHA" && npm run build >/dev/null
+      - name: Start the app
+        run: |
+          OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
+          for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
+          echo "The app did not start"; tail -50 /tmp/e2e-server.log; exit 1
+      # The read-only release checks against this copy too. release.yml's final check uses this report
+      # only if Vercel does not let the checks into its own build (Trusted Sources rule missing).
+      - name: Release checks on this copy
+        if: matrix.shard == 1
+        continue-on-error: true
+        env:
+          SMOKE_URL: http://localhost:3100
+          SMOKE_REPORT: reports/candidate-copy.json
+        run: npx playwright test -c playwright.smoke.config.ts
+      - name: Run the suite
+        env:
+          SHARD: ${{ matrix.shard }}
+          E2E_BASE_URL: http://localhost:3100
+          E2E_SNAPSHOT_ENV: github
+          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/browser-${{ matrix.shard }}.json
+        run: npx playwright test --shard="$SHARD/4" --workers=1 --reporter=line,json
+      - name: Server errors
+        if: failure()
+        run: grep -E "⨯|Error" /tmp/e2e-server.log | grep -v "aborted" | sort | uniq -c | sort -rn | head -40 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-reports-browser-${{ matrix.shard }}
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Stop the throwaway database
+        if: always()
+        run: scripts/e2e-local-db.sh stop

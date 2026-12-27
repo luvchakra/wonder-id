@@ -4,36 +4,50 @@ WonderID uses the WonderApps release pipeline (the portal's guide is `docs/relea
 wonder-apps repository). Every merge to `main` gets a change request (`CHG-n`) in the WonderApps
 portal with its tickets, test results and history.
 
-| Stage | What happens | Where |
-|---|---|---|
-| Checks | Typecheck, lint, unit tests, audit and secret scan on the pull request, reported to its change request | `security.yml` (`report-start`, `report`) |
-| Tests | All unit tests, and the full browser suite in four parts, on a fresh build of the commit with a throwaway database built from `supabase/migrations` (test data only) | `release.yml` (`unit`, `browser`) |
-| Final check | The read-only checks in `tests/smoke/` against the version about to go live | `release.yml` |
-| Go live | The commit status "Release gate" turns green; Vercel then moves `id.wonderapps.biz` to it | `release.yml` |
-| Live check | The same checks against `https://id.wonderapps.biz`; then the tickets are closed | `release.yml`, `release-approved.yml` |
+Since 27 Dec 2026 (Kunal's decision) automatic tests are optional per app, switched on the portal's CI/CD
+page, and off by default. With them off, a version goes live as soon as Vercel has built it, and the
+change request says "Tests are off". Pull request checks still run before every merge.
 
-- Only production builds of the live Vercel project (`wonder-id`) start a release. The repository
-  also feeds other Vercel projects; their builds are ignored.
-- New Vercel builds are behind Vercel's sign-in. Until the pipeline is allowed in, the final check runs
-  against a copy of the same commit built on GitHub (the browser tests' first part). With
-  `VERCEL_AUTOMATION_BYPASS_SECRET` set as a repository secret it checks Vercel's own build instead.
+| Workflow | What it does |
+|---|---|
+| `security.yml` | Typecheck, lint, unit tests, audit and secret scan on the pull request; `report-start` and `report` send them to its change request |
+| `release.yml` | Starts at each merge to `main`, beside Vercel's build, and opens the change request; then: when the tests may stop a release (`TESTS_HOLD`), runs them (`release-suite.yml`) and the read-only final check of the new build; the "Release gate" status; waits for `id.wonderapps.biz` to switch; starts `release-tests.yml` |
+| `release-suite.yml` | All unit tests, and the browser suite in four parts on a fresh build with a throwaway database built from `supabase/migrations` (test data only) |
+| `release-tests.yml` | Beside a live version, in its own queue per version: the live check (`tests/smoke/`) and, when switched on without holding, the suite. A failure is recorded on the change request |
+| `release-approved.yml` | Lets a version through after the founder approves it in the portal |
+| `release-start.yml` | On Vercel's ready, error or failed signal for the live project: starts the release when the merge didn't, or when the tests come first and need the built address |
+| `release-pr-closed.yml` | Marks the change request of a pull request closed without merging |
+
+- Never edit `scripts/release.mjs`: it is the WonderApps copy. WonderID's differences live in the workflows.
+- Builds of any other Vercel project connected to this repository are ignored, and queue apart.
+- Still held whatever the switches say: a failed build, a database change that can lose stored data, a
+  version that was rolled back. "Founder check:" in a pull request is only a note now.
+- "Stored data" does not detect an upsert that overwrites existing rows: say so in the pull request and
+  check those by hand.
+- Migrations reach the live database by hand only. A pull request with a migration that drops,
+  truncates, deletes, renames, changes a type or sets `not null` has a red "Stored data" check
+  (`security.yml`) until Kunal says yes in the portal. Until it is green, don't merge it and don't run
+  its SQL on the live database. Editing the file asks again.
+- New Vercel builds are behind Vercel's sign-in. The final check gets in with this run's GitHub identity
+  token (Vercel Trusted Sources: issuer `token.actions.githubusercontent.com`, audience
+  `https://github.com/luvchakra`, repository `luvchakra/wonder-id`, ref `refs/heads/main`, production),
+  sent only to the build's own address and never along a redirect (`tests/smoke/fixtures.ts`). No key is
+  stored. If Vercel doesn't let it in, the same checks run on a copy of the commit built on GitHub, and
+  the change request says so.
 - `/.well-known/version.json` (written at build by `scripts/write-version.sh`) holds the first 12
-  characters of the commit, so the pipeline can see the switch. It is a static file, not a route, so
-  it stays outside the connector-boundary rule for session-less routes and outside `proxy.ts`.
-- The Vercel deployment check "Release gate" (production only) is what holds a build back. It is added
-  only after the first change request has appeared; without it, builds go live as before and the
-  pipeline only reports.
+  characters of the commit, so the pipeline can see the switch. It is a static file, not a route, so it
+  stays outside the connector-boundary rule for session-less routes and outside `proxy.ts`.
+- The Vercel deployment check "Release gate" (production only) is what holds a build back.
 - One-click rollback is not set up (it needs a hosting key nobody has approved). Roll back in Vercel:
   Deployments, the previous version, Promote.
 
 ## What a pull request says
 
 - `Fixes ID-12` closes ticket ID-12 once the change is live; `Refs ID-12` only comments on it.
-- `Founder check:` followed by steps, one per line, holds the change for Kunal's answer after its tests.
+- `Founder check:` followed by steps is shown to Kunal as a note; it no longer holds the release.
 - Ticket numbers only, never ticket text: the repository and its logs are public.
 
 ## Database changes
 
-Add first, remove in a later release, so the version before still works with the database. A migration
-that drops, truncates, deletes, renames, changes a type or sets `not null` holds the release for an
-answer. Applying a migration to the live database still needs Kunal's OK first.
+Add first, remove in a later release, so the version before still works with the database. Applying a
+migration to the live database still needs Kunal's OK first, and a risky one also a green "Stored data".
