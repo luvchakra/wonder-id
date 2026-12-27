@@ -52,7 +52,7 @@ export function ConnectionForm({ keyHint, source, baseUrl }: { keyHint: string |
           <details className="text-sm">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">WonderJobs address</summary>
             <div className="mt-2">
-              <TextField label="Address" name="baseUrl" type="url" defaultValue={baseUrl ?? ""} placeholder="https://jobs.wonderapps.biz" hint="Leave empty for https://jobs.wonderapps.biz." />
+              <TextField label="Address" name="baseUrl" type="url" defaultValue={baseUrl ?? ""} placeholder="https://works.wonderapps.biz" hint="Leave empty for https://works.wonderapps.biz." />
             </div>
           </details>
           <div className="flex flex-wrap gap-2">

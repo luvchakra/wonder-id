@@ -7,10 +7,11 @@ import { test, expect } from "@playwright/test";
 test.describe("careers (signed out)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("the landing page has a Careers section and /careers opens without a session", async ({ page }) => {
-    await page.goto("/#careers");
-    const careers = page.locator("#careers");
-    await expect(careers.getByRole("heading", { name: "Build identity security with us." })).toBeVisible();
+  test("the landing page lists positions only when some are open, and /careers opens without a session", async ({ page }) => {
+    await page.goto("/");
+    // No key on the E2E deployment, so no positions: the landing page leaves the section out.
+    if ((await page.getByRole("link", { name: /View & apply/ }).count()) === 0) await expect(page.locator("#careers")).toHaveCount(0);
+    await expect(page.locator("footer").getByRole("link", { name: "Careers" })).toHaveAttribute("href", "/careers");
     await page.goto("/careers");
     await expect(page).toHaveURL(/\/careers$/);
     await expect(page.getByRole("heading", { name: "Help govern every identity." })).toBeVisible();

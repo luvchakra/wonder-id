@@ -53,7 +53,9 @@ export type ApplicationInput = {
 /** "needs_setup": no key configured; "unavailable": WonderJobs could not be reached or refused the key. */
 export type Result<T> = { state: "ok"; data: T } | { state: "needs_setup" } | { state: "unavailable" } | { state: "not_found" } | { state: "rejected"; message: string };
 
-const DEFAULT_BASE = "https://jobs.wonderapps.biz";
+const DEFAULT_BASE = "https://works.wonderapps.biz";
+/** WonderJobs' old address, retired by WonderApps in Dec 2026; a saved copy of it means the new one. */
+const RETIRED_HOST = "jobs.wonderapps.biz";
 const TIMEOUT_MS = 8_000;
 
 /** WonderJobs' address, only ever an https *.wonderapps.biz host (or localhost in development). */
@@ -63,6 +65,7 @@ export function careersBase(env: Record<string, string | undefined> = process.en
     const u = new URL(raw);
     const dev = env.NODE_ENV !== "production" && u.protocol === "http:" && u.hostname === "localhost";
     if (!dev && (u.protocol !== "https:" || !(u.hostname === "wonderapps.biz" || u.hostname.endsWith(".wonderapps.biz")))) return null;
+    if (u.hostname === RETIRED_HOST) return DEFAULT_BASE;
     return u.origin;
   } catch {
     return null;
