@@ -1651,3 +1651,30 @@ identifiers (SQL application_name, MCP clientInfo), stored finding text and
 audit events written before a rename, configuration-file format names, and
 some server error messages. Migration 0228 needs the owner's OK to apply
 live; until then the console says "Needs setup" and the built-in brand shows.
+
+## 2026-12-27 — Vercel server-time review (owner request via WonderApps)
+
+Measured with `vercel billing usage` (Hobby, rolling 30 days to 27 Dec):
+active CPU 0.96 of 4 h for the whole account — wonderark 0.465, wonder-id
+0.376, wonder-id-test 0.112. Before 24 Dec the account used ~0.015 h a day
+(wonder-id ~0.0095); 24–26 Dec it used 0.13, 0.10 and 0.22 h a day (26 Dec:
+test-site sweep 0.097, wonderark 0.08, wonder-id 0.042).
+
+Changed: `readRow()` in `careersConnection.ts` reads with
+`supabaseServiceRole({ actor: false })`. The actor lookup read the session
+cookies, which made `/welcome` (and `/` for visitors) and `/careers` dynamic,
+sent `no-store` and rendered on every visit. Local `next build` now lists
+`/welcome` ISR 1 h and `/careers` ISR 5 min; `next start` answers
+`s-maxage=3600` for `/welcome` and `/`, `s-maxage=300` for `/careers`.
+Signed-in visitors are unaffected: the proxy redirects them off `/welcome`
+and never rewrites their `/`. A key saved in the console still clears both
+pages at once (`revalidatePath`). Test-site cron jobs disabled in its Vercel
+project (Settings › Cron Jobs; reversible). Verified: typecheck, eslint on
+changed files, `vitest run modules/platform-admin/careersConnection.test.ts
+modules/careers` (12 passed).
+
+Left as is: the hourly connector-sync schedule on live (~0.35 s CPU a run,
+~0.07 h a month; no live connection uses a schedule yet, but hourly is an
+offered option), the five daily jobs, the release pipeline's live checks
+and its 10-minute backstop (GitHub, public repo; it calls the WonderApps
+portal, not this site).
