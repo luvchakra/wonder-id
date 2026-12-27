@@ -29,6 +29,11 @@ describe("landing page claims", () => {
     }
   });
 
+  it("names no payment vendors on the public pages", () => {
+    const pricing = readFileSync(join(root, "app/welcome/Pricing.tsx"), "utf8");
+    expect(`${page}\n${pricing}`).not.toMatch(/stripe|razorpay/i);
+  });
+
   it("says plainly the framework list is not a certification WonderID holds", () => {
     expect(page).toMatch(/not certifications or attestations\s+that <BrandName \/> holds/);
   });
