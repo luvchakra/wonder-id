@@ -4722,3 +4722,13 @@ Razorpay" named vendors, and payments are not connected yet. It now reads
 "No card data stored", true today and by design. The landing-claims test also
 forbids vendor names in the chips (3 pass). Not changed: the Payments card,
 "What's new" item and pricing note still name Stripe and Razorpay.
+
+## 2026-12-27 — Landing page: payments described as they are today
+
+The Payments card, a "What's new" item and the pricing note named Stripe and
+Razorpay and described paying as working, while payments are not connected
+(ID-05) and the site is in its free period. The card now says paid plans open
+after the free period and are paid on the provider's own page; the news item
+is removed; the pricing note says "the payment provider's secure page". The
+landing-claims test forbids the vendor names on the welcome and pricing pages
+(4 pass). The Privacy page still names processors, on purpose.
