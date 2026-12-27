@@ -30,6 +30,10 @@
     {
       "path": "/api/cron/privacy",
       "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/portal-emails",
+      "schedule": "15 5 * * *"
     }
   ],
   "schedules": {
