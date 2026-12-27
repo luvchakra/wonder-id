@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { baseAppHost, mainAddressRedirect, orgAddressRequired, parseTenantHost, slugProblem, tenantUrl } from "./host";
+import { baseAppHost, mainAddressRedirect, mainAddressUrl, orgAddressRequired, parseTenantHost, slugProblem, tenantUrl } from "./host";
 
 describe("baseAppHost", () => {
   it("normalizes the configured base host, or none", () => {
@@ -72,5 +72,28 @@ describe("organization addresses required (owner request 2026-10-13)", () => {
     expect(mainAddressRedirect("/sign-inx", true)).toBe("/organizations");
     expect(mainAddressRedirect("/platform-administration", true)).toBe("/organizations");
     expect(mainAddressRedirect("/privacy-centre", false)).toBe("/sign-in");
+  });
+});
+
+describe("mainAddressUrl (where account deletion ends)", () => {
+  const env = { BASE_APP_HOST: "id.wonderapps.biz" };
+  const req = (m: Record<string, string>) => ({ get: (k: string) => m[k] ?? null });
+
+  it("stays relative on the main address, or with no base host", () => {
+    expect(mainAddressUrl(req({ host: "id.wonderapps.biz" }), "/sign-in", env)).toBe("/sign-in");
+    expect(mainAddressUrl(req({ host: "acme.id.wonderapps.biz" }), "/sign-in", {})).toBe("/sign-in");
+  });
+
+  it("sends an organization address to the main address over https", () => {
+    expect(mainAddressUrl(req({ host: "acme.id.wonderapps.biz", "x-forwarded-proto": "https" }), "/sign-in?reason=x", env)).toBe("https://id.wonderapps.biz/sign-in?reason=x");
+  });
+
+  it("keeps a local server's scheme and port, so the page stays reachable", () => {
+    expect(mainAddressUrl(req({ host: "acme.localhost:3100", "x-forwarded-proto": "http" }), "/sign-in", { BASE_APP_HOST: "localhost" })).toBe("http://localhost:3100/sign-in");
+    expect(mainAddressUrl(req({ host: "localhost:3100" }), "/sign-in", { BASE_APP_HOST: "localhost" })).toBe("/sign-in");
+  });
+
+  it("never takes the host name from the request", () => {
+    expect(mainAddressUrl(req({ host: "evil.example:443", "x-forwarded-proto": "javascript" }), "/sign-in", env)).toBe("https://id.wonderapps.biz:443/sign-in");
   });
 });

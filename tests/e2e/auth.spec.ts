@@ -616,8 +616,10 @@ test.describe("RBAC — negative permission checks", () => {
     await page.goto("/agents");
     await expect(page.getByRole("heading", { level: 1, name: "AI Agents" })).toBeVisible();
 
+    // A page the member may not open says so (PR 339), instead of an error.
     await page.goto("/policies");
-    await expect(page.getByText(/an unexpected error occurred/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/not-allowed$/);
+    await expect(page.getByText("You don't have access to that page")).toBeVisible();
     await context.close();
   });
 });

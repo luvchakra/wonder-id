@@ -3247,3 +3247,32 @@ Differences found:
 - Left out: the "Release gate" deployment check (added after the first change request appears),
   one-click rollback (needs an unapproved hosting key), the test-site deploy (needs a Vercel token in
   GitHub).
+
+## 2026-12-26 — Release pipeline follow-ups and three stale browser tests
+
+- First release run (CHG-12) failed its test stage on three browser specs broken on main:
+  - account deletion: app fault. The redirect after deletion was `https://<BASE_APP_HOST>/sign-in`
+    whenever NODE_ENV was production, unreachable on a local or test server (http, port 3100). New
+    `mainAddressUrl()` in `lib/tenant/host.ts`: relative on the main address, otherwise the configured
+    host with the request's scheme and port (never its host name). Tests in `lib/tenant/host.test.ts`.
+  - RBAC requester on /policies: stale test. Since PR 339 the page shows "You don't have access to that
+    page" at /not-allowed instead of an error.
+  - sign-in screenshot baseline: stale. PR 335 put the free-until notice in the sign-in footer. Local
+    (`-linux`) and GitHub (`-github`) baselines re-recorded; the Vercel ones are left for its next hand run.
+- Owner decision (27 Dec, in WonderApps): automatic tests are optional per app, switched on the portal,
+  off by default; with them off a version goes live once built. Took the refreshed WonderApps files
+  (HUB-51): `release.mjs` (unchanged copy), `release-tests.yml`, `release-start.yml`, and the
+  `TESTS_HOLD` / `BESIDE` flow in `release.yml` and `release-approved.yml`. The unit and browser tests
+  live in one reusable `release-suite.yml`, called by both.
+- Final check: real build via Vercel Trusted Sources when the rule exists (adding it is waiting on the
+  owner; auto mode stopped it), otherwise the copy. The bypass-secret path is removed.
+- Second set of WonderApps release files (version 14): new `release.mjs` copy; "Stored data" job in
+  `security.yml` (red on a migration that can lose stored data until Kunal's yes in the portal); the
+  `look` job in `release-approved.yml` re-runs that check after a yes; `release-start.yml` honours
+  `vercel.json`'s ignoreCommand; `release.yml`'s `url` input is optional. Migrations stay hand-applied.
+- Third set (wonder-apps v23, HUB-59): a release starts at the merge (`release.yml` on push to main),
+  beside the build; `release-start.yml` takes Vercel's signals for the live project only and starts it
+  when the merge didn't or tests come first; `VERCEL_STATUS: Vercel` names the live project's commit
+  status. Left as is: CI on push to main (PR runs only related tests, so the main run is the first full
+  unit run before the nightly) and the separate report jobs (part D, self-merging, is not for WonderID).
+- Sixth set: new release.mjs copy (quoted function names don't count in Stored data); one-minute checkout with one retry in release, release-start and release-approved.
