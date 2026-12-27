@@ -24,6 +24,8 @@ describe("landing page claims", () => {
     expect(chips.length).toBeGreaterThan(0);
     for (const chip of chips) {
       expect(chip).not.toMatch(/^(SOC ?[12]|ISO(\/IEC)? ?27001|PCI DSS( SAQ-A)?)$/i);
+      // No vendor names on the public site's chips.
+      expect(chip).not.toMatch(/stripe|razorpay|supabase|vercel/i);
     }
   });
 

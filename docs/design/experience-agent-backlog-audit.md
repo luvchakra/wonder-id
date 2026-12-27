@@ -4714,3 +4714,11 @@ WonderID holds.
 Verified: new `tests/architecture/landing-claims.test.ts` (3 pass); eslint
 clean on changed files; typecheck clean apart from the generated `.png`
 module types missing locally (no `next-env.d.ts`).
+
+## 2026-12-27 — Landing page: no vendor names in the compliance chips
+
+Follow-up from WonderApps: the hero chip "Card data stays with Stripe and
+Razorpay" named vendors, and payments are not connected yet. It now reads
+"No card data stored", true today and by design. The landing-claims test also
+forbids vendor names in the chips (3 pass). Not changed: the Payments card,
+"What's new" item and pricing note still name Stripe and Razorpay.
