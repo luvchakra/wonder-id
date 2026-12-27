@@ -437,7 +437,8 @@ The Vercel project is on the free plan: 100 deployments a day. Every deployment 
 4. **Verify before pushing:** typecheck, eslint, the touched unit tests and, for app changes, a local `next build`. Push a branch when it is ready, not after every commit. Working branches cost nothing; `main` and `e2e/*` do.
 5. **Watch the budget.** Before deployment-heavy work, count the project's deployments in the last 24 hours (`list_deployments` with `since`). Above 70, keep the rest for production: no E2E runs, no docs-only merges.
 6. **When the limit is hit,** stop pushing to `main` and `e2e/*` (a refused push does not queue), schedule a check-in for when the oldest counted deployment is 24 hours old, then redeploy the latest `main` once. A rate-limited PR status is infrastructure: one comment, no code change.
-7. **One project per repository.** The paused `kunals-projects-9f64757f/wonder-id` project only posts "Deployment was blocked" statuses. Disconnect it when the owner can.
+7. **Server time (adopted 2026-12-27).** The account allows 4 hours of active CPU per moving 30 days, shared by every project on it (WonderID, its test site, WonderArk and others); over it the sites are paused. Public pages are cached (ISR), never built per visit: anything they read must not touch the session or cookies. No new schedule under an hour, no polling without an end, and no crawl of the live or test site beyond the pages under test. A daily check (WonderApps' `scripts/hosting-usage.mjs`) warns at 50% or when the pace would run out within 30 days.
+8. **One project per repository.** The paused `kunals-projects-9f64757f/wonder-id` project only posts "Deployment was blocked" statuses. Disconnect it when the owner can.
 
 ### 19.10 Provenance on every object (adopted 2026-10-10)
 

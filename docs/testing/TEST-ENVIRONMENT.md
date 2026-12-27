@@ -72,3 +72,14 @@ the `vercel.app` address.
   from the Supabase dashboard (free).
 - The test-first release flow (changes go to test, the owner tries them,
   then live) is not switched on yet.
+- Scheduled jobs are off on the test site (27 Dec 2026, to save the
+  account's free server time): the Vercel project's cron jobs are disabled,
+  so expiry sweeps, reminders and connector syncs do not run there by
+  themselves. Run one by hand when a test needs it
+  (`curl -H "Authorization: Bearer <test cron secret>" https://wonder-id-test.vercel.app/api/cron/<job>`),
+  or turn them back on in the project's Settings › Cron Jobs.
+- A full crawl or sweep of the test site costs real server time: the sweep
+  of 26 Dec 2026 used about 0.1 of the account's 4 free CPU hours (30-day
+  window, shared with every app on the account) in one day. Run
+  `scripts/hosting-usage.mjs` from WonderApps first and keep sweeps to the
+  pages under test.

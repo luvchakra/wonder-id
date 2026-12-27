@@ -33,8 +33,11 @@ type Row = { encrypted_key: string; key_hint: string; base_url: string | null; u
 
 export const CAREERS_KEY_PATTERN = /^wjcs_[A-Za-z0-9_-]{20,120}$/;
 
+// A read names no actor (`actor: false`): asking who is signed in reads the
+// request's cookies, which made every public page that lists jobs (the
+// landing page, /careers) render afresh on each visit instead of from cache.
 async function readRow(): Promise<Row | null> {
-  const { data, error } = await supabaseServiceRole().from("platform_careers_connection").select("encrypted_key, key_hint, base_url, updated_at").eq("id", true).maybeSingle();
+  const { data, error } = await supabaseServiceRole({ actor: false }).from("platform_careers_connection").select("encrypted_key, key_hint, base_url, updated_at").eq("id", true).maybeSingle();
   if (error) throw new Error(`careers connection unreadable: ${error.message}`);
   return (data as Row | null) ?? null;
 }
