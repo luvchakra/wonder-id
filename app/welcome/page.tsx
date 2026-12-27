@@ -988,7 +988,7 @@ export default async function WelcomePage() {
             </p>
           </div>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {WHATS_NEW.filter((item) => !(freePeriod && item.tag === "Billing")).map((item) => (
+            {WHATS_NEW.map((item) => (
               <li key={item.title} className="rounded-xl border border-border bg-card p-5">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{item.tag}</p>
                 <h3 className="mt-2 text-base font-semibold text-foreground">{item.title}</h3>
