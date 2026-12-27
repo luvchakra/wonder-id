@@ -25,7 +25,8 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: process.env.SMOKE_REPORT || "test-results/smoke.json" }]],
   use: { baseURL: process.env.SMOKE_URL },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // Each page is opened once, on a phone; the services checks need no browser.
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testMatch: /services\.spec\.ts/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /pages\.spec\.ts/ },
   ],
 });

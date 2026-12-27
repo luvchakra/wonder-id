@@ -3276,3 +3276,11 @@ Differences found:
   status. Left as is: CI on push to main (PR runs only related tests, so the main run is the first full
   unit run before the nightly) and the separate report jobs (part D, self-merging, is not for WonderID).
 - Sixth set: new release.mjs copy (quoted function names don't count in Stored data); one-minute checkout with one retry in release, release-start and release-approved.
+
+## 2026-12-27: release pipeline, eighth set (HUB-65, less hosting use)
+
+- `scripts/release.mjs` replaced with wonder-apps PR 157's copy (includes the seventh set): watches the build on GitHub, asks the live address only once built, and asks `vercel.json`'s ignoreCommand whether a merge was built.
+- Kept our own ignoreCommand (`scripts/vercel-ignore-build.sh`, it compares with `VERCEL_GIT_PREVIOUS_SHA`) instead of `site-changed.mjs`; its list is wider (`scripts/`, `demo-org/`, colocated `*.test.ts`), checked: no page or build step reads them except `vercel-build.sh`, `write-version.sh`, `e2e-on-vercel.sh`, which now build. Added from the shared rule: a migration always builds; the same version again builds; a build of a commit older than 15 minutes (deploy hook, redeploy) builds unless `RELEASE_CHECK` is set. The test site (`wonder-id-test`, CLI deploys, no previous SHA) always builds, as before.
+- Live check: pages once, on a phone; services on desktop only; pictures, video, fonts and prefetches aborted at the context route (falls back to the Trusted Sources route).
+- `release-approved.yml` cron `23 * * * *`. Without the rollback key, a portal approval of a held release waits up to about an hour instead of 10 minutes; with tests off nothing is held today.
+- Verified: `npx vitest run tests/releases` 22/22 (new `early.test.ts`, `ignore-build.test.ts`); typecheck, eslint clean; actionlint clean; live check against id.wonderapps.biz 5 passed, 1 skipped (version, no RELEASE_SHA).
