@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The public landing page must not read as holding certifications WonderID
+ * does not hold (CLAUDE.md §10 #10), and its screenshots must show the
+ * current address, not the retired agent.WonderApps.biz.
+ */
+const root = process.cwd();
+const page = readFileSync(join(root, "app/welcome/page.tsx"), "utf8");
+const shot = readFileSync(join(root, "modules/ui/ProductShot.tsx"), "utf8");
+
+describe("landing page claims", () => {
+  it("never shows the retired agent.WonderApps.biz address", () => {
+    expect(`${page}\n${shot}`.toLowerCase()).not.toContain("agent.wonderapps.biz");
+    expect(shot).toContain('label = "id.wonderapps.biz"');
+  });
+
+  it("hero chips describe capabilities, not bare certification names", () => {
+    const block = page.match(/const COMPLIANCE_HIGHLIGHTS = \[([\s\S]*?)\] as const/);
+    expect(block).not.toBeNull();
+    const chips = [...block![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      expect(chip).not.toMatch(/^(SOC ?[12]|ISO(\/IEC)? ?27001|PCI DSS( SAQ-A)?)$/i);
+    }
+  });
+
+  it("says plainly the framework list is not a certification WonderID holds", () => {
+    expect(page).toMatch(/not certifications or attestations\s+that <BrandName \/> holds/);
+  });
+});

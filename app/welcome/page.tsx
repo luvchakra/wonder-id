@@ -332,6 +332,18 @@ const TRUST = [
   },
 ] as const;
 
+/**
+ * Hero compliance chips. Each one names something the product does, so none
+ * reads as a certification or attestation WonderID holds (CLAUDE.md §10 #10).
+ */
+const COMPLIANCE_HIGHLIGHTS = [
+  "GDPR and DPDP privacy tools",
+  "SOX ITGC evidence",
+  "SOC 2 and ISO 27001 control mapping",
+  "Card data stays with Stripe and Razorpay",
+  "Tamper-evident audit",
+] as const;
+
 const FRAMEWORKS = [
   "GDPR",
   "UK GDPR",
@@ -525,8 +537,8 @@ export default async function WelcomePage() {
             ))}
           </ul>
 
-          <ul aria-label="Compliance highlights" className="mx-auto mt-3 flex max-w-3xl flex-wrap justify-center gap-2">
-            {["GDPR", "India DPDP", "SOX ITGC", "SOC 2", "ISO 27001", "PCI DSS SAQ-A", "Tamper-evident audit"].map((label) => (
+          <ul aria-label="Compliance capabilities" className="mx-auto mt-3 flex max-w-3xl flex-wrap justify-center gap-2">
+            {COMPLIANCE_HIGHLIGHTS.map((label) => (
               <li key={label} className="rounded-full border border-border bg-card px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                 {label}
               </li>
@@ -958,9 +970,9 @@ export default async function WelcomePage() {
               ))}
             </ul>
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-              Control mappings and evidence support your auditors. They are not a certification,
-              and using <BrandName /> does not by itself make an organization compliant with any
-              framework.
+              These are frameworks you can map your evidence to, not certifications or attestations
+              that <BrandName /> holds. Control mappings and evidence support your auditors; using{" "}
+              <BrandName /> does not by itself make an organization compliant with any framework.
             </p>
           </div>
         </div>

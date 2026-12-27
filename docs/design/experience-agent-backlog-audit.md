@@ -4695,3 +4695,22 @@ Verified: new `modules/ui/DataTable.test.tsx` (2 pass: no button nesting, no
 link inside a disabled button; a clickable row is still a button); local dev
 server against the test database: campaign page loads with no hydration
 error. Typecheck and eslint clean.
+
+## 2026-12-27 — Landing page: current address and no certification-looking badges
+
+Reported by the WonderApps portfolio refresh. The product screenshot frame on
+`id.wonderapps.biz` still printed the retired `agent.WonderApps.biz` address
+(`BrowserFrame`'s default label, `modules/ui/ProductShot.tsx`); it now reads
+`id.wonderapps.biz`. The screenshots themselves never showed an address.
+
+The hero's compliance chips listed bare names ("SOC 2", "ISO 27001",
+"PCI DSS SAQ-A"), which can read as certifications held (§10 #10). No
+evidence in the repository that WonderID holds any of them. The chips now say
+what the product does ("SOC 2 and ISO 27001 control mapping", "Card data stays
+with Stripe and Razorpay", …), and the control-library note says plainly these
+are frameworks customers map evidence to, not certifications or attestations
+WonderID holds.
+
+Verified: new `tests/architecture/landing-claims.test.ts` (3 pass); eslint
+clean on changed files; typecheck clean apart from the generated `.png`
+module types missing locally (no `next-env.d.ts`).
