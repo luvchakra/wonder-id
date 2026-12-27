@@ -4753,9 +4753,15 @@ no email-notification or AI-summary claims (no mailbox or AI key set); no
 vendor names (Saviynt, Entra, Okta, SAP, Snowflake); "in minutes" dropped.
 Screenshot address bars show the default `id.wonderapps.biz`.
 
-Found broken, not fixed here: `jobs.wonderapps.biz` answers Vercel
-DEPLOYMENT_NOT_FOUND, so careers can't list positions (WonderApps side);
-email sign-up can't be confirmed outside the Supabase team (no mailbox on
+Careers: `jobs.wonderapps.biz` answered Vercel DEPLOYMENT_NOT_FOUND.
+WonderApps retired it; WonderJobs now answers at `works.wonderapps.biz` with
+the same paths (checked: `/api/careers/v1/jobs` gives its 401 "Unknown career
+site key" without a key). `careersBase()` now defaults to the new host and
+maps the retired one, still saved in the console, onto it; the console form
+names the new address. `wonderjobs.test.ts` + `platformCareers.test.ts`:
+14 pass. Whether WonderID's saved key lists positions shows after deploy.
+
+Found broken, not fixed here: email sign-up can't be confirmed outside the Supabase team (no mailbox on
 Platform admin › Email, hook off), so only Google sign-up completes.
 
 Verified: `landing-claims.test.ts` 5 pass (new check for switched-off sign-in
