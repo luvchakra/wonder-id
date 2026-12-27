@@ -34,6 +34,7 @@ excluded (list in the migration's header).
 | `tenant_domains` | FA | Hostnames a tenant is reached at: PLATFORM_SUBDOMAIN (label under `BASE_APP_HOST`, created by trigger) or CUSTOM_DOMAIN (verification P1). Select-only RLS; `resolve_tenant_host()` is the one public lookup (FOUNDATION-P0-22, 0095) |
 | `tenant_settings` | FA | Per-tenant configuration |
 | `users` | FA | Maps to Supabase Auth users |
+| `member_sources` | FA | Where each new member came from (ID-55, 0229): one row per account, written once by the service, no tenant_id, no client access. Read by the portal only through `wonderapps_dashboard.new_members_by_source` (with `wonderapps_dashboard.excluded_accounts`) |
 | `tenant_memberships` | FA | User ↔ tenant, source of tenant context. Lifecycle (FOUNDATION-P0-23, 0096): invited, active, suspended, deactivated, removed; who changed it, when and why; invitation, account type, sign-in method. No self status change; last Tenant Administrator guarded in the database |
 | `roles` | FA | Customer RBAC roles. System roles (tenant_id null) are protected in the database and change only by migration; custom roles (FOUNDATION-P0-25, 0098) are tenant-owned, with display name, status (inactive grants nothing), creator and copy source; never assigned outside their tenant |
 | `permissions` | FA | Granular permission strings (e.g. `agent.read`), the stable ids. Catalogued (FOUNDATION-P0-24, 0097): resource, action, module, label and sensitivity are required; only migrations add keys |

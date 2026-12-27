@@ -6,6 +6,7 @@ import { writeAudit } from "@/lib/audit/writeAudit";
 import { ApiError } from "@/lib/shared/types/foundation";
 import { changeUserStatus } from "@/lib/users/users";
 import { pseudonymiseWriteTarget, pseudonymLabel } from "./rules";
+import { deleteMemberSource } from "@/lib/auth/memberSource";
 
 /**
  * COMPLIANCE-P0-12 — what WonderID holds about one person in ONE tenant
@@ -300,7 +301,8 @@ export async function eraseSubject(
       const erasedEmail = `${label}@erased.invalid`;
       const { error: userError } = await supabase.from("users").update({ email: erasedEmail, display_name: null }).eq("id", subject.userId);
       const { error: authError } = await supabase.auth.admin.updateUserById(subject.userId, { email: erasedEmail, email_confirm: true, user_metadata: {}, ban_duration: "876000h" });
-      if (userError || authError) throw new ApiError(500, "ERASURE_FAILED", "The sign-in account could not be erased; the request stays open.");
+      const sourceDeleted = await deleteMemberSource(subject.userId);
+      if (userError || authError || !sourceDeleted) throw new ApiError(500, "ERASURE_FAILED", "The sign-in account could not be erased; the request stays open.");
       summary.account = "pseudonymised_and_blocked";
     } else {
       summary.account = "kept: the person belongs to another organization";

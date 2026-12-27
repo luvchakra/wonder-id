@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalDocument, legalMetadata, type LegalSection } from "../LegalDocument";
+import { memberSourceSavingOn } from "@/lib/auth/memberSource";
 
 export async function generateMetadata(): Promise<Metadata> {
   return legalMetadata("Privacy Policy", "How WonderID collects, uses, shares and protects personal data, and the rights you have over it.", "/privacy");
@@ -140,13 +141,26 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
+/**
+ * ID-55: shown exactly when saving is on (MEMBER_SOURCE_SAVING), so the page
+ * never says less than the product does. Wording from the WonderApps
+ * member-source spec; each part is true of lib/auth/memberSource*.ts.
+ */
+const MEMBER_SOURCE_SENTENCE =
+  "When you create an account, we save what kind of place you came from (such as a search engine, a social network or one of our own links), the name of that link and the first page you opened. We use this only to see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We don't use a cookie for it, we don't save your IP address with it, and it is deleted with your account.";
+
+function sections(): LegalSection[] {
+  if (!memberSourceSavingOn()) return SECTIONS;
+  return SECTIONS.map((s) => (s.id === "data-we-collect" ? { ...s, bullets: [...(s.bullets ?? []), MEMBER_SOURCE_SENTENCE] } : s));
+}
+
 export default function PrivacyPage() {
   return (
     <LegalDocument
       title="Privacy Policy"
       updated={PRIVACY_UPDATED}
       intro="This policy explains what personal data WonderID collects, why, who we share it with, how long we keep it, and the rights you have."
-      sections={SECTIONS}
+      sections={sections()}
       other={{ href: "/terms", label: "Terms of Service" }}
     />
   );

@@ -65,13 +65,13 @@ jobs:
         run: npx playwright install --with-deps chromium >/dev/null
 
       - name: Build the app
-        run: npm run build >/dev/null
+        run: MEMBER_SOURCE_SAVING=on npm run build >/dev/null
 
       # Same server settings as playwright.config.ts's webServer and
       # scripts/e2e-on-vercel.sh.
       - name: Start the app
         run: |
-          OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
+          OUTBOUND_ALLOW_PRIVATE_NETWORKS=true BASE_APP_HOST=localhost MEMBER_SOURCE_SAVING=on nohup npx next start -p 3100 >/tmp/e2e-server.log 2>&1 &
           for _ in $(seq 1 60); do curl -s -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done
           echo "The app did not start"; tail -50 /tmp/e2e-server.log; exit 1
 
