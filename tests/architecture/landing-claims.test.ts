@@ -34,6 +34,17 @@ describe("landing page claims", () => {
     expect(`${page}\n${pricing}`).not.toMatch(/stripe|razorpay/i);
   });
 
+  it("claims only what production offers today and keeps copy plain", () => {
+    // Off in production (Dec 2026): single sign-on, Microsoft and LinkedIn sign-in.
+    expect(page).not.toMatch(/\b(SAML|OIDC|single sign-on|LinkedIn|Microsoft)\b/);
+    // The vault stores privileged passwords since 2026-12-24, so "never stored" is no longer true.
+    expect(page).not.toMatch(/never stored|not .{0,20}PAM vault/i);
+    // No vendor or product names of connected systems.
+    expect(page).not.toMatch(/saviynt|entra|okta|snowflake|\bSAP\b/i);
+    // Internal jargon the public page should not lean on.
+    expect(page).not.toMatch(/control plane|deterministic|AES-256|SHA-256|HSTS/);
+  });
+
   it("says plainly the framework list is not a certification WonderID holds", () => {
     expect(page).toMatch(/not certifications or attestations\s+that <BrandName \/> holds/);
   });

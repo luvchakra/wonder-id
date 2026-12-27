@@ -13,7 +13,7 @@ test.describe("landing page (signed out)", () => {
     await page.goto("/");
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { name: /Govern every identity/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Close the gap by holding all three answers/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Keep AI agents to the job you gave them." })).toBeVisible();
   });
 
   test("both calls to action reach the real auth screens", async ({ page }) => {
@@ -83,9 +83,10 @@ test.describe("landing page (signed out)", () => {
     }
   });
 
-  test("non-human identities and the identity and administration screens are shown", async ({ page }) => {
+  test("benefits, identity types and the product screens are shown", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Most identities in your estate aren.t people/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Less time chasing access. More confidence in it." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "People and machines, governed the same way." })).toBeVisible();
     for (const name of ["Every identity, one directory", "People and their roles", "Roles you can reason about", "Policies that override any role"]) {
       await expect(page.getByRole("heading", { name })).toBeVisible();
     }
