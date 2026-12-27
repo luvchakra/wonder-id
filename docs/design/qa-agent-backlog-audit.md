@@ -3275,3 +3275,4 @@ Differences found:
   when the merge didn't or tests come first; `VERCEL_STATUS: Vercel` names the live project's commit
   status. Left as is: CI on push to main (PR runs only related tests, so the main run is the first full
   unit run before the nightly) and the separate report jobs (part D, self-merging, is not for WonderID).
+- Sixth set: new release.mjs copy (quoted function names don't count in Stored data); one-minute checkout with one retry in release, release-start and release-approved.

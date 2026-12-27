@@ -66,6 +66,15 @@ jobs:
       sha: ${{ env.RELEASE_SHA }}
     steps:
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 1 # GitHub's download sometimes hangs for minutes: give up and ask again
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        uses: actions/checkout@v4
         timeout-minutes: 5
         with:
           ref: ${{ env.RELEASE_SHA }}
@@ -108,6 +117,15 @@ jobs:
       TESTS_HOLD: ${{ needs.open.outputs.tests_hold }}
     steps:
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 1 # GitHub's download sometimes hangs for minutes: give up and ask again
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
