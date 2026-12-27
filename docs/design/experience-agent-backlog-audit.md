@@ -4732,3 +4732,35 @@ after the free period and are paid on the provider's own page; the news item
 is removed; the pricing note says "the payment provider's secure page". The
 landing-claims test forbids the vendor names on the welcome and pricing pages
 (4 pass). The Privacy page still names processors, on purpose.
+
+## 2026-12-27 — Landing page: shorter, plainer, current
+
+Owner request (relayed from WonderApps): every landing page compact, up to
+date, user friendly, focused on value to the customer; not technical, not a
+pitch. `app/welcome/page.tsx` went from 1,140 to about 500 lines and from 14
+sections to 9: hero, product picture, "What you get" (six benefits), identity
+types, AI agents (Approved / Effective Access / Observed, plain example),
+product screens, security and privacy, three steps, pricing. Removed: "The
+problem", the evaluation flow diagram, the NHI block, the nine-card platform
+grid, the framework list, the payments card and "What's new" (stale since
+October). Careers shows only when WonderJobs returns open positions; the nav
+and footer link to `/careers`.
+
+Claims corrected against production: no SAML/OIDC, Microsoft or LinkedIn
+sign-in (off in Supabase Auth; email and Google only); no "credentials never
+stored" or "not a PAM vault" (the vault exists since 24 Dec, now a benefit);
+no email-notification or AI-summary claims (no mailbox or AI key set); no
+vendor names (Saviynt, Entra, Okta, SAP, Snowflake); "in minutes" dropped.
+Screenshot address bars show the default `id.wonderapps.biz`.
+
+Found broken, not fixed here: `jobs.wonderapps.biz` answers Vercel
+DEPLOYMENT_NOT_FOUND, so careers can't list positions (WonderApps side);
+email sign-up can't be confirmed outside the Supabase team (no mailbox on
+Platform admin › Email, hook off), so only Google sign-up completes.
+
+Verified: `landing-claims.test.ts` 5 pass (new check for switched-off sign-in
+options, vault wording, vendor names and jargon); signed-out
+`welcome.spec.ts` + `careers.spec.ts` against a local dev server: 9 pass,
+1 skipped (paid-plans test, free period); no horizontal overflow at 390,
+1024 and 1280 px, light and dark; eslint clean; typecheck clean apart from
+the local `.png` module types.

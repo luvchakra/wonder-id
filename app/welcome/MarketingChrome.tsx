@@ -3,20 +3,20 @@ import { BrandHomeLink } from "@/modules/ui/BrandContext";
 
 /** `wide`: shown only from xl up, so the header never overflows at 1024px. */
 const NAV = [
+  { href: "#benefits", label: "What you get", wide: true },
   { href: "#identities", label: "Identities" },
-  { href: "#platform", label: "Platform" },
-  { href: "#security", label: "Security" },
-  { href: "#trust", label: "Compliance", wide: true },
+  { href: "#agents", label: "AI agents" },
+  { href: "#trust", label: "Security" },
   { href: "#how-it-works", label: "How it works", wide: true },
   { href: "#pricing", label: "Pricing" },
-  { href: "#careers", label: "Careers", wide: true },
+  { href: "/careers", label: "Careers", wide: true },
 ] as const;
 
 /**
  * The marketing header and frame, shared by the landing page, the careers
  * pages (`app/careers`) and the Terms and Privacy pages (`app/(legal)`). Off
- * the landing page the section links point back to it (`/#…`) and Careers
- * points at `/careers`. It renders for
+ * the landing page the section links point back to it (`/#…`); Careers is
+ * always `/careers`, since the landing page lists jobs only when some are open. It renders for
  * signed-out visitors, so it must never call getTenantContext() or anything
  * that assumes a user.
  */
@@ -47,8 +47,8 @@ export function MarketingChrome({
             {NAV.map((item) => (
               <a
                 key={item.href}
-                href={offLanding ? (item.href === "#careers" ? "/careers" : `/${item.href}`) : item.href}
-                aria-current={page === "careers" && item.href === "#careers" ? "page" : undefined}
+                href={offLanding && item.href.startsWith("#") ? `/${item.href}` : item.href}
+                aria-current={page === "careers" && item.href === "/careers" ? "page" : undefined}
                 className={`whitespace-nowrap text-sm text-muted-foreground transition-colors hover:text-foreground ${"wide" in item && item.wide ? "hidden xl:inline" : ""}`}
               >
                 {item.label}
