@@ -3350,3 +3350,13 @@ started finished as `failed`, read with one head count per 200 job ids (only
 the ids this run created, so no other tenant's rows are read). An unreadable
 count is logged and counts as 0. The connector-syncs cron passes it on, with
 `failed` (could not start). Verified with the Operations entry's test run.
+
+## 2026-12-27 — Run-status auto-refresh made lighter (server-time review)
+
+`RunAutoRefresh` (identity source and connection pages) refreshed the whole
+page every 2 s for up to 2 minutes while a run was queued or running, even in
+a hidden tab: up to 60 server renders a run. Now every 5 s and only while the
+tab is visible: at most 23. It is the product's only polling. Verified:
+`vitest run app/(customer)/integrations/sources/RunAutoRefresh.test.tsx`
+(3 passed: 5 s cadence and 2-minute stop, hidden tab, inactive), typecheck,
+eslint on changed files.
