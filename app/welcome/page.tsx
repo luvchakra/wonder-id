@@ -340,7 +340,7 @@ const COMPLIANCE_HIGHLIGHTS = [
   "GDPR and DPDP privacy tools",
   "SOX ITGC evidence",
   "SOC 2 and ISO 27001 control mapping",
-  "Card data stays with Stripe and Razorpay",
+  "No card data stored",
   "Tamper-evident audit",
 ] as const;
 
