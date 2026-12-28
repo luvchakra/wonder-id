@@ -67,6 +67,15 @@ export const EMAIL_CATALOGUE: CatalogueEntry[] = [
     often: "As events happen in each organization",
     fixed: "Goes to the members of the organization",
   },
+  {
+    id: "test-email",
+    category: "copies",
+    name: "Mail server test",
+    subject: "WonderID test e-mail",
+    about: "Checks a saved mail server, from Platform admin › Email or an organization's Settings › Email.",
+    often: "Only when someone presses Send test",
+    fixed: "Goes to the address typed on the form, or the signed-in person's own",
+  },
 ];
 
 function portalKey(): string | null {
