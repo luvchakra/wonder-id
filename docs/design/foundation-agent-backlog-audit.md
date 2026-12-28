@@ -4367,3 +4367,19 @@ turns saving on.
   - The email hook's `redirectTo` comes from Supabase after its allow-list check.
   - OAuth's `redirectTo` is `window.location.origin` plus `/auth/callback`.
 - **Verified:** `npx vitest run app/auth/callback/route.test.ts lib/auth/returnTo.test.ts` passes 23 of 23, with new cases for addresses that must be refused and for normal in-app addresses. Typecheck and eslint are clean on the changed files.
+
+## 2026-12-28 — Email hook as a database function (prepared, not applied)
+
+Hook switched on live 28 Dec 08:54 UTC (mailbox saved, Kunal's OK of 24
+Dec). Measured from outside: reset 4.3 s, sign-up 3.5 s; the same Supabase
+call with no email ~0.8–1.0 s, so the hook itself takes ~2.5–3.3 s against
+Supabase's 5 s (function cold start plus the 1 s capped SMTP wait). Prepared
+`0230_foundation_auth_email_hook.sql`: `auth_send_email_hook(event)` signs the
+event as Standard Webhooks (HMAC-SHA256 with the Vault secret
+`auth_email_hook_secret`, the same as SEND_EMAIL_HOOK_SECRET) and queues it
+with pg_net to /api/auth/email-hook, answering Supabase at once. The SQL
+signature was checked against the route's verifier on live (read-only query:
+match). Route unchanged. Needs, with the owner's OK: pg_net enabled, the
+migration, a Vault secret, the same secret in Vercel, then
+hook_send_email_uri = pg-functions://postgres/public/auth_send_email_hook.
+Way back: set the URI to the HTTP route again.
