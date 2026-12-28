@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Check, Mail } from "lucide-react";
 import { LinkButton } from "@/modules/ui";
+import { SignUpLink } from "./SignUpLink";
 import { cn } from "@/lib/utils";
 import { brandNode } from "@/modules/ui/brandNode";
 import { useBrand } from "@/modules/ui/BrandContext";
@@ -47,7 +48,7 @@ function limitLines(l: PlanLimits) {
  * their prices are hidden, leaving Free and Enterprise; payment plans are
  * published after that.
  */
-export function Pricing({ prices, limits, freePeriod = false }: { prices: PublicPrice[] | null; limits: Record<"free" | "pro" | "max" | "enterprise", PlanLimits>; freePeriod?: boolean }) {
+export function Pricing({ prices, limits, freePeriod = false, signUpSoon = false }: { prices: PublicPrice[] | null; limits: Record<"free" | "pro" | "max" | "enterprise", PlanLimits>; freePeriod?: boolean; signUpSoon?: boolean }) {
   const currencies = useMemo(() => [...new Set((prices ?? []).map((p) => p.currency))].sort((a, b) => (a === "USD" ? -1 : b === "USD" ? 1 : a.localeCompare(b))), [prices]);
   const [interval, setInterval] = useState<"month" | "year">("month");
   const brand = useBrand();
@@ -131,10 +132,16 @@ export function Pricing({ prices, limits, freePeriod = false }: { prices: Public
                 </li>
               ))}
             </ul>
-            <LinkButton href={plan.cta.href} variant={plan.key === "pro" ? "default" : "outline"} className="mt-6 w-full rounded-full">
-              {plan.key === "enterprise" ? <Mail className="size-4" aria-hidden="true" /> : null}
-              {plan.cta.label}
-            </LinkButton>
+            {signUpSoon && plan.cta.href === "/sign-up" ? (
+              <SignUpLink comingSoon variant={plan.key === "pro" ? "default" : "outline"} className="mt-6 w-full rounded-full">
+                {plan.cta.label}
+              </SignUpLink>
+            ) : (
+              <LinkButton href={plan.cta.href} variant={plan.key === "pro" ? "default" : "outline"} className="mt-6 w-full rounded-full">
+                {plan.key === "enterprise" ? <Mail className="size-4" aria-hidden="true" /> : null}
+                {plan.cta.label}
+              </LinkButton>
+            )}
           </li>
         ))}
       </ul>

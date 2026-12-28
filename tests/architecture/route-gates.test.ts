@@ -156,6 +156,8 @@ const PUBLIC_ACTIONS = new Set([
   "app/actions/auth.ts#signInAction",
   "app/actions/auth.ts#signUpAction",
   "app/actions/auth.ts#requestPasswordResetAction",
+  // The waitlist on the "Coming soon" pages: signed out by design; rate-limited and behind the robot check.
+  "app/actions/auth.ts#joinWaitlistAction",
   // Needs the recovery session Supabase set from the emailed link (checked inside: auth.getUser()).
   "app/actions/auth.ts#updatePasswordAction",
   "app/actions/tenant.ts#signOutAction",

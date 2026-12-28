@@ -34,6 +34,7 @@ const SECTIONS: LegalSection[] = [
       "Billing data: the billing contact, company name, address and tax number (such as a GSTIN) needed for invoices. Card and bank details are entered only on the payment provider's own page; we never see or store them.",
       "Job applications: what you send through our careers page, such as your name, contact details, CV and answers.",
       "Messages you send us, for example by email.",
+      "Waitlist: if you join the waitlist while sign-up is closed, your email address and when you joined. We use it only to tell you when WonderID opens, and never share it. Email us to have it removed.",
     ],
   },
   {
@@ -92,7 +93,7 @@ const SECTIONS: LegalSection[] = [
     id: "retention",
     heading: "How long we keep it",
     paragraphs: [
-      "Each organization sets retention periods for its own data in WonderID, and deletion runs daily; a legal hold stops it. Audit records are kept for at least one year, as Indian law requires, and up to seven years where an organization's plan keeps audit evidence for financial audits. Invoices and payment records are kept as long as tax law requires. Account data is kept while you have an account and deleted or pseudonymised afterwards, unless the law requires us to keep it.",
+      "Each organization sets retention periods for its own data in WonderID, and deletion runs daily; a legal hold stops it. Audit records are kept for at least one year, as Indian law requires, and up to seven years where an organization's plan keeps audit evidence for financial audits. Invoices and payment records are kept as long as tax law requires. Account data is kept while you have an account and deleted or pseudonymised afterwards, unless the law requires us to keep it. Waitlist addresses are kept until you ask us to remove them.",
     ],
   },
   {

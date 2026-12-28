@@ -36,6 +36,8 @@ import { PLAN_DEFAULTS } from "@/modules/platform-admin/service";
 import { listPublicPrices } from "@/modules/billing/service";
 import { Pricing, type PublicPrice } from "./Pricing";
 import { FREE_UNTIL_LABEL, isFreePeriod } from "@/modules/billing/freePeriod";
+import { getAccessGate } from "@/lib/auth/accessGate";
+import { SignUpLink } from "./SignUpLink";
 import { listCareerJobs } from "@/modules/careers/wonderjobs";
 import { JobList } from "@/app/careers/JobList";
 import { BrandName } from "@/modules/ui/BrandContext";
@@ -304,7 +306,8 @@ async function loadPrices(): Promise<PublicPrice[] | null> {
 
 export default async function WelcomePage() {
   const freePeriod = isFreePeriod();
-  const [prices, jobs, brand] = await Promise.all([freePeriod ? Promise.resolve(null) : loadPrices(), listCareerJobs(), getBrand()]);
+  const [prices, jobs, brand, gate] = await Promise.all([freePeriod ? Promise.resolve(null) : loadPrices(), listCareerJobs(), getBrand(), getAccessGate()]);
+  const signUpSoon = !gate.signUpOpen;
   // Careers shows here only when there are open positions; /careers explains
   // an unavailable or empty list itself.
   const openJobs = jobs.state === "ok" && jobs.data.length > 0;
@@ -328,9 +331,9 @@ export default async function WelcomePage() {
           </p>
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LinkButton href="/sign-up" size="lg" className="w-full rounded-full px-7 sm:w-auto">
+            <SignUpLink comingSoon={signUpSoon} size="lg" className="w-full rounded-full px-7 sm:w-auto">
               Get started
-            </LinkButton>
+            </SignUpLink>
             <LinkButton
               href="/sign-in"
               size="lg"
@@ -340,6 +343,14 @@ export default async function WelcomePage() {
               Sign in
             </LinkButton>
           </div>
+
+          {signUpSoon ? (
+            <p className="mt-4 text-sm">
+              <Link href="/sign-up" className="font-medium text-primary hover:underline">
+                Join the waitlist
+              </Link>
+            </p>
+          ) : null}
 
           <p className="mt-6 text-sm text-muted-foreground">
             Starts read-only. Your sign-in, HR and directory systems stay in charge of what they own.
@@ -535,7 +546,7 @@ export default async function WelcomePage() {
               ? "Use the whole product free while we gather feedback. Payment plans will be published after that."
               : "Every plan has the whole product. Choose by how many people, agents and integrations you govern, and how long you need to keep audit history."}
           </SectionHead>
-          <Pricing prices={prices} limits={PLAN_DEFAULTS} freePeriod={freePeriod} />
+          <Pricing prices={prices} limits={PLAN_DEFAULTS} freePeriod={freePeriod} signUpSoon={signUpSoon} />
         </div>
       </section>
 
@@ -571,10 +582,10 @@ export default async function WelcomePage() {
             Create your organization, invite your team and connect your first system.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LinkButton href="/sign-up" size="lg" className="w-full rounded-full px-7 sm:w-auto">
+            <SignUpLink comingSoon={signUpSoon} size="lg" className="w-full rounded-full px-7 sm:w-auto">
               Get started
               <ArrowRight className="size-4" aria-hidden="true" />
-            </LinkButton>
+            </SignUpLink>
             <LinkButton
               href="/sign-in"
               size="lg"
@@ -596,9 +607,11 @@ export default async function WelcomePage() {
             <Link href="/sign-in" className="text-muted-foreground hover:text-foreground">
               Sign in
             </Link>
-            <Link href="/sign-up" className="text-muted-foreground hover:text-foreground">
-              Get started
-            </Link>
+            {signUpSoon ? null : (
+              <Link href="/sign-up" className="text-muted-foreground hover:text-foreground">
+                Get started
+              </Link>
+            )}
             <Link href="/careers" className="text-muted-foreground hover:text-foreground">
               Careers
             </Link>

@@ -17,6 +17,8 @@ export const PROVENANCE_TABLES = [
   "platform_careers_connection",
   "platform_smtp_settings",
   "platform_turnstile_settings",
+  "platform_access_settings",
+  "pilot_invite_links",
   "tenant_domains",
   "agent_api_keys",
   "feature_flags",

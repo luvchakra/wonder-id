@@ -10,6 +10,9 @@ import { SESSION_LAST_SEEN_COOKIE, SESSION_STARTED_COOKIE } from "@/lib/tenant/s
 import { HANDOFF_COOKIE, handoffMatches, requestBase } from "@/lib/auth/sessionHandoff";
 import { recordMemberSourceLater } from "@/lib/auth/memberSource";
 import { isSameSitePath } from "@/lib/auth/returnTo";
+import { refuseClosedSignIn, refuseClosedSignUp } from "@/lib/auth/accessGate";
+import { redeemPilotInvite } from "@/lib/auth/pilotInvites";
+import { PILOT_INVITE_COOKIE } from "@/lib/auth/pilotInviteRules";
 
 /**
  * True only for a same-origin relative path — rejects a protocol-relative
@@ -124,6 +127,24 @@ export async function GET(request: NextRequest) {
     const reason = tokenHash && linkType ? "link_invalid" : signInFailureReason(providerError, exchangeFailed);
     if (reason) signIn.searchParams.set("reason", reason);
     return NextResponse.redirect(signIn);
+  }
+
+  // "Coming soon" (owner, 28 Dec 2026): a new session from Google, SSO or an
+  // emailed link (confirmation, invitation, reset) is ended at once for
+  // anyone but a platform administrator or pilot user, and a new account
+  // made without an invitation is removed again. The main-address hand-off
+  // only moves a session that already exists, so it is left alone.
+  // A pilot invitation opened in this browser (/sign-up/pilot/<token>) is
+  // redeemed first, so a pilot user's Google or SSO sign-up gets through.
+  const handoff = !code && Boolean(tokenHash) && !linkType;
+  if (!handoff) {
+    const inviteCookie = request.cookies.get(PILOT_INVITE_COOKIE)?.value;
+    if (inviteCookie && (await redeemPilotInvite(inviteCookie, user.id))) (await cookies()).delete(PILOT_INVITE_COOKIE);
+    if ((await refuseClosedSignUp(supabase, user)) || (await refuseClosedSignIn(supabase, user))) {
+      const signIn = new URL("/sign-in", requestBase(request));
+      signIn.searchParams.set("reason", "coming_soon");
+      return NextResponse.redirect(signIn);
+    }
   }
 
   // FOUNDATION-P0-22 (owner request 2026-10-13: social sign-in on an
