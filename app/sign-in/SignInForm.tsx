@@ -8,29 +8,41 @@ import { signInAction } from "@/app/actions/auth";
 import { safeReturnTo } from "@/lib/auth/returnTo";
 import { AuthShell, Button, SocialAuthButtons, TenantLogo, TextField, type AuthProviderStatus } from "@/modules/ui";
 import { BrandName } from "@/modules/ui/BrandContext";
+import { SIGN_IN_COMING_SOON } from "@/lib/auth/accessGateRules";
+import { WaitlistForm } from "@/app/sign-up/WaitlistForm";
 
 /** The organization an address names, as the sign-in page may show it (FOUNDATION-P0-22). */
 export type SignInTenant = { name: string; suspended: boolean } | null;
 
-export function SignInFormBoundary({ tenant, providers }: { tenant: SignInTenant; providers: AuthProviderStatus | null }) {
+/** `waitlist`: set while sign-up is "Coming soon", so the waitlist shows beside it (siteKey: the robot check, when on). */
+type SignInProps = { tenant: SignInTenant; providers: AuthProviderStatus | null; comingSoon?: boolean; waitlist?: { siteKey: string | null } | null };
+
+export function SignInFormBoundary(props: SignInProps) {
   return (
     <Suspense>
-      <SignInForm tenant={tenant} providers={providers} />
+      <SignInForm {...props} />
     </Suspense>
   );
 }
 
-function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: AuthProviderStatus | null }) {
+function SignInForm({ tenant, providers, comingSoon = false, waitlist = null }: SignInProps) {
   // Social methods Supabase Auth has not turned on show disabled (owner request, 2026-10-10); SSO is hidden instead (see below).
   const ssoOff = providers?.sso === false;
   const router = useRouter();
   const searchParams = useSearchParams();
   const reason = searchParams.get("reason");
   const sessionExpired = reason === "expired";
+  // "Coming soon" (owner, 28 Dec 2026): everything is greyed out, except for
+  // a pilot user or platform administrator who follows the link at the bottom. The server
+  // refuses everyone else whichever way they sign in (lib/auth/accessGate.ts).
+  const adminMode = comingSoon && searchParams.get("admin") === "1";
+  const locked = comingSoon && !adminMode;
   // Set by /auth/callback when a social or SSO round trip came back
   // without a session. Only these fixed codes are recognised.
   const oauthNotice =
-    reason === "oauth_cancelled"
+    reason === "coming_soon"
+      ? SIGN_IN_COMING_SOON
+      : reason === "oauth_cancelled"
       ? "Sign-in was cancelled. Try again, or use your email and password."
       : reason === "oauth_failed"
         ? "Sign-in did not complete. Try again, or use your email and password."
@@ -106,10 +118,19 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
 
   return (
     <AuthShell
-      title={tenant ? "Sign in to your organization" : "Sign in to WonderID"}
-      subtitle="Secure access for every identity."
+      title={locked ? "Sign-in is coming soon" : tenant ? "Sign in to your organization" : "Sign in to WonderID"}
+      subtitle={locked ? "WonderID opens to everyone soon." : "Secure access for every identity."}
       footer={
-        tenant ? (
+        locked ? (
+          <>
+            Pilot user or platform administrator?{" "}
+            <Link href="/sign-in?admin=1" className="font-medium text-primary hover:underline">
+              Sign in here
+            </Link>
+          </>
+        ) : adminMode ? (
+          <>Only pilot users and platform administrators can sign in until launch.</>
+        ) : tenant ? (
           <>Not part of {tenant.name}? Use the <BrandName /> address your administrator gave you.</>
         ) : (
           <>
@@ -135,8 +156,16 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
           {tenant.name} is suspended. Sign-in is paused; contact your administrator.
         </p>
       ) : null}
+      {locked ? (
+        <div className="mb-6 space-y-3">
+          <p role="status" data-testid="sign-in-coming-soon" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">
+            Coming soon.{waitlist ? " Leave your email and we'll tell you when WonderID opens." : ""}
+          </p>
+          {waitlist ? <WaitlistForm turnstileSiteKey={waitlist.siteKey} /> : null}
+        </div>
+      ) : null}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <fieldset disabled={Boolean(tenant?.suspended)} className="space-y-4">
+        <fieldset disabled={Boolean(tenant?.suspended) || locked} className="space-y-4 disabled:opacity-60">
           <TextField label="Email" name="email" className="h-10 px-3" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <TextField
             label="Password"
@@ -154,7 +183,7 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
             </Link>
           </div>
 
-          {oauthNotice && !error ? (
+          {oauthNotice && !error && !locked ? (
             <p role="status" className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-foreground">
               {oauthNotice}
             </p>
@@ -182,7 +211,7 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
         <span className="h-px flex-1 bg-border" aria-hidden="true" />
       </div>
 
-      <div className="space-y-2">
+      <fieldset disabled={locked} className="space-y-2 disabled:opacity-60">
         {/* On an organization's address too since 2026-10-13: Supabase's redirect allow-list holds https://*.<BASE_APP_HOST>/** (owner). Never for a suspended organization. */}
         {tenant?.suspended ? null : <SocialAuthButtons verb="Sign in" status={providers} />}
         {/* Hidden, not greyed out, while SAML is off in Supabase Auth: it needs a paid Supabase plan, which WonderID stays off for now (2026-12-24), so a "not available yet" button promised something that is not coming. It returns by itself once SAML is on. */}
@@ -197,7 +226,7 @@ function SignInForm({ tenant, providers }: { tenant: SignInTenant; providers: Au
             {ssoChecking ? "Checking…" : "Sign in with SSO"}
           </Button>
         )}
-      </div>
+      </fieldset>
     </AuthShell>
   );
 }

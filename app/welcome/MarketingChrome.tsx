@@ -1,5 +1,7 @@
 import { LinkButton, ThemeToggle, WonderIDLogo } from "@/modules/ui";
 import { BrandHomeLink } from "@/modules/ui/BrandContext";
+import { getAccessGate } from "@/lib/auth/accessGate";
+import { SignUpLink } from "./SignUpLink";
 
 /** `wide`: shown only from xl up, so the header never overflows at 1024px. */
 const NAV = [
@@ -20,7 +22,7 @@ const NAV = [
  * signed-out visitors, so it must never call getTenantContext() or anything
  * that assumes a user.
  */
-export function MarketingChrome({
+export async function MarketingChrome({
   children,
   page = "landing",
 }: {
@@ -28,6 +30,7 @@ export function MarketingChrome({
   page?: "landing" | "careers" | "legal";
 }) {
   const offLanding = page !== "landing";
+  const gate = await getAccessGate();
   return (
     <div className="min-h-screen bg-background">
       <a
@@ -67,9 +70,9 @@ export function MarketingChrome({
             <LinkButton href="/sign-in" variant="ghost" size="sm" className="hidden whitespace-nowrap sm:inline-flex">
               Log in
             </LinkButton>
-            <LinkButton href="/sign-up" size="sm" className="shrink-0 rounded-full px-4">
+            <SignUpLink comingSoon={!gate.signUpOpen} size="sm" className="shrink-0 rounded-full px-4">
               Get started
-            </LinkButton>
+            </SignUpLink>
           </div>
         </div>
       </header>

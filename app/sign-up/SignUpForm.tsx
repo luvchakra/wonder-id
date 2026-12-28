@@ -6,10 +6,27 @@ import { useRouter } from "next/navigation";
 import { signUpAction } from "@/app/actions/auth";
 import { AuthShell, Button, SocialAuthButtons, TextField } from "@/modules/ui";
 import { TurnstileWidget } from "./TurnstileWidget";
+import { WaitlistForm } from "./WaitlistForm";
 import { forgetHeldMemberSource, readHeldMemberSource } from "@/modules/ui/MemberSourceCapture";
 
-/** The sign-up form. `turnstileSiteKey` is set when the robot check is on (ID-27). */
-export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
+/**
+ * The sign-up form. `turnstileSiteKey` is set when the robot check is on (ID-27).
+ * `comingSoon`: sign-up is switched off in the vendor console (owner, 28 Dec
+ * 2026), so everything shows greyed out; the server refuses it too.
+ */
+export function SignUpForm({
+  turnstileSiteKey,
+  comingSoon = false,
+  pilot = false,
+  inviteInvalid = false,
+}: {
+  turnstileSiteKey: string | null;
+  comingSoon?: boolean;
+  /** A pilot invitation is open in this browser (owner, 28 Dec 2026). */
+  pilot?: boolean;
+  /** The visitor followed an invitation link that is switched off, ended or used up. */
+  inviteInvalid?: boolean;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,8 +76,8 @@ export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | nu
         }
       >
         <p role="status" className="text-sm text-muted-foreground">
-          We&apos;ve sent a confirmation link to {sentTo}. Open it on this device to continue. If it doesn&apos;t arrive in a few
-          minutes, check your spam folder.
+          We&apos;ve sent a confirmation link to {sentTo}. Open it on this device to continue. If it doesn&apos;t arrive in a few minutes, check your spam
+          folder.
         </p>
       </AuthShell>
     );
@@ -68,8 +85,8 @@ export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | nu
 
   return (
     <AuthShell
-      title="Create your WonderID account"
-      subtitle="Start governing your AI agents in minutes."
+      title={comingSoon ? "Sign-up is coming soon" : "Create your WonderID account"}
+      subtitle={comingSoon ? "WonderID opens to everyone soon." : "Start governing your AI agents in minutes."}
       footer={
         <>
           Already have an account?{" "}
@@ -79,41 +96,61 @@ export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | nu
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <TextField
-          label="Email"
-          name="email"
-          className="h-10 px-3"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <TextField
-          label="Password"
-          name="password"
-          className="h-10 px-3"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          hint="At least 8 characters."
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-
-        {turnstileSiteKey ? <TurnstileWidget siteKey={turnstileSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
-
-        {error ? (
-          <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
+      {pilot ? (
+        <p role="status" data-testid="sign-up-pilot" className="mb-4 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-foreground">
+          You&apos;re invited to the WonderID pilot. Sign up below.
+        </p>
+      ) : null}
+      {inviteInvalid && !pilot ? (
+        <p role="alert" className="mb-4 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-foreground">
+          That invitation link has ended, been used up or been switched off. Ask whoever sent it for a new one.
+        </p>
+      ) : null}
+      {comingSoon ? (
+        <div className="mb-6 space-y-3">
+          <p role="status" data-testid="sign-up-coming-soon" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">
+            Coming soon. Leave your email and we&apos;ll tell you when sign-up opens.
           </p>
-        ) : null}
+          <WaitlistForm turnstileSiteKey={turnstileSiteKey} />
+        </div>
+      ) : null}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <fieldset disabled={comingSoon} className="space-y-4 disabled:opacity-60">
+          <TextField
+            label="Email"
+            name="email"
+            className="h-10 px-3"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextField
+            label="Password"
+            name="password"
+            className="h-10 px-3"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            hint="At least 8 characters."
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
 
-        <Button type="submit" disabled={submitting || (!!turnstileSiteKey && !captchaToken)} className="w-full">
-          {submitting ? "Creating account…" : "Sign up"}
-        </Button>
+          {turnstileSiteKey && !comingSoon ? <TurnstileWidget siteKey={turnstileSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
+
+          {error ? (
+            <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+
+          <Button type="submit" disabled={submitting || (!!turnstileSiteKey && !captchaToken)} className="w-full">
+            {submitting ? "Creating account…" : "Sign up"}
+          </Button>
+        </fieldset>
       </form>
 
       <div className="my-5 flex items-center gap-3">
@@ -122,7 +159,9 @@ export function SignUpForm({ turnstileSiteKey }: { turnstileSiteKey: string | nu
         <span className="h-px flex-1 bg-border" aria-hidden="true" />
       </div>
 
-      <SocialAuthButtons verb="Sign up" />
+      <fieldset disabled={comingSoon} className="disabled:opacity-60">
+        <SocialAuthButtons verb="Sign up" />
+      </fieldset>
       <p className="mt-5 text-center text-xs text-muted-foreground">
         By signing up, you agree to the{" "}
         <Link href="/terms" className="underline hover:text-foreground">

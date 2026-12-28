@@ -8,7 +8,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 
 | # | Phase | Progress |
 |---|---|---|
-| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 83% |
+| 1 | [Foundation, sign-in and identity](#1-foundation-sign-in-and-identity) | `████████░░` 84% |
 | 2 | [Applications, accounts and connections](#2-applications-accounts-and-connections) | `██████████` 97% |
 | 3 | [Access requests](#3-access-requests) | `██████████` 100% |
 | 4 | [Provisioning](#4-provisioning) | `██████░░░░` 62% |
@@ -22,7 +22,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
 | 13 | [Release readiness](#13-release-readiness) | `█████████░` 91% |
 
-## 1. Foundation, sign-in and identity — 83%
+## 1. Foundation, sign-in and identity — 84%
 
 - ✅ Organizations, own web addresses and branding
 - ✅ Vendor platform console: organizations, plans, flags, billing, health
@@ -41,6 +41,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Delete my account: password (or typed email) and DELETE, closes an organization only you belong to, confirmation email
 - ✅ Emailed confirmation, reset and invitation links work on any device, with a button and phone-width layout
 - 🔶 Robot check on sign-up (Cloudflare Turnstile, set in the vendor console; keys pending)
+- ✅ "Coming soon" for sign-up and sign-in until launch, with a waitlist and pilot invite links (vendor console)
 - ✅ Roles, permissions, scoped assignments and policies
 - ✅ Users, invitations and groups
 - ✅ Automation credentials for the API

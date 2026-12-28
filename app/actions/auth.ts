@@ -17,6 +17,11 @@ import { sendPlatformEmail } from "@/modules/operations/service";
 import { recordMemberSourceLater } from "@/lib/auth/memberSource";
 import { isSignupHookFailure, issueSignupTicket } from "@/lib/auth/signupTicket";
 import { reportCrash } from "@/modules/operations/crashAlerts";
+import { addToWaitlist } from "@/lib/auth/waitlist";
+import { findUsablePilotInvite, redeemPilotInvite } from "@/lib/auth/pilotInvites";
+import { PILOT_INVITE_COOKIE } from "@/lib/auth/pilotInviteRules";
+import { WAITLIST_JOINED, normalizeWaitlistEmail } from "@/lib/auth/waitlistRules";
+import { SIGN_IN_COMING_SOON, SIGN_UP_COMING_SOON, getAccessGate, refuseClosedSignIn } from "@/lib/auth/accessGate";
 
 type AuthActionResult = { ok: true } | { ok: false; error: string };
 type SignUpResult = { ok: true; needsConfirmation: boolean } | { ok: false; error: string };
@@ -108,6 +113,8 @@ export async function signInAction(email: string, password: string): Promise<Aut
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { ok: false, error: error.message };
 
+  // "Coming soon" (owner, 28 Dec 2026): only a platform administrator may sign in.
+  if (data.user && (await refuseClosedSignIn(supabase, data.user))) return { ok: false, error: SIGN_IN_COMING_SOON };
   if (onTenantAddress && data.user) {
     const refused = await refuseNonMemberOnTenantAddress(supabase, host, data.user.id);
     if (refused) return { ok: false, error: refused };
@@ -152,6 +159,11 @@ export async function signUpAction(email: string, password: string, captchaToken
   if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
     return { ok: false, error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
   }
+  // "Coming soon" (owner, 28 Dec 2026): only with a pilot invitation opened in
+  // this browser. Refused here, no ticket is left, so Supabase's hook refuses it too.
+  const signUpOpen = (await getAccessGate()).signUpOpen;
+  const inviteToken = signUpOpen ? undefined : (await cookies()).get(PILOT_INVITE_COOKIE)?.value;
+  if (!signUpOpen && !(await findUsablePilotInvite(inviteToken))) return { ok: false, error: SIGN_UP_COMING_SOON };
   const ip = await clientIp();
   const checks: Promise<RateLimitResult>[] = [checkAndRecordAttempt("signup:email", email.toLowerCase(), SIGNUP_LIMIT)];
   if (isDistinguishingClientIp(ip)) checks.push(checkAndRecordAttempt("signup:ip", ip, SIGNUP_LIMIT));
@@ -184,8 +196,41 @@ export async function signUpAction(email: string, password: string, captchaToken
   }
   // ID-55: where they came from, kept with the unconfirmed account (counted once confirmed). An
   // address that is already registered comes back with no sign-in methods: nothing is written for it.
-  if (data.user?.id && (data.user.identities?.length ?? 0) > 0) recordMemberSourceLater(data.user.id, source);
+  if (data.user?.id && (data.user.identities?.length ?? 0) > 0) {
+    recordMemberSourceLater(data.user.id, source);
+    // A pilot invitation: the account is a pilot user before its confirmation link is opened.
+    if (inviteToken && !(await redeemPilotInvite(inviteToken, data.user.id))) console.warn("pilot invitation used up during sign-up");
+  }
   return { ok: true, needsConfirmation: !data.session };
+}
+
+const WAITLIST_LIMIT = { maxAttempts: 5, windowSeconds: 60 * 60 };
+
+/**
+ * The waitlist on the "Coming soon" pages (owner, 28 Dec 2026). Open only
+ * while sign-up is switched off. Rate-limited per address and per client
+ * IP, and behind the sign-up robot check once that is on. The same answer
+ * whether or not the address was already on the list.
+ */
+export async function joinWaitlistAction(rawEmail: string, captchaToken?: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  const email = normalizeWaitlistEmail(rawEmail);
+  if (!email) return { ok: false, error: "Enter a valid email address." };
+  if ((await getAccessGate()).signUpOpen) return { ok: false, error: "Sign-up is open. Create your account instead." };
+  const ip = await clientIp();
+  const checks: Promise<RateLimitResult>[] = [checkAndRecordAttempt("waitlist:email", email, WAITLIST_LIMIT)];
+  if (isDistinguishingClientIp(ip)) checks.push(checkAndRecordAttempt("waitlist:ip", ip, WAITLIST_LIMIT));
+  if ((await Promise.all(checks)).some((r) => !r.allowed)) return { ok: false, error: "Too many tries from this location. Please try again later." };
+  const turnstile = await activeTurnstileKeys();
+  if (turnstile && !(await verifyTurnstile(turnstile.secret, captchaToken, ip))) {
+    return { ok: false, error: "We couldn't confirm you're not a robot. Complete the check and try again." };
+  }
+  try {
+    await addToWaitlist(email);
+  } catch (err) {
+    console.error("waitlist: not saved", { err: err instanceof Error ? err.message : "unknown" });
+    return { ok: false, error: "We couldn't add you just now. Please try again in a few minutes." };
+  }
+  return { ok: true, message: WAITLIST_JOINED };
 }
 
 /**

@@ -65,6 +65,14 @@ vi.mock("@/modules/operations/crashAlerts", () => ({ reportCrash: (...a: unknown
 const recordMemberSourceLaterMock = vi.fn();
 vi.mock("@/lib/auth/memberSource", () => ({ recordMemberSourceLater: (...a: unknown[]) => recordMemberSourceLaterMock(...a) }));
 
+// "Coming soon" is open here; app/actions/authGate.test.ts covers it switched off.
+vi.mock("@/lib/auth/accessGate", () => ({
+  getAccessGate: async () => ({ signUpOpen: true, signInOpen: true, updatedAt: null, unavailable: false }),
+  refuseClosedSignIn: async () => false,
+  SIGN_IN_COMING_SOON: "closed",
+  SIGN_UP_COMING_SOON: "closed",
+}));
+
 const { deleteAccountAction, requestPasswordResetAction, signUpAction, updatePasswordAction } = await import("./auth");
 
 const EMAIL_NOT_SENT = /couldn't send the email just now/;

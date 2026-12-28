@@ -68,6 +68,7 @@ The everyday cycle looks like this:
 - **Deleting your account:** My privacy → Delete my account. You confirm with your password (or your email address, if you sign in only with Google or Microsoft) and by typing DELETE. An organization only you belong to closes with the account; if others belong to one of your organizations, an administrator there removes you first. A confirmation email follows.
 - **Changing your password:** signed in, open your account menu and choose Change password, then enter your current password as well as the new one (at least 8 characters). Every other session is signed out and the change is in each organization's audit log.
 - **Signing up:** once WonderID turns it on, the sign-up form asks for a short robot check (Cloudflare Turnstile) first. After you sign up with an email and password, the page says "Check your email". The confirmation link brings you back to set up your organization. If too many emails were sent recently, sign-up and "Forgot password" say the email could not be sent; try again later.
+- **Coming soon:** until launch, WonderID can show "Coming soon" on sign-up and sign-in (Platform admin → Sign-up and sign-in). The buttons are greyed out and visitors can join a waitlist with their email address. Pilot users, who signed up through an invite link from the WonderID team, and the WonderID team can still sign in through "Pilot user or platform administrator? Sign in here" at the foot of the sign-in page. People already signed in stay signed in.
 - **Methods not set up:** a Google, Microsoft or LinkedIn button that hasn't been switched on for WonderID shows as unavailable. "Sign in with SSO" appears only once single sign-on is switched on for WonderID; until then the Single Sign-On settings page says so.
 
 **Organizations**
@@ -731,6 +732,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 28 Dec 2026 | "Coming soon" for sign-up and sign-in, set by the WonderID team. Visitors see greyed-out buttons and can join a waitlist; pilot users invited by link can sign up and sign in as usual. The privacy policy says what the waitlist keeps. |
 | 28 Dec 2026 | When someone creates an account, WonderID saves once what kind of place they came from (such as a search engine, a social network or one of our own links), the link's name and the first page they opened. It is held only in the browser tab until they join, and is deleted with the account. The privacy policy says so. |
 | 26 Dec 2026 | Delete my account (My privacy), with a confirmation email. Email links (confirm your address, reset your password, invitations) now work on any device, not only in the browser that asked, and show a button; long links wrap on phones. |
 | 26 Dec 2026 | Opening a page your roles don't allow (by link or typed address) now shows "You don't have access to that page" with a way home, instead of "Something went wrong". |
