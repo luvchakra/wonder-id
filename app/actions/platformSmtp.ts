@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/rbac/requirePlatformAdmin";
 import { getSessionUser } from "@/lib/tenant/session";
-import { checkSmtpSettings, smtpTestRecipient, getPlatformSmtpSettings, removePlatformSmtpSettings, savePlatformSmtpSettings, sendPlatformSmtpTest } from "@/modules/operations/service";
+import { writePlatformAudit } from "@/modules/platform-admin/service";
+import { sendTestAlert, checkSmtpSettings, smtpTestRecipient, getPlatformSmtpSettings, removePlatformSmtpSettings, savePlatformSmtpSettings, sendPlatformSmtpTest } from "@/modules/operations/service";
 import type { SmtpFormState } from "./smtp";
 
 /**
@@ -49,4 +50,14 @@ export async function removePlatformSmtpAction(): Promise<SmtpFormState> {
   }
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };
+}
+
+/** Sends one test of the job-failure alert, through the portal's recipients and this mail server. */
+export async function sendTestAlertAction(): Promise<SmtpFormState> {
+  const { userId } = await requirePlatformAdmin();
+  const result = await sendTestAlert();
+  await writePlatformAudit({ actorId: userId, action: "platform_alert.tested", result: result.ok ? "success" : "failure", newValue: result.ok ? { recipients: result.to.length } : { reason: result.reason } });
+  if (result.ok) return { ok: true, message: `Test alert sent to ${result.to.join(", ")}. Check that it arrived.` };
+  const why = { not_configured: "Save a mail server first.", no_recipient: "No one is set to receive alerts.", failed: "The mail server refused it. Send a test e-mail to see why." }[result.reason];
+  return { ok: false, message: `The test alert wasn't sent. ${why}` };
 }

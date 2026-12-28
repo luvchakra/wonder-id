@@ -2,6 +2,7 @@ import { getPlatformSmtpSettings, presetForHost, SMTP_PRESETS } from "@/modules/
 import { Card, CardBody, CardHeader, StatusBadge } from "@/modules/ui";
 import { PageHeading } from "@/app/platform-admin/PageHeading";
 import { SmtpSettingsForm } from "@/app/(customer)/settings/email/SmtpSettingsForm";
+import { TestAlertForm } from "./TestAlertForm";
 import { removePlatformSmtpAction, savePlatformSmtpAction, testPlatformSmtpAction } from "@/app/actions/platformSmtp";
 
 // See app/platform-admin/page.tsx for why this is forced.
@@ -62,6 +63,15 @@ export default async function PlatformEmailPage() {
           />
         </CardBody>
       </Card>
+      {saved ? (
+        <details className="mt-4 rounded-lg border border-border p-4">
+          <summary className="cursor-pointer text-sm font-medium">Alerts</summary>
+          <div className="mt-3 space-y-2">
+            <p className="text-sm text-muted-foreground">Crash and failed-job alerts go where the WonderApps portal says, else to the platform administrators.</p>
+            <TestAlertForm />
+          </div>
+        </details>
+      ) : null}
     </>
   );
 }

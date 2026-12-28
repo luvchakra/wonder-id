@@ -7,6 +7,9 @@ const getPlatformSmtpSettings = vi.fn(async () => ({ source: "none", hasPassword
 const savePlatformSmtpSettings = vi.fn(async () => undefined);
 const removePlatformSmtpSettings = vi.fn(async () => undefined);
 const sendPlatformSmtpTest = vi.fn(async () => ({ ok: true }) as { ok: true } | { ok: false; error: string });
+const sendTestAlert = vi.fn(async () => ({ ok: true, to: ["kunal@example.com"] }) as { ok: true; to: string[] } | { ok: false; reason: "not_configured" | "no_recipient" | "failed" });
+const writePlatformAudit = vi.fn<(event: unknown) => Promise<void>>(async () => undefined);
+vi.mock("@/modules/platform-admin/service", () => ({ writePlatformAudit: (event: unknown) => writePlatformAudit(event) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/rbac/requirePlatformAdmin", () => ({ requirePlatformAdmin: () => requirePlatformAdmin() }));
 vi.mock("@/lib/tenant/session", () => ({ getSessionUser: () => getSessionUser() }));
@@ -19,10 +22,11 @@ vi.mock("@/modules/operations/service", async () => {
     savePlatformSmtpSettings: (...a: unknown[]) => savePlatformSmtpSettings(...(a as [])),
     removePlatformSmtpSettings: (...a: unknown[]) => removePlatformSmtpSettings(...(a as [])),
     sendPlatformSmtpTest: (...a: unknown[]) => sendPlatformSmtpTest(...(a as [])),
+    sendTestAlert: () => sendTestAlert(),
   };
 });
 
-import { removePlatformSmtpAction, savePlatformSmtpAction, testPlatformSmtpAction } from "./platformSmtp";
+import { removePlatformSmtpAction, savePlatformSmtpAction, sendTestAlertAction, testPlatformSmtpAction } from "./platformSmtp";
 
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -77,5 +81,24 @@ describe("WonderID's mail server in the vendor console", () => {
     const bad = await testPlatformSmtpAction(idle, form({ to: "not an address" }));
     expect(bad.ok).toBe(false);
     expect(sendPlatformSmtpTest).not.toHaveBeenCalled();
+  });
+});
+
+describe("test alert from the vendor console", () => {
+  it("is refused to anyone who isn't a platform administrator, and nothing is sent", async () => {
+    requirePlatformAdmin.mockRejectedValue(new Error("FORBIDDEN"));
+    await expect(sendTestAlertAction()).rejects.toThrow("FORBIDDEN");
+    expect(sendTestAlert).not.toHaveBeenCalled();
+  });
+
+  it("sends for a platform administrator, says where it went and records it", async () => {
+    expect(await sendTestAlertAction()).toEqual({ ok: true, message: "Test alert sent to kunal@example.com. Check that it arrived." });
+    expect(writePlatformAudit).toHaveBeenCalledWith(expect.objectContaining({ actorId: "admin-1", action: "platform_alert.tested", result: "success" }));
+  });
+
+  it("says plainly when it wasn't sent", async () => {
+    sendTestAlert.mockResolvedValueOnce({ ok: false, reason: "not_configured" });
+    expect(await sendTestAlertAction()).toEqual({ ok: false, message: "The test alert wasn't sent. Save a mail server first." });
+    expect(writePlatformAudit).toHaveBeenCalledWith(expect.objectContaining({ result: "failure" }));
   });
 });
