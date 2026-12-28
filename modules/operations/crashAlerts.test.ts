@@ -16,7 +16,8 @@ vi.mock("@/lib/db/supabaseServer", () => ({
     },
   }),
 }));
-vi.mock("./email", () => ({ sendPlatformEmail: (...args: unknown[]) => mockSend(...args) }));
+let mailConfigured = true;
+vi.mock("./email", () => ({ sendPlatformEmail: (...args: unknown[]) => mockSend(...args), platformEmailConfigured: async () => mailConfigured }));
 
 import { claimInMemory, crashAlertEmail, crashFingerprint, jobFailureEmail, reportCrash, reportJobFailures, topFrame } from "./crashAlerts";
 
@@ -220,5 +221,41 @@ describe("crash alerts follow the WonderApps portal", () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("down"); }));
     await reportCrash(new Error("boom"), { routePath: "/x" });
     expect(mockSend.mock.calls[0][0].to).toBe("owner@example.com");
+  });
+});
+
+describe("alerts without a mail server", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("PORTAL_EMAIL_KEY", "k".repeat(43));
+    admins = [{ user_id: "u1" }];
+    users = [{ email: "owner@example.com" }];
+    mockRpc.mockReset().mockResolvedValue({ data: [{ alert: true, occurrences: 1 }], error: null });
+    mockSend.mockReset().mockResolvedValue({ ok: true });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    mailConfigured = true;
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("neither asks the portal nor sends when no mail server is set up", async () => {
+    mailConfigured = false;
+    const portal = vi.fn();
+    vi.stubGlobal("fetch", portal);
+    await reportCrash(new Error("boom"), { routePath: "/x" });
+    await reportJobFailures("privacy", { syncs: 1 });
+    expect(portal).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("asks the portal once per alert when a mail server is set up", async () => {
+    const portal = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, to: ["portal@example.com"] }) }));
+    vi.stubGlobal("fetch", portal);
+    await reportJobFailures("privacy", { syncs: 1 });
+    expect(portal).toHaveBeenCalledTimes(1);
+    expect(mockSend).toHaveBeenCalledTimes(1);
   });
 });

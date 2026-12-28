@@ -1313,3 +1313,14 @@ The first daily list reached the WonderApps portal at 06:08:46 UTC on
 `test-email` ("WonderID test e-mail", Platform admin › Email or Settings ›
 Email, on demand), fixed to the typed or signed-in address. Verified:
 `npx vitest run modules/operations/portalEmails.test.ts` passes; eslint clean.
+
+## 2026-12-28 — No portal "send" call while no mail server is set up
+
+WonderApps chose this. A crash or job-failure alert now checks
+`platformEmailConfigured()` (new in `email.ts`) before it asks the portal.
+With no mail channel it logs "not sent: no mail server set up" and stops, so the
+portal no longer counts emails that can't go out. This happened on 28 Dec
+06:29 UTC. A real delivery failure after a send call still counts on the
+portal's side, and WonderID's log records it. Tests are in `crashAlerts.test.ts`
+(no channel means no ask and no send; with a channel, one ask and one send).
+`npx vitest run modules/operations`: 14 files, 139 tests pass.

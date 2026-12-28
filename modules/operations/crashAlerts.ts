@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { safeErrorMessage } from "@/lib/security/redact";
-import { sendPlatformEmail } from "./email";
+import { platformEmailConfigured, sendPlatformEmail } from "./email";
 import { portalRecipients } from "./portalEmails";
 
 /**
@@ -84,7 +84,11 @@ export async function reportCrash(err: unknown, context: CrashContext = {}): Pro
     const { name } = parts(err);
     const claim = await claimCrashAlert(crashFingerprint(err), name, context.routePath ?? "");
     if (!claim.alert) return;
-    // The owner can change or switch off where alerts go in the WonderApps portal (./portalEmails.ts).
+    // No mail channel: nothing can be sent, so don't ask the portal (it counts each ask as one email).
+    if (!(await platformEmailConfigured())) {
+      console.error("crash alert not sent: no mail server set up");
+      return;
+    }
     const recipients = await portalRecipients("crash-alert", platformAdminEmails);
     if (recipients.length === 0) {
       console.error("crash alert not sent: no recipient");
@@ -115,6 +119,11 @@ export async function reportJobFailures(job: string, failures: Record<string, nu
     const fingerprint = createHash("sha256").update(`job\n${job}`).digest("hex");
     const claim = await claimCrashAlert(fingerprint, "JobFailure", `/api/cron/${job}`);
     if (!claim.alert) return;
+    // No mail channel: nothing can be sent, so don't ask the portal (it counts each ask as one email).
+    if (!(await platformEmailConfigured())) {
+      console.error("job failure alert not sent: no mail server set up");
+      return;
+    }
     const recipients = await portalRecipients("job-failure", platformAdminEmails);
     if (recipients.length === 0) {
       console.error("job failure alert not sent: no recipient");
