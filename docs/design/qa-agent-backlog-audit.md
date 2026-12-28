@@ -3299,3 +3299,8 @@ Checks: `bash -n`; the PR runs e2e-local.yml (the script is in its paths).
 - Live check: pages once, on a phone; services on desktop only; pictures, video, fonts and prefetches aborted at the context route (falls back to the Trusted Sources route).
 - `release-approved.yml` cron `23 * * * *`. Without the rollback key, a portal approval of a held release waits up to about an hour instead of 10 minutes; with tests off nothing is held today.
 - Verified: `npx vitest run tests/releases` 22/22 (new `early.test.ts`, `ignore-build.test.ts`); typecheck, eslint clean; actionlint clean; live check against id.wonderapps.biz 5 passed, 1 skipped (version, no RELEASE_SHA).
+
+## 2026-12-28: release failed at "Open the change request" (ID-60)
+
+- Run 52207774787 (82f92ee, PR 358, nightly fix touching only `scripts/`): `release.mjs open` found that hosting builds nothing for the merge and asked GitHub to start `release-start.yml`, which answered 403. The `open` job in `release.yml` had no `actions: write`; wonder-apps' copy has it. No release was needed: the site didn't change, and PR 356 (4c5a48c) went live 76 minutes later carrying it.
+- Fix: `actions: write` on the `open` job. Every skipped (docs, tests, CI, scripts) merge took this path, so each would have failed the same way. Checked: actionlint clean.

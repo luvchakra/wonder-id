@@ -58,6 +58,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write # the gate
+      actions: write # starts release-start.yml when hosting builds nothing for this merge
       id-token: write # proves to the portal which repository this is
     outputs:
       change_id: ${{ steps.open.outputs.CHANGE_ID }}
