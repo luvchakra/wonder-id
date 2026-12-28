@@ -4350,3 +4350,20 @@ Vercel production environment; a redeploy of the same commit was skipped by
 the ignore step, so this PR dates the privacy policy 28 December 2026 (the
 page now carries the sentence) and its merge is the production build that
 turns saving on.
+
+### 2026-12-28: open redirect through `/auth/callback?next=` (weekly high-risk audit, Medium)
+
+- **Confirmed:** `isSafeRelativeNextPath()` in `app/auth/callback/route.ts` only checked for a leading `/` and refused a leading `//`. So `next=/\evil.example` passed, and the redirect sent a signed-in user to `evil.example`, because browsers and `new URL()` read a backslash as a slash. Tabs and newlines did the same: `/\t/evil.example` becomes `//evil.example`.
+- **Fix:** a new shared check, `isSameSitePath()` in `lib/auth/returnTo.ts`. It refuses:
+  - a leading `//`;
+  - any backslash;
+  - any control character;
+  - anything that `new URL()` resolves to a different origin.
+- **Where it applies:** the callback's `next`, and `safeReturnTo()`, the sign-in form's `next`.
+- **Other return addresses checked, all safe:**
+  - The proxy sets `next` only from its own pathname.
+  - `/verify-mfa` builds `next` itself from `for=platform`.
+  - Password-reset and invitation links hard-code `/update-password`.
+  - The email hook's `redirectTo` comes from Supabase after its allow-list check.
+  - OAuth's `redirectTo` is `window.location.origin` plus `/auth/callback`.
+- **Verified:** `npx vitest run app/auth/callback/route.test.ts lib/auth/returnTo.test.ts` passes 23 of 23, with new cases for addresses that must be refused and for normal in-app addresses. Typecheck and eslint are clean on the changed files.

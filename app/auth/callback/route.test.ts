@@ -32,6 +32,18 @@ describe("isSafeRelativeNextPath — open-redirect guard for ?next=", () => {
   it("rejects a path that doesn't start with /", () => {
     expect(isSafeRelativeNextPath("update-password")).toBe(false);
   });
+
+  it("rejects backslash and control-character tricks that browsers read as another site (weekly audit, 28 Dec 2026)", () => {
+    for (const bad of ["/\\evil.example", "/\\/evil.example", "\\\\evil.example", "/\t/evil.example", "/\n/evil.example", "/\r//evil.example", "/%5C%5Cevil.example\\x", "/\u0000/evil.example"]) {
+      expect(isSafeRelativeNextPath(bad)).toBe(false);
+    }
+  });
+
+  it("keeps normal in-app addresses working", () => {
+    for (const ok of ["/", "/update-password", "/agents?tab=active&page=2", "/help#access-requests", "/access/requests/42", "/search?q=%2F%2Fevil"]) {
+      expect(isSafeRelativeNextPath(ok)).toBe(true);
+    }
+  });
 });
 
 describe("signInFailureReason — what /sign-in is told after a failed OAuth/SSO round trip", () => {
