@@ -731,6 +731,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 28 Dec 2026 | When someone creates an account, WonderID saves once what kind of place they came from (such as a search engine, a social network or one of our own links), the link's name and the first page they opened. It is held only in the browser tab until they join, and is deleted with the account. The privacy policy says so. |
 | 26 Dec 2026 | Delete my account (My privacy), with a confirmation email. Email links (confirm your address, reset your password, invitations) now work on any device, not only in the browser that asked, and show a button; long links wrap on phones. |
 | 26 Dec 2026 | Opening a page your roles don't allow (by link or typed address) now shows "You don't have access to that page" with a way home, instead of "Something went wrong". |
 | 26 Dec 2026 | Signing in on the main address (Google, Microsoft or password) now carries you into your organization already signed in, instead of showing its sign-in page again. |
