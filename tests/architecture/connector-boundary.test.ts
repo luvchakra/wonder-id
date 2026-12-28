@@ -49,7 +49,7 @@ const OUTBOUND_ALLOWED: Record<string, string> = {
   "lib/security/turnstile.ts": "WonderID's own robot check on sign-up (Cloudflare Turnstile siteverify), not organization data",
   // Added 2026-10-21 on the owner's request: WonderID's own careers page, run by WonderJobs.
   "modules/careers/wonderjobs.ts": "WonderID's own careers provider (WonderJobs: jobs and applications to WonderID), not organization data",
-  // Added 2026-12-27 on the owner's request ("integrate it internally so that if I update the email address there, the recipient should change").
+  // Added 2026-12-27; owner approved this exception on 2026-12-28 (decision card). His request: ("integrate it internally so that if I update the email address there, the recipient should change").
   "modules/operations/portalEmails.ts": "WonderID's own owner portal (WonderApps Emails menu: where WonderID's alerts to the owner go), not organization data",
   // Added 2026-10-10 with record provenance (CLAUDE.md §19.10): the Supabase client's own transport, not an outbound call.
   "lib/security/actorHeader.ts": "WonderID's own database: the service-role client's fetch, adding the x-wonderid-actor header",
