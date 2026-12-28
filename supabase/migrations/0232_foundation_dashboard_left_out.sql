@@ -116,16 +116,3 @@ begin
 end;
 $$;
 
--- Once the shared script narrows a `wonderapps_dashboard_read` policy from
--- `true`, Postgres also evaluates the table's other SELECT policies for the
--- portal's role, and those call current_tenant_ids(). Without EXECUTE every
--- portal query on 24 of the 27 tables would fail. For this role the
--- function returns no rows (it has no signed-in user), so this grant shows
--- it nothing more.
-do $$
-begin
-  if exists (select 1 from pg_roles where rolname = 'wonderapps_dashboard') then
-    execute 'grant execute on function public.current_tenant_ids() to wonderapps_dashboard';
-  end if;
-end;
-$$;
