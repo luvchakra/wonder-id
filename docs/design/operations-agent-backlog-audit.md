@@ -1305,3 +1305,11 @@ Verified: `npx vitest run modules/operations/portalEmails.test.ts
 modules/operations/crashAlerts.test.ts app/api/cron/portal-emails
 tests/architecture/connector-boundary.test.ts` 36/36; eslint clean;
 typecheck clean apart from 14 errors already on main (welcome page images).
+
+## 2026-12-28 — Portal email list: the mail server test
+
+The first daily list reached the WonderApps portal at 06:08:46 UTC on
+28 Dec (Hobby crons can run well after their minute). The list now also has
+`test-email` ("WonderID test e-mail", Platform admin › Email or Settings ›
+Email, on demand), fixed to the typed or signed-in address. Verified:
+`npx vitest run modules/operations/portalEmails.test.ts` passes; eslint clean.

@@ -71,6 +71,7 @@ describe("WonderApps portal email recipients", () => {
     const account = body.emails.find((e: { id: string }) => e.id === "account-emails");
     expect(account.fixed).toBe("Goes to the address of the account");
     expect(account.to).toBeUndefined();
+    expect(body.emails.find((e: { id: string }) => e.id === "test-email")).toMatchObject({ category: "copies", fixed: expect.any(String) });
   });
 
   it("does not publish without a key, and reports a refused publish as failed", async () => {
