@@ -358,12 +358,20 @@ export function IntegrationImportForm({ sourceId }: { sourceId: string }) {
   );
 }
 
-/** Refreshes the page every 2 s while a run is queued or running (for up to 2 minutes). */
+/**
+ * Refreshes the page every 5 s while a run is queued or running (for up to 2
+ * minutes), and not while the tab is hidden: each refresh renders the whole
+ * page on the server (server-time review, 2026-12-27).
+ */
+const RUN_REFRESH_MS = 5000;
+
 export function RunAutoRefresh({ active }: { active: boolean }) {
   const router = useRouter();
   useEffect(() => {
     if (!active) return;
-    const timer = window.setInterval(() => router.refresh(), 2000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, RUN_REFRESH_MS);
     const stop = window.setTimeout(() => window.clearInterval(timer), 120_000);
     return () => {
       window.clearInterval(timer);
