@@ -4,7 +4,7 @@ name: Release approved
 
 on:
   schedule:
-    - cron: "*/10 * * * *" # a backstop only: GitHub can start scheduled runs hours late
+    - cron: "23 * * * *" # a backstop only, off the busy full hour: GitHub starts scheduled runs late
   workflow_dispatch:
 
 permissions:

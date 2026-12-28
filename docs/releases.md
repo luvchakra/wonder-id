@@ -20,6 +20,14 @@ change request says "Tests are off". Pull request checks still run before every 
 
 - Never edit `scripts/release.mjs`: it is the WonderApps copy. WonderID's differences live in the workflows.
 - Builds of any other Vercel project connected to this repository are ignored, and queue apart.
+- A merge that changes nothing on the site (docs, tests, CI, maintenance scripts, `demo-org/`) is not built
+  (`scripts/vercel-ignore-build.sh`, Vercel shows "Canceled by Ignored Build Step"), and `release.mjs` asks the
+  same rule, so it gets no release and no live check. A migration, a build step (`vercel-build.sh`,
+  `write-version.sh`), a rebuild of the same version and a deploy hook on an older commit always build.
+- `release.mjs` watches the build on GitHub and asks the live address only once it is done. The live check
+  opens each page once, on a phone, without pictures, video, fonts or prefetched pages.
+- `release-approved.yml` is a backstop that runs hourly at :23. Until the portal holds WonderID's Vercel key,
+  an approval given on the portal for a held release can wait up to about an hour (GitHub may start it later).
 - Still held whatever the switches say: a failed build, a database change that can lose stored data, a
   version that was rolled back. "Founder check:" in a pull request is only a note now.
 - "Stored data" does not detect an upsert that overwrites existing rows: say so in the pull request and

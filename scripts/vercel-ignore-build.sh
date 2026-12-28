@@ -5,9 +5,9 @@
 # - Only production deploys, plus the nightly E2E branch: preview builds stay
 #   off, as the project was already configured (the owner tests on production).
 # - A production deploy is skipped when nothing the app is built from changed
-#   since the last deployment: docs, tests, CI, Supabase migrations (applied
-#   separately), maintenance scripts and the demo organization's kit
-#   (demo-org/) never change what Vercel serves.
+#   since the last deployment: docs, tests, CI, maintenance scripts and the
+#   demo organization's kit (demo-org/) never change what Vercel serves.
+#   A migration or a build step (vercel-build.sh, write-version.sh) builds.
 # - Any doubt (no previous deployment, its commit not in the shallow clone)
 #   builds. Skipping is only an optimisation; building is always safe.
 
@@ -34,6 +34,27 @@ fi
 prev="$VERCEL_GIT_PREVIOUS_SHA"
 if [ -z "$prev" ] || ! git cat-file -e "${prev}^{commit}" 2>/dev/null; then
   echo "No previous deployment to compare with; building."
+  exit 1
+fi
+
+if [ "$(git rev-parse HEAD)" = "$(git rev-parse "$prev")" ]; then
+  echo "This version is built again on purpose; building."
+  exit 1
+fi
+
+# A deploy hook or a redeploy builds a commit that has been there a while, to
+# pick up something else (a setting, a variable). release.mjs sets RELEASE_CHECK
+# when it asks this rule whether a merge was built.
+if [ -z "${RELEASE_CHECK:-}" ] && [ $(( $(date +%s) - $(git log -1 --format=%ct HEAD) )) -gt 900 ]; then
+  echo "No merge asked for this build; building."
+  exit 1
+fi
+
+# A migration always builds, so every database change gets a release record.
+# The build steps themselves live in scripts/, so a change to them builds too.
+if ! git diff --quiet "$prev" HEAD -- supabase/migrations scripts/vercel-build.sh \
+  scripts/write-version.sh scripts/e2e-on-vercel.sh; then
+  echo "A migration or a build step changed since ${prev:0:7}; building."
   exit 1
 fi
 

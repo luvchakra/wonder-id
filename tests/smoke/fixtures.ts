@@ -44,6 +44,13 @@ export const test = base.extend({
           }
         },
       );
+    // Added last, so it is asked first. Pictures, video, fonts and pages fetched ahead in case
+    // someone clicks only use up hosting here; everything else goes on as above.
+    await context.route("**/*", (r) => {
+      const q = r.request();
+      const ahead = q.headers()["next-router-prefetch"] || q.headers()["purpose"] === "prefetch";
+      return ahead || ["image", "media", "font"].includes(q.resourceType()) ? r.abort() : r.fallback();
+    });
     await provide(context);
     // Pictures and fonts may still be on their way when a check is done.
     await context.unrouteAll({ behavior: "ignoreErrors" });
