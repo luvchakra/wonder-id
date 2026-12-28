@@ -1752,3 +1752,23 @@ number. An agent no longer in the organization shows "An agent no longer
 listed". Verified on a local dev server against the test database
 (campaign 1: "ITOps Runbook Agent", "Procurement Copilot" ...). Typecheck and
 eslint clean.
+
+## 2026-12-28 — Overdue review escalation fixed (it never ran in production)
+
+The daily `/api/cron/compliance-escalate-overdue` job reported "organizations
+not swept: 1" every day (job-failure alert on 26, 27 and 28 Dec;
+`platform_crash_alerts`). Cause: `escalateOverdueItems()` looked up owners with
+Identity's `listOwners()`, which runs as the signed-in user. The cron has no
+session, so the anonymous read of `agent_owners` failed on its RLS policy
+(`current_tenant_ids()` is not executable by `anon` since migration 0049). The
+one organization with overdue items (6 items in wonderark-34lm15, due since
+25 Sep) failed every run. No item had ever been escalated (`max(escalated_at)`
+null). Not caused by the 27–28 Dec merges.
+
+Fix: one call to Identity's new `businessOwnersForJob(tenantId, agentIds)` for
+all items (service role, filtered by tenant, rows re-checked). The fallback order
+is unchanged: business owner, then campaign creator, then reviewer. No schema
+change. Verified: `npx vitest run modules/agent-identity
+modules/certification-compliance tests/architecture` 43 files, 265 tests pass.
+eslint is clean. The next run escalates the 6 items and notifies their business
+owner in-app. No email is sent while no mailbox is saved.

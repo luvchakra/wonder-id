@@ -2400,3 +2400,12 @@ Added `getAgentLabels(tenantId, agentIds)` to `agents.ts`, exported from
 `service.ts`: names (display name, else agent name) and page numbers for a
 set of agent ids, one `.in()` query as the user under RLS with an explicit
 tenant filter. Used by the campaign items page (Compliance). No schema change.
+
+## 2026-12-28 — `businessOwnersForJob()` for session-less jobs
+
+Added to `owners.ts` and the service exports. It returns each listed agent's
+earliest active business owner, read with the service role and filtered by
+`tenant_id`, with each row re-checked. Compliance's overdue-escalation cron
+needed it because `listOwners()` runs under RLS as the user and fails without
+a session. Additive; `listOwners()` is unchanged. Test:
+`businessOwnersForJob.test.ts`.

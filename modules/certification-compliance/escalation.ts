@@ -4,7 +4,7 @@ import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { writeAudit } from "@/lib/audit/writeAudit";
 import { notify } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
-import { listOwners } from "@/modules/agent-identity/service";
+import { businessOwnersForJob } from "@/modules/agent-identity/service";
 import { toCertificationItem } from "./mappers";
 
 /**
@@ -31,13 +31,14 @@ export async function escalateOverdueItems(tenantId: string, actorId: string | n
     .returns<Array<Record<string, unknown> & { certification_campaigns: { created_by: string } | null }>>();
   if (error) throw new ApiError(500, "QUERY_FAILED", error.message);
 
+  const items = (overdueRows ?? []).map((row) => ({ row, item: toCertificationItem(row) }));
+  // One read for every agent's business owner; works in the daily job, which has no session (§15.1 rule 4).
+  const businessOwners = await businessOwnersForJob(tenantId, items.flatMap(({ item }) => (item.agentId ? [item.agentId] : [])));
+
   let escalatedCount = 0;
-  for (const row of overdueRows ?? []) {
-    const item = toCertificationItem(row);
+  for (const { row, item } of items) {
     // COMPLIANCE-P0-10: a person's access has no agent owner; it goes to whoever launched the campaign.
-    const owners = item.agentId ? await listOwners(tenantId, item.agentId) : [];
-    const businessOwner = owners.find((o) => o.ownerType === "business_owner");
-    const escalatedTo = businessOwner?.userId ?? row.certification_campaigns?.created_by ?? item.reviewerId;
+    const escalatedTo = (item.agentId ? businessOwners.get(item.agentId) : undefined) ?? row.certification_campaigns?.created_by ?? item.reviewerId;
 
     const { error: updateError } = await supabase
       .from("certification_items")
