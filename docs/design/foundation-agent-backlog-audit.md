@@ -4410,3 +4410,14 @@ Supabase HTTP hook secret set to the new value.
 - **Verified:**
   - `tests/foundation/signup-tickets.sql` passed against a local Postgres 16 with the migration applied. It covers ticketed sign-up allowed once, direct, expired, phone and anonymous refused, Google, Microsoft, LinkedIn and SSO allowed, and browser roles with no access.
   - `npx vitest run app/actions/auth.test.ts lib/auth/signupTicket.test.ts tests/architecture`: all passed.
+
+### 2026-12-28: keep test and own accounts out of WonderApps portal numbers (migration 0232)
+
+- **Ask (owner, via WonderApps, 28 Dec 18:08 IST):** no portal number or chart may include test accounts or accounts the owner uses for development. Shared WonderApps guide `test-accounts/READ-FIRST.md` and script `leave-out-own-accounts.sql`.
+- **Before:** the portal role read 27 tables through `wonderapps_dashboard_read` policies, all `USING (true)`; `new_members_by_source` counted 6 people, all the owner's own accounts.
+- **Migration 0232 (additions; no data changed):** `wonderapps_dashboard.own_addresses` (LIKE patterns, lower case, matched with and without a "+tag"; empty in the repo, filled only in the live database; no grant); view `wonderapps_dashboard.left_out (id, kind)` with people (deleted, anonymous, test domains, own addresses, platform admins, automation, `excluded_accounts`, only in demo/sandbox/fixture orgs, profiles with no sign-in), membership rows of those people or orgs, and orgs (demo, sandbox, fixture, excluded, or no active member who counts); `new_members_by_source` now filters on `left_out`.
+- **Found while checking the shared script:** once a `wonderapps_dashboard_read` policy is no longer `true`, Postgres also evaluates each table's `tenants_select`-style policies for the portal role, and they call `current_tenant_ids()`, which the role cannot execute: 24 of 26 tables errored for the role in a local run. 0232 grants the role EXECUTE on it; for a role with no signed-in user it returns nothing.
+- **Script check:** it only changes policies, policy comments, column grants and one view (`left_out_check`); no data. It leaves `platform_tenants` whole by design (its "lists"), so test orgs' rows stay visible there.
+- **Verified locally** (throwaway Supabase from all migrations): `tests/foundation/dashboard-left-out.sql` gives the expected line; `tests/foundation/member-sources.sql` unchanged result; with the portal role and its 27 policies recreated, the shared script left 0 tables counted whole, and every table read as the role without error, showing only the real-customer fixture.
+- **Live prediction (read-only, patterns as literals):** 19 people, 19 membership rows and 26 organizations left out; 0 people and 0 organizations still count.
+- **Left out:** applying 0232, inserting the patterns and running the script on the live database wait for the owner's yes.
