@@ -4341,3 +4341,12 @@ table=refused 42501 | deleted with account=0"; `tests/e2e/member-source.spec.ts`
 13/13 locally (spec §7 checks 1–5 and 8; Google sign-in itself is simulated
 by a first password sign-in in the same tab). Not done: applying 0229 live
 (ask first); switching saving on (owner's yes on the sentence).
+
+## 2026-12-28 — Member-source saving switched on (ID-55)
+
+Kunal chose "Switch it on" on the thread's card (28 Dec 01:53 UTC), approving
+the privacy-page sentence as written. `MEMBER_SOURCE_SAVING=on` added to the
+Vercel production environment; a redeploy of the same commit was skipped by
+the ignore step, so this PR dates the privacy policy 28 December 2026 (the
+page now carries the sentence) and its merge is the production build that
+turns saving on.

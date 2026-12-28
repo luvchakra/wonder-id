@@ -186,3 +186,39 @@ describe("scheduled job failure alerts", () => {
     expect(text).toContain("organizations not processed: 1 failed");
   });
 });
+
+describe("crash alerts follow the WonderApps portal", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("PORTAL_EMAIL_KEY", "k".repeat(43));
+    admins = [{ user_id: "u1" }];
+    users = [{ email: "owner@example.com" }];
+    mockRpc.mockReset().mockResolvedValue({ data: [{ alert: true, occurrences: 1 }], error: null });
+    mockSend.mockReset().mockResolvedValue({ ok: true });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("emails the address set in the portal instead of the administrators'", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, to: ["portal@example.com"] }) })));
+    await reportCrash(new Error("boom"), { routePath: "/x" });
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend.mock.calls[0][0].to).toBe("portal@example.com");
+  });
+
+  it("sends nothing when the owner switched the alert off", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, to: [] }) })));
+    await reportJobFailures("privacy", { syncs: 1 });
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the administrators when the portal is down", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("down"); }));
+    await reportCrash(new Error("boom"), { routePath: "/x" });
+    expect(mockSend.mock.calls[0][0].to).toBe("owner@example.com");
+  });
+});

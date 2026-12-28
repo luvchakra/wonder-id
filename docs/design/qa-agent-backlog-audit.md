@@ -3277,6 +3277,21 @@ Differences found:
   unit run before the nightly) and the separate report jobs (part D, self-merging, is not for WonderID).
 - Sixth set: new release.mjs copy (quoted function names don't count in Stored data); one-minute checkout with one retry in release, release-start and release-approved.
 
+## 2026-12-28 — Nightly: the local Supabase lost a port to an outgoing connection
+
+28 Dec nightly (run 52199717439, commit a0704b0, includes #345): jobs 1, 3
+and 4 passed; job 2 never reached the tests. `supabase start` failed with
+"failed to bind host port 0.0.0.0:54324/tcp: address already in use" for the
+mail catcher. No test or app fault.
+
+Cause: the local stack's fixed host ports (54321-54329) are inside Linux's
+default range for outgoing connections (32768-60999), so an outgoing
+connection made while the images downloaded can briefly hold one of them.
+`scripts/e2e-local-db.sh` now sets `net.ipv4.ip_local_port_range` to
+55000-65000 on GitHub's machines before starting the stack.
+
+Checks: `bash -n`; the PR runs e2e-local.yml (the script is in its paths).
+
 ## 2026-12-27: release pipeline, eighth set (HUB-65, less hosting use)
 
 - `scripts/release.mjs` replaced with wonder-apps PR 157's copy (includes the seventh set): watches the build on GitHub, asks the live address only once built, and asks `vercel.json`'s ignoreCommand whether a merge was built.

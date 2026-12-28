@@ -6,7 +6,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return legalMetadata("Privacy Policy", "How WonderID collects, uses, shares and protects personal data, and the rights you have over it.", "/privacy");
 }
 
-const PRIVACY_UPDATED = "26 December 2026";
+const PRIVACY_UPDATED = "28 December 2026";
 
 /**
  * Every statement here describes what the product does today (see the audit

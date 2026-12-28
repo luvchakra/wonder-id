@@ -58,6 +58,15 @@ set(/("totp": \{\s*"enroll_enabled": )false(,\s*"verify_enabled": )false/, "$1tr
 fs.writeFileSync(file, s);
 EOF
 
+# The stack listens on fixed host ports 54321-54329, which sit inside
+# Linux's default range for outgoing connections (32768-60999). On 28 Dec
+# an outgoing connection held 54324 while the images downloaded, and the mail
+# catcher could not start ("address already in use"). On GitHub's machines,
+# move the outgoing range above the stack's ports first.
+if [ -n "${GITHUB_ACTIONS:-}" ] && command -v sudo >/dev/null; then
+  sudo sysctl -q -w net.ipv4.ip_local_port_range="55000 65000"
+fi
+
 log "Starting a local Supabase (Docker)"
 # Only what the app uses: Postgres, Auth, the REST API and its gateway, and
 # the mail catcher for confirmation links.
