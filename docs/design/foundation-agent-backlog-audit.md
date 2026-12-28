@@ -4368,6 +4368,32 @@ turns saving on.
   - OAuth's `redirectTo` is `window.location.origin` plus `/auth/callback`.
 - **Verified:** `npx vitest run app/auth/callback/route.test.ts lib/auth/returnTo.test.ts` passes 23 of 23, with new cases for addresses that must be refused and for normal in-app addresses. Typecheck and eslint are clean on the changed files.
 
+## 2026-12-28 — Email hook as a database function (applied 09:16 UTC)
+
+Hook switched on live 28 Dec 08:54 UTC (mailbox saved, Kunal's OK of 24
+Dec). Measured from outside: reset 4.3 s, sign-up 3.5 s; the same Supabase
+call with no email ~0.8–1.0 s, so the hook itself takes ~2.5–3.3 s against
+Supabase's 5 s (function cold start plus the 1 s capped SMTP wait). Prepared
+`0230_foundation_auth_email_hook.sql`: `auth_send_email_hook(event)` signs the
+event as Standard Webhooks (HMAC-SHA256 with the Vault secret
+`auth_email_hook_secret`, the same as SEND_EMAIL_HOOK_SECRET) and queues it
+with pg_net to /api/auth/email-hook, answering Supabase at once. The SQL
+signature was checked against the route's verifier on live (read-only query:
+match). Route unchanged. Needs, with the owner's OK: pg_net enabled, the
+migration, a Vault secret, the same secret in Vercel, then
+hook_send_email_uri = pg-functions://postgres/public/auth_send_email_hook.
+Way back: set the URI to the HTTP route again.
+
+Applied 28 Dec 09:13–09:16 UTC with Kunal's OK (decision card): pg_net 0.20.4
+enabled with migration 0230 (recorded in schema_migrations), new Vault secret
+`auth_email_hook_secret`, the same value in Vercel SEND_EMAIL_HOOK_SECRET
+(sensitive, production redeploy dpl_GhnttZiVp9yGtrPsXRGQpen66xz2), then only
+`hook_send_email_uri` changed; other hook fields untouched. Check: real reset
+to luvchakra@gmail.com answered in 0.90 s (was 4.3 s); pg_net response 200
+from the route (signature accepted); email arrived 3 s later; no
+`auth_email.not_sent` row. Going back to the HTTP route now also needs the
+Supabase HTTP hook secret set to the new value.
+
 ### 2026-12-28: sign-ups must come through WonderID's sign-up page (ID-27 follow-up)
 
 - **Gap:** the robot check guards only the sign-up form. Supabase's own `/auth/v1/signup` takes the public key, sign-up is on and Supabase's CAPTCHA is off, so anyone could create an account directly and skip the check. The thread "Fix sign-up and password emails" made its test account at 08:55 UTC this way, which confirms the gap.
