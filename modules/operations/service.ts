@@ -12,7 +12,7 @@ import "server-only";
 export { listAuditLogs, exportAuditLogs, listObjectActivity, listObjectHistory } from "./audit";
 export { toCsv } from "./csv";
 export { emailDeliveryConfigured, sendPlatformEmail, sendTenantEmail, tenantEmailSender } from "./email";
-export { reportCrash, reportJobFailures, platformAdminEmails } from "./crashAlerts";
+export { reportCrash, reportJobFailures, platformAdminEmails, sendTestAlert } from "./crashAlerts";
 export { publishEmailCatalogue } from "./portalEmails";
 export { getPlatformSmtpSettings, savePlatformSmtpSettings, removePlatformSmtpSettings, sendPlatformSmtpTest, type PlatformSmtpView } from "./platformSmtp";
 export { getSmtpSettings, saveSmtpSettings, removeSmtpSettings, sendSmtpTest, type SmtpSettingsView } from "./smtpSettings";

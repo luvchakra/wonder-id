@@ -259,3 +259,45 @@ describe("alerts without a mail server", () => {
     expect(mockSend).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("test alert", () => {
+  beforeEach(() => {
+    vi.stubEnv("PORTAL_EMAIL_KEY", "k".repeat(43));
+    admins = [{ user_id: "u1" }];
+    users = [{ email: "owner@example.com" }];
+    mockRpc.mockReset();
+    mockSend.mockReset().mockResolvedValue({ ok: true });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    mailConfigured = true;
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("goes to the portal's recipients, is marked as a test, and is not recorded as a crash", async () => {
+    const portal = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, to: ["portal@example.com"] }) }));
+    vi.stubGlobal("fetch", portal);
+    const { sendTestAlert } = await import("./crashAlerts");
+    expect(await sendTestAlert()).toEqual({ ok: true, to: ["portal@example.com"] });
+    expect(JSON.parse((portal.mock.calls[0] as unknown as [string, { body: string }])[1].body)).toEqual({ send: "job-failure" });
+    const message = mockSend.mock.calls[0][0];
+    expect(message.to).toBe("portal@example.com");
+    expect(message.subject).toBe("[Test] WonderID job failed: test");
+    expect(message.text).toContain("This is a test");
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("says why when nothing can be sent", async () => {
+    const { sendTestAlert } = await import("./crashAlerts");
+    mailConfigured = false;
+    expect(await sendTestAlert()).toEqual({ ok: false, reason: "not_configured" });
+    mailConfigured = true;
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, to: [] }) })));
+    expect(await sendTestAlert()).toEqual({ ok: false, reason: "no_recipient" });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, to: ["a@example.com"] }) })));
+    mockSend.mockResolvedValue({ ok: false, reason: "failed" });
+    expect(await sendTestAlert()).toEqual({ ok: false, reason: "failed" });
+  });
+});

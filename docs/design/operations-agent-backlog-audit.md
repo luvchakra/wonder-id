@@ -1324,3 +1324,18 @@ portal no longer counts emails that can't go out. This happened on 28 Dec
 portal's side, and WonderID's log records it. Tests are in `crashAlerts.test.ts`
 (no channel means no ask and no send; with a channel, one ask and one send).
 `npx vitest run modules/operations`: 14 files, 139 tests pass.
+
+## 2026-12-28 — "Send a test alert" on Platform admin › Email
+
+Owner request (via WonderApps): the 28 Dec job-failure alert was dropped
+because no mail server was saved, so he asked for it to be tried again. The job
+has since been fixed (PR 362), so it won't fail on its own. `sendTestAlert()` in
+`crashAlerts.ts` uses the real route: a mail-server check, then
+`portalRecipients("job-failure")`, then `sendPlatformEmail`. Its subject starts
+"[Test]" and its body says nothing failed. It is not recorded as a crash. A
+folded "Alerts" section on the page (shown once a server is saved) has one
+button. `sendTestAlertAction` requires a platform admin and writes
+`platform_alert.tested` to the platform audit log. Tests in `crashAlerts.test.ts`
+and `app/actions/platformSmtp.test.ts` cover denied and allowed, sent, and each
+reason for not sending. `npx vitest run app/actions/platformSmtp.test.ts
+modules/operations`: 15 files, 149 tests pass. eslint is clean.

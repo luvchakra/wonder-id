@@ -137,6 +137,32 @@ export async function reportJobFailures(job: string, failures: Record<string, nu
   }
 }
 
+/**
+ * A test of the alert route (owner request 2026-12-28, after the first real
+ * alert was dropped with no mail server): the same recipient lookup as a real
+ * job-failure alert, the portal included, and the same sender, with a subject
+ * and body that say it is a test. Not recorded as a crash. Returns where it
+ * went; never throws.
+ */
+export async function sendTestAlert(now = new Date()): Promise<{ ok: true; to: string[] } | { ok: false; reason: "not_configured" | "no_recipient" | "failed" }> {
+  try {
+    if (!(await platformEmailConfigured())) return { ok: false, reason: "not_configured" };
+    const recipients = await portalRecipients("job-failure", platformAdminEmails);
+    if (recipients.length === 0) return { ok: false, reason: "no_recipient" };
+    const real = jobFailureEmail("test", { "test failures": 1 }, 1, now);
+    const message = {
+      subject: `[Test] ${real.subject}`,
+      text: `This is a test of WonderID's job-failure alert, sent from Platform admin › Email. Nothing failed.\n\n${real.text}`,
+    };
+    const results = await Promise.all(recipients.map((to) => sendPlatformEmail({ to, ...message })));
+    const sent = recipients.filter((_, i) => results[i].ok);
+    return sent.length > 0 ? { ok: true, to: sent } : { ok: false, reason: "failed" };
+  } catch (err) {
+    console.error("sendTestAlert threw", { err: safeErrorMessage(err) });
+    return { ok: false, reason: "failed" };
+  }
+}
+
 export function jobFailureEmail(job: string, failures: Record<string, number>, runs: number, now = new Date()): { subject: string; text: string } {
   const total = Object.values(failures).reduce((sum, n) => sum + n, 0);
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
