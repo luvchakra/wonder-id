@@ -55,6 +55,13 @@ const getSessionUserMock = vi.fn();
 vi.mock("@/lib/tenant/session", () => ({ getSessionUser: () => getSessionUserMock() }));
 vi.mock("@/lib/auth/accountDeletion", () => ({ deleteOwnAccount: (...a: unknown[]) => deleteOwnAccountMock(...a) }));
 vi.mock("@/modules/operations/service", () => ({ sendPlatformEmail: (...a: unknown[]) => sendPlatformEmailMock(...a) }));
+const issueSignupTicketMock = vi.fn(async () => true);
+vi.mock("@/lib/auth/signupTicket", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth/signupTicket")>();
+  return { ...actual, issueSignupTicket: (...a: unknown[]) => issueSignupTicketMock(...(a as [])) };
+});
+const reportCrashMock = vi.fn();
+vi.mock("@/modules/operations/crashAlerts", () => ({ reportCrash: (...a: unknown[]) => reportCrashMock(...a) }));
 const recordMemberSourceLaterMock = vi.fn();
 vi.mock("@/lib/auth/memberSource", () => ({ recordMemberSourceLater: (...a: unknown[]) => recordMemberSourceLaterMock(...a) }));
 
@@ -392,3 +399,46 @@ describe("deleteAccountAction (delete my account, 26 Dec 2026)", () => {
     expect(signOutMock).not.toHaveBeenCalled();
   });
 });
+
+describe("signUpAction leaves a sign-up ticket and reports a failing hook (ID-27 follow-up)", () => {
+  beforeEach(() => {
+    checkAndRecordAttemptMock.mockReset().mockResolvedValue({ allowed: true });
+    activeKeysMock.mockReset().mockResolvedValue(null);
+    issueSignupTicketMock.mockClear();
+    reportCrashMock.mockReset();
+    headersMap.clear();
+    headersMap.set("host", "id.wonderapps.biz");
+  });
+
+  it("leaves a ticket for the address before Supabase creates the account", async () => {
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: { id: "u1", identities: [{ provider: "email" }] } }, error: null });
+    const r = await signUpAction("new@example.com", "long-enough-pw");
+    expect(r).toEqual({ ok: true, needsConfirmation: true });
+    expect(issueSignupTicketMock).toHaveBeenCalledWith("new@example.com");
+  });
+
+  it("leaves no ticket when the robot check fails", async () => {
+    activeKeysMock.mockResolvedValue({ siteKey: "s", secret: "k" });
+    verifyTurnstileMock.mockReset().mockResolvedValue(false);
+    signUpMock.mockReset();
+    const r = await signUpAction("new@example.com", "long-enough-pw", "bad-token");
+    expect(r.ok).toBe(false);
+    expect(issueSignupTicketMock).not.toHaveBeenCalled();
+    expect(signUpMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the hook's refusal as it is and raises no alert", async () => {
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: null }, error: { message: "Create your account on the WonderID sign-up page.", status: 403 } });
+    const r = await signUpAction("new@example.com", "long-enough-pw");
+    expect(r).toEqual({ ok: false, error: "Create your account on the WonderID sign-up page." });
+    expect(reportCrashMock).not.toHaveBeenCalled();
+  });
+
+  it("alerts the vendor team when the hook itself fails, and says so plainly", async () => {
+    signUpMock.mockReset().mockResolvedValue({ data: { session: null, user: null }, error: { message: "Error running hook: before-user-created", status: 500 } });
+    const r = await signUpAction("new@example.com", "long-enough-pw");
+    expect(r).toEqual({ ok: false, error: "We couldn't create your account just now. Please try again in a few minutes." });
+    expect(reportCrashMock).toHaveBeenCalledTimes(1);
+  });
+});
+

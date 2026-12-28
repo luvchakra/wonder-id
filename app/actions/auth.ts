@@ -15,6 +15,8 @@ import { mainAddressUrl } from "@/lib/tenant/host";
 import { accountDeletedEmail } from "@/lib/auth/accountEmails";
 import { sendPlatformEmail } from "@/modules/operations/service";
 import { recordMemberSourceLater } from "@/lib/auth/memberSource";
+import { isSignupHookFailure, issueSignupTicket } from "@/lib/auth/signupTicket";
+import { reportCrash } from "@/modules/operations/crashAlerts";
 
 type AuthActionResult = { ok: true } | { ok: false; error: string };
 type SignUpResult = { ok: true; needsConfirmation: boolean } | { ok: false; error: string };
@@ -163,14 +165,23 @@ export async function signUpAction(email: string, password: string, captchaToken
     return { ok: false, error: "We couldn't confirm you're not a robot. Complete the check and try again." };
   }
 
-  const origin = await siteOrigin();
+  // Lets this sign-up past Supabase's "before user created" hook (0231), which refuses sign-ups made directly against Supabase.
+  const [origin] = await Promise.all([siteOrigin(), issueSignupTicket(email)]);
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { emailRedirectTo: `${origin}/auth/callback` },
   });
-  if (error) return { ok: false, error: authEmailError(error) };
+  if (error) {
+    if (isSignupHookFailure(error)) {
+      // The hook itself failed (not a refusal): every sign-up fails until it is fixed or switched off, so alert.
+      console.error("sign-up hook failed", { code: error.code, status: error.status });
+      await reportCrash(new Error("Sign-up hook failed: no new account can be created"), { routePath: "/sign-up", routeType: "action" });
+      return { ok: false, error: "We couldn't create your account just now. Please try again in a few minutes." };
+    }
+    return { ok: false, error: authEmailError(error) };
+  }
   // ID-55: where they came from, kept with the unconfirmed account (counted once confirmed). An
   // address that is already registered comes back with no sign-in methods: nothing is written for it.
   if (data.user?.id && (data.user.identities?.length ?? 0) > 0) recordMemberSourceLater(data.user.id, source);
