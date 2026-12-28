@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHelpPath, isPlatformConsolePath, safeReturnTo } from "./returnTo";
+import { isHelpPath, isPlatformConsolePath, isSameSitePath, safeReturnTo } from "./returnTo";
 
 describe("isHelpPath", () => {
   it("matches the help guide only", () => {
@@ -28,6 +28,20 @@ describe("safeReturnTo", () => {
   it("refuses other sites, other pages and odd input", () => {
     for (const bad of [null, undefined, "", "https://evil.example/help", "//evil.example/help", "/\\evil.example", "/settings", "/helpful", "help", `/help?${"x".repeat(600)}`]) {
       expect(safeReturnTo(bad)).toBeNull();
+    }
+  });
+});
+
+describe("isSameSitePath", () => {
+  it("accepts paths on this site", () => {
+    for (const ok of ["/", "/help", "/platform-admin/robot-check", "/agents?tab=active", "/x#y", "/search?q=%5Cevil"]) {
+      expect(isSameSitePath(ok)).toBe(true);
+    }
+  });
+
+  it("refuses anything a browser could send to another site", () => {
+    for (const bad of [null, undefined, "", "evil.example", "//evil.example", "/\\evil.example", "/\\/evil.example", "/\t/evil.example", "/\n/evil.example", "https://evil.example", "javascript:alert(1)", `/${"x".repeat(2100)}`]) {
+      expect(isSameSitePath(bad)).toBe(false);
     }
   });
 });

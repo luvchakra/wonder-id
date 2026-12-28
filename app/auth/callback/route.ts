@@ -9,6 +9,7 @@ import { TENANT_COOKIE_NAME, getTenantContext } from "@/lib/tenant/getTenantCont
 import { SESSION_LAST_SEEN_COOKIE, SESSION_STARTED_COOKIE } from "@/lib/tenant/sessionSecurity";
 import { HANDOFF_COOKIE, handoffMatches, requestBase } from "@/lib/auth/sessionHandoff";
 import { recordMemberSourceLater } from "@/lib/auth/memberSource";
+import { isSameSitePath } from "@/lib/auth/returnTo";
 
 /**
  * True only for a same-origin relative path — rejects a protocol-relative
@@ -18,7 +19,9 @@ import { recordMemberSourceLater } from "@/lib/auth/memberSource";
  * without needing a Next.js request/response round trip.
  */
 export function isSafeRelativeNextPath(next: string | null): next is string {
-  return !!next && next.startsWith("/") && !next.startsWith("//");
+  // Weekly audit, 28 Dec 2026: "/\\evil.example" passed the old prefix check
+  // and browsers follow it to evil.example. The shared check refuses it.
+  return isSameSitePath(next);
 }
 
 /**
