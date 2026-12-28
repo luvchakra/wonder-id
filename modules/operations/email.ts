@@ -98,6 +98,16 @@ export async function sendPlatformEmail(message: Message): Promise<{ ok: true } 
   }
 }
 
+/** Whether WonderID's own mail channel is set up (Platform admin › Email, PLATFORM_SMTP_*, or Resend). Never throws. */
+export async function platformEmailConfigured(): Promise<boolean> {
+  try {
+    return (await resolveWonderIdChannel()) !== null;
+  } catch (err) {
+    console.error("platformEmailConfigured threw", { err: safeErrorMessage(err) });
+    return false;
+  }
+}
+
 /** `action`: the one link the reader should open, shown as a button in the HTML part. */
 type Message = { to: string; subject: string; text: string; action?: EmailAction | null };
 /** `own`: WonderID's own channel, which takes the branding's sender name. */

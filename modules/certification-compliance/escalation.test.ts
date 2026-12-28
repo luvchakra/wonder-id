@@ -7,8 +7,8 @@ vi.mock("@/lib/audit/writeAudit", () => ({ writeAudit: (event: unknown) => write
 const notify = vi.fn();
 vi.mock("@/modules/operations/service", () => ({ notify: (...a: unknown[]) => notify(...a) }));
 
-const listOwners = vi.fn();
-vi.mock("@/modules/agent-identity/service", () => ({ listOwners: (...a: unknown[]) => listOwners(...a) }));
+const businessOwnersForJob = vi.fn();
+vi.mock("@/modules/agent-identity/service", () => ({ businessOwnersForJob: (...a: unknown[]) => businessOwnersForJob(...a) }));
 
 let overdueRows: Record<string, unknown>[] = [];
 let failNextSelect = false;
@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   overdueRows = [];
   tenantRows = [];
-  listOwners.mockResolvedValue([]);
+  businessOwnersForJob.mockResolvedValue(new Map());
 });
 
 describe("escalateOverdueItems — OPERATIONS-P0-02.2 wiring", () => {
@@ -75,7 +75,7 @@ describe("escalateOverdueItems — OPERATIONS-P0-02.2 wiring", () => {
         certification_campaigns: { created_by: "campaign-owner" },
       },
     ];
-    listOwners.mockResolvedValue([{ id: "o1", ownerType: "business_owner", userId: "biz-owner-1" }]);
+    businessOwnersForJob.mockResolvedValue(new Map([["agent-1", "biz-owner-1"]]));
 
     const count = await escalateOverdueItems("tenant-a", "actor-1");
 
@@ -98,11 +98,22 @@ describe("escalateOverdueItems — OPERATIONS-P0-02.2 wiring", () => {
         certification_campaigns: { created_by: "campaign-owner" },
       },
     ];
-    listOwners.mockResolvedValue([]);
+    businessOwnersForJob.mockResolvedValue(new Map());
 
     await escalateOverdueItems("tenant-a", "actor-1");
 
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ userId: "campaign-owner" }));
+  });
+
+  it("looks up every agent's business owner once, in the caller's tenant, without a user session", async () => {
+    const row = (id: string, agent: string) => ({ id, tenant_id: "tenant-a", campaign_id: "c1", agent_id: agent, reviewer_id: "r1", due_date: "2026-01-01T00:00:00Z", status: "pending", certification_campaigns: { created_by: "campaign-owner" } });
+    overdueRows = [row("i1", "agent-1"), row("i2", "agent-2"), row("i3", "agent-1")];
+    businessOwnersForJob.mockResolvedValue(new Map([["agent-2", "owner-2"]]));
+
+    expect(await escalateOverdueItems("tenant-a", null)).toBe(3);
+    expect(businessOwnersForJob).toHaveBeenCalledTimes(1);
+    expect(businessOwnersForJob).toHaveBeenCalledWith("tenant-a", ["agent-1", "agent-2", "agent-1"]);
+    expect(notify.mock.calls.map((c) => (c[0] as { userId: string }).userId)).toEqual(["campaign-owner", "owner-2", "campaign-owner"]);
   });
 
   it("notifies nothing when there are no overdue items", async () => {

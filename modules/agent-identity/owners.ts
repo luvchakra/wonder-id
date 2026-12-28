@@ -1,6 +1,6 @@
 import "server-only";
 
-import { supabaseServer } from "@/lib/db/supabaseServer";
+import { supabaseServer, supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { writeAudit } from "@/lib/audit/writeAudit";
 import { notify } from "@/modules/operations/service";
 import { ApiError } from "@/lib/shared/types/foundation";
@@ -140,6 +140,34 @@ export async function listOwners(tenantId: string, agentId: string): Promise<Age
     .is("removed_at", null);
   if (error) throw new ApiError(500, "QUERY_FAILED", error.message);
   return (data ?? []).map(toAgentOwner);
+}
+
+/**
+ * Each agent's business owner, for a scheduled job (no session): one read of
+ * the given agents in the caller's tenant, with the service role because a
+ * job has no user for RLS. Every row is checked against `tenantId`.
+ * listOwners() runs as the signed-in user and fails without one (a session-less
+ * request cannot execute current_tenant_ids()), which stopped the overdue
+ * review escalation job since it first ran (28 Dec 2026).
+ */
+export async function businessOwnersForJob(tenantId: string, agentIds: string[]): Promise<Map<string, string>> {
+  const owners = new Map<string, string>();
+  const ids = [...new Set(agentIds)];
+  if (ids.length === 0) return owners;
+  const { data, error } = await supabaseServiceRole()
+    .from("agent_owners")
+    .select("tenant_id, agent_id, user_id, created_at")
+    .eq("tenant_id", tenantId)
+    .in("agent_id", ids)
+    .eq("owner_type", "business_owner")
+    .is("removed_at", null)
+    .order("created_at");
+  if (error) throw new ApiError(500, "QUERY_FAILED", error.message);
+  for (const row of (data ?? []) as { tenant_id: string; agent_id: string; user_id: string }[]) {
+    if (row.tenant_id !== tenantId || owners.has(row.agent_id)) continue;
+    owners.set(row.agent_id, row.user_id);
+  }
+  return owners;
 }
 
 /**
