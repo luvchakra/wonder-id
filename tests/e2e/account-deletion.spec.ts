@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { E2E_PASSWORD } from "./support/testUsers";
@@ -32,6 +33,8 @@ test.describe.configure({ mode: "serial" });
 
 test("a sign-up link opened in a fresh browser confirms the address and signs the person in", async ({ browser }) => {
   const email = `e2e-confirm-${stamp}@e2e.wonderagent.test`;
+  // A generated sign-up link creates the account through Supabase's "before user created" hook (0231): leave the ticket the sign-up form would.
+  await db().from("auth_signup_tickets").upsert({ email_hash: createHash("sha256").update(email).digest("hex"), expires_at: new Date(Date.now() + 600_000).toISOString() });
   const { data, error } = await db().auth.admin.generateLink({ type: "signup", email, password: E2E_PASSWORD });
   expect(error).toBeNull();
   created.push(data.user!.id);

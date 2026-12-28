@@ -4367,3 +4367,20 @@ turns saving on.
   - The email hook's `redirectTo` comes from Supabase after its allow-list check.
   - OAuth's `redirectTo` is `window.location.origin` plus `/auth/callback`.
 - **Verified:** `npx vitest run app/auth/callback/route.test.ts lib/auth/returnTo.test.ts` passes 23 of 23, with new cases for addresses that must be refused and for normal in-app addresses. Typecheck and eslint are clean on the changed files.
+
+### 2026-12-28: sign-ups must come through WonderID's sign-up page (ID-27 follow-up)
+
+- **Gap:** the robot check guards only the sign-up form. Supabase's own `/auth/v1/signup` takes the public key, sign-up is on and Supabase's CAPTCHA is off, so anyone could create an account directly and skip the check. The thread "Fix sign-up and password emails" made its test account at 08:55 UTC this way, which confirms the gap.
+- **Fix (migration 0231, code; hook off until the owner agrees):**
+  - `signUpAction` leaves a one-time ticket after the robot check passes (`lib/auth/signupTicket.ts`). The ticket is the SHA-256 of the lower-cased email and is valid 10 minutes.
+  - Supabase's "before user created" hook (`public.hook_before_user_created`, a Postgres function, so it does not depend on Vercel) lets an email sign-up through only with a fresh ticket, and uses the ticket up.
+  - Google, Microsoft, LinkedIn and SSO sign-ups pass without a ticket. Phone and anonymous sign-ups are refused.
+  - Invitations, automation credentials and the E2E seed use `admin.createUser`, which never calls the hook (checked in Supabase Auth's source). `generateLink` sign-up and invite links do call it, so the account-deletion E2E spec now leaves a ticket first.
+- **Fail-safe:**
+  - A failed ticket write only logs, so it cannot block sign-ups while the hook is off.
+  - If the hook itself fails, the form says "couldn't create your account" and `reportCrash` emails the platform admins once a day.
+  - The hook runs only when an account is created, so sign-in is never affected.
+  - One step back: PATCH `config/auth` with `{"hook_before_user_created_enabled": false}`. Switching it on changes only `hook_before_user_created_enabled` and `hook_before_user_created_uri` (`pg-functions://postgres/public/hook_before_user_created`), so the send-email hook stays as it is.
+- **Verified:**
+  - `tests/foundation/signup-tickets.sql` passed against a local Postgres 16 with the migration applied. It covers ticketed sign-up allowed once, direct, expired, phone and anonymous refused, Google, Microsoft, LinkedIn and SSO allowed, and browser roles with no access.
+  - `npx vitest run app/actions/auth.test.ts lib/auth/signupTicket.test.ts tests/architecture`: all passed.
