@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { safeErrorMessage } from "@/lib/security/redact";
 import { sendPlatformEmail } from "./email";
+import { portalRecipients } from "./portalEmails";
 
 /**
  * Crash alerts by email (ticket HUB-03, owner request 2026-12-24). When a
@@ -83,9 +84,10 @@ export async function reportCrash(err: unknown, context: CrashContext = {}): Pro
     const { name } = parts(err);
     const claim = await claimCrashAlert(crashFingerprint(err), name, context.routePath ?? "");
     if (!claim.alert) return;
-    const recipients = await platformAdminEmails();
+    // The owner can change or switch off where alerts go in the WonderApps portal (./portalEmails.ts).
+    const recipients = await portalRecipients("crash-alert", platformAdminEmails);
     if (recipients.length === 0) {
-      console.error("crash alert not sent: no platform administrator email");
+      console.error("crash alert not sent: no recipient");
       return;
     }
     const message = crashAlertEmail(err, context, claim.occurrences);
@@ -113,9 +115,9 @@ export async function reportJobFailures(job: string, failures: Record<string, nu
     const fingerprint = createHash("sha256").update(`job\n${job}`).digest("hex");
     const claim = await claimCrashAlert(fingerprint, "JobFailure", `/api/cron/${job}`);
     if (!claim.alert) return;
-    const recipients = await platformAdminEmails();
+    const recipients = await portalRecipients("job-failure", platformAdminEmails);
     if (recipients.length === 0) {
-      console.error("job failure alert not sent: no platform administrator email");
+      console.error("job failure alert not sent: no recipient");
       return;
     }
     const message = jobFailureEmail(job, Object.fromEntries(parts), claim.occurrences, now);
@@ -181,7 +183,7 @@ export function claimInMemory(fingerprint: string, now = Date.now()): ClaimResul
 }
 
 /** Every platform administrator's address (the vendor console's own people). */
-async function platformAdminEmails(): Promise<string[]> {
+export async function platformAdminEmails(): Promise<string[]> {
   const supabase = supabaseServiceRole();
   const { data: admins, error } = await supabase.from("platform_admins").select("user_id");
   if (error) {

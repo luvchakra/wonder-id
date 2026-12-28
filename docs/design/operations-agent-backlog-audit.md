@@ -1282,3 +1282,26 @@ Branding) is sent as uploaded; none is uploaded today. Verified:
 tests/architecture/email-plain-text.test.ts` 186/186, eslint clean. Account
 email hook covers sign-up, recovery, email change, invite, magic link, OTP,
 reauthentication and security notices; it stays off until a mailbox is saved.
+
+## 2026-12-27 — Alerts follow the WonderApps portal's Emails menu
+
+Owner request (relayed from the WonderApps project): one menu listing every
+email the apps send him, where changing the address changes the recipient.
+`modules/operations/portalEmails.ts`: `EMAIL_CATALOGUE` (crash alert, job
+failure; account emails and organization notifications as `fixed`), published
+daily by `/api/cron/portal-emails` (05:15 UTC) to
+`https://wonderapps.biz/api/app-emails` with `Bearer PORTAL_EMAIL_KEY`. Before
+each crash or job-failure alert, `portalRecipients()` posts `{"send":id}` and
+sends to exactly the answer; `[]` means switched off. No key, an error, a
+malformed answer or no answer within 4 s: the platform administrators, as
+before. Only those two platform alerts use it; account emails and
+organization notifications never ask the portal, and the portal never
+decides who is a platform administrator. `connector-boundary.test.ts`
+allowlist gains `portalEmails.ts` (owner's own portal, his request). No schema
+change. Today no email is delivered at all (no mailbox on Platform admin ›
+Email), so this changes nothing visible until one is saved.
+
+Verified: `npx vitest run modules/operations/portalEmails.test.ts
+modules/operations/crashAlerts.test.ts app/api/cron/portal-emails
+tests/architecture/connector-boundary.test.ts` 36/36; eslint clean;
+typecheck clean apart from 14 errors already on main (welcome page images).
