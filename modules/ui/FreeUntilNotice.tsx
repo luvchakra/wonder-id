@@ -10,7 +10,8 @@ import { FREE_UNTIL_LABEL, isFreePeriod } from "@/modules/billing/freePeriod";
  * once the period has ended.
  */
 export { FREE_UNTIL_LABEL, isFreePeriod };
-export const FEEDBACK_MAILTO = "mailto:connect@wonderapps.biz?subject=WonderID%20feedback";
+/** The Feedback / complaints form (owner request, 2026-12-29), open signed in or not. */
+export const FEEDBACK_HREF = "/feedback";
 
 export function freePeriodText(name: string = wonderIdBrand.name) {
   return {
@@ -30,8 +31,8 @@ export function FreeUntilNotice({ className, now }: { className?: string; now?: 
   return (
     <p role="note" aria-label="Free to use" className={cn("text-xs leading-relaxed text-muted-foreground", className)}>
       {brandNode(headline)} {detail}{" "}
-      <a href={FEEDBACK_MAILTO} className="underline underline-offset-2 hover:text-foreground">
-        Send feedback
+      <a href={FEEDBACK_HREF} className="underline underline-offset-2 hover:text-foreground">
+        Feedback / complaints
       </a>
     </p>
   );

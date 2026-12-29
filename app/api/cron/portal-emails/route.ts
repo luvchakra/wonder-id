@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { platformAdminEmails, publishEmailCatalogue } from "@/modules/operations/service";
+import { platformAdminEmails, publishEmailCatalogue, reportJobFailures } from "@/modules/operations/service";
+import { retryFeedbackHandovers } from "@/lib/feedback/handover";
 
 /**
  * Daily: sends the list of WonderID's emails to the WonderApps portal's
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, error: { code: "UNAUTHORIZED" } }, { status: 401 });
   }
-  const result = await publishEmailCatalogue(platformAdminEmails);
-  return NextResponse.json({ ok: result !== "failed", data: { result } }, { status: result === "failed" ? 502 : 200 });
+  const [result, tickets] = await Promise.all([publishEmailCatalogue(platformAdminEmails), retryFeedbackHandovers()]);
+  if (tickets.stopped > 0) await reportJobFailures("customer-tickets", { "feedback / complaints not handed over": tickets.stopped });
+  return NextResponse.json({ ok: result !== "failed", data: { result, tickets } }, { status: result === "failed" ? 502 : 200 });
 }

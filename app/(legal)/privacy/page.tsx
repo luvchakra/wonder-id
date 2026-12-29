@@ -35,6 +35,7 @@ const SECTIONS: LegalSection[] = [
       "Job applications: what you send through our careers page, such as your name, contact details, CV and answers.",
       "Messages you send us, for example by email.",
       "Waitlist: if you join the waitlist while sign-up is closed, your email address and when you joined. We use it only to tell you when WonderID opens, and never share it. Email us to have it removed.",
+      "Feedback and complaints: what you send through the Feedback / complaints form, an email address to answer you at, and your account if you're signed in.",
     ],
   },
   {
@@ -46,6 +47,7 @@ const SECTIONS: LegalSection[] = [
       "To bill organizations and meet tax and accounting duties.",
       "To send service emails, such as sign-in links, approvals, review reminders and security notices. We do not send marketing email without consent.",
       "To run our business: our own staff see a list of accounts on a private internal dashboard, with each account's name, email address, organization, role, plan, status, sign-in method, sign-up and last-seen dates, and usage counts.",
+      "To answer feedback and complaints and fix what they report. Each message, without your name or email address, becomes a ticket in the WonderApps team's own support system, stored in India (Mumbai) and seen only by our team. An AI tool may read it to help fix the problem.",
       "To consider job applications.",
       "To meet legal obligations and to establish or defend legal claims.",
     ],
@@ -94,7 +96,7 @@ const SECTIONS: LegalSection[] = [
     id: "retention",
     heading: "How long we keep it",
     paragraphs: [
-      "Each organization sets retention periods for its own data in WonderID, and deletion runs daily; a legal hold stops it. Audit records are kept for at least one year, as Indian law requires, and up to seven years where an organization's plan keeps audit evidence for financial audits. Invoices and payment records are kept as long as tax law requires. Account data is kept while you have an account and deleted or pseudonymised afterwards, unless the law requires us to keep it. Waitlist addresses are kept until you ask us to remove them.",
+      "Each organization sets retention periods for its own data in WonderID, and deletion runs daily; a legal hold stops it. Audit records are kept for at least one year, as Indian law requires, and up to seven years where an organization's plan keeps audit evidence for financial audits. Invoices and payment records are kept as long as tax law requires. Account data is kept while you have an account and deleted or pseudonymised afterwards, unless the law requires us to keep it. Waitlist addresses are kept until you ask us to remove them. The ticket's copy of a feedback message or complaint is deleted after 12 months. Our own copy is deleted when you delete your account, or sooner if you ask us.",
     ],
   },
   {

@@ -10,7 +10,7 @@ describe("FreeUntilNotice", () => {
     const note = screen.getByRole("note", { name: "Free to use" });
     expect(note).toHaveTextContent("WonderID is free to use until 31 March 2027.");
     expect(note).toHaveTextContent("Payment plans will be published after that.");
-    expect(screen.getByRole("link", { name: "Send feedback" })).toHaveAttribute("href", expect.stringContaining("mailto:connect@wonderapps.biz"));
+    expect(screen.getByRole("link", { name: "Feedback / complaints" })).toHaveAttribute("href", "/feedback");
   });
 
   it("still shows on the last day, India time, and hides after it", () => {

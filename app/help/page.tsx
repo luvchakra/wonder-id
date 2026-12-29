@@ -177,6 +177,10 @@ export default async function HelpPage() {
           <a href={`mailto:${brand.supportEmail}`} className="font-medium text-primary hover:underline">
             email the <BrandName /> team
           </a>
+          , or send{" "}
+          <Link href="/feedback?from=/help" className="font-medium text-primary hover:underline">
+            feedback or a complaint
+          </Link>
           .
         </p>
       </section>

@@ -79,7 +79,7 @@ test.describe("landing page (signed out)", () => {
       }
       await expect(note).toContainText("is free to use until 31 March 2027.");
       await expect(note).toContainText("Payment plans will be published after that.");
-      await expect(note.getByRole("link", { name: "Send feedback" })).toHaveAttribute("href", /^mailto:/);
+      await expect(note.getByRole("link", { name: "Feedback / complaints" })).toHaveAttribute("href", "/feedback");
     }
   });
 
