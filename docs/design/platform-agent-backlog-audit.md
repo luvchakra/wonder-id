@@ -1259,7 +1259,7 @@ Owner feedback the same day: an organization set up as development, with no prod
 
 ## 2026-10-13 — Organization shown wrongly after adding Test to a development organization (owner feedback)
 
-**What was wrong.** Kunal's organization is set up as development, with no production organization above it. After a Test environment was added to it, the console grouped the two correctly but picked the organization by environment rank (production, staging, test, development). So it showed "Kunal's organization (Test)" as the organization, and the original development organization as one of its environments.
+**What was wrong.** The owner's organization is set up as development, with no production organization above it. After a Test environment was added to it, the console grouped the two correctly but picked the organization by environment rank (production, staging, test, development). So it showed "the owner's organization (Test)" as the organization, and the original development organization as one of its environments.
 
 **Fix.** `groupOrganizations()` now takes as the organization the tenant its environments link to, whatever its own environment. Without links it still takes the production one first.
 

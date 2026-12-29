@@ -1740,7 +1740,7 @@ on changed files.
 **Left out.** No way to change the repeat of an existing template (save a
 new one and turn the old one off). An open campaign from the previous
 round does not hold back the next one. Migration not applied to the live
-database: waits for Kunal's go-ahead.
+database: waits for the owner's go-ahead.
 
 ## 2026-12-26 — Campaign items show the agent's name
 
