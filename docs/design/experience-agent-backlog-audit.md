@@ -4789,3 +4789,24 @@ Customer-managed identities are not in the view and not mentioned.
 Verified: new `tests/architecture/privacy-dashboard.test.ts` +
 `landing-claims.test.ts` 6 pass; eslint clean; typecheck clean apart from the
 known local `.png` module types.
+
+## 2026-12-29 — WonderJobs renamed WonderWorks (owner request)
+
+WonderApps renamed its hiring service; the owner asked for the new name
+everywhere possible. Every "WonderJobs" in text people read (privacy
+policy's list of processors, the careers apply-form consent, the vendor
+console's Careers page, its key-check messages) and in code comments and
+current docs now says "WonderWorks".
+
+Kept on purpose: the `WONDERJOBS_CAREERS_KEY` / `WONDERJOBS_CAREERS_URL`
+variable names (set in Vercel; renaming would disconnect careers), the
+`wjcs_` key prefix (issued by WonderWorks), the file name
+`modules/careers/wonderjobs.ts` (named in the connector-boundary allowlist),
+migration 0210's comment (migrations are never edited), and dated history
+(this log, knowledge-base revision rows). Consent: the form sends only a
+yes/no to WonderWorks; WonderID stores no applications or consent wording,
+so no past record changes.
+
+Verified: typecheck; eslint on changed files; vitest
+`modules/careers app/actions/platformCareers.test.ts
+app/platform-admin/(console)/careers tests/architecture`.

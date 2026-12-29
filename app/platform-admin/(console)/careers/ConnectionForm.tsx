@@ -5,9 +5,9 @@ import { Button, Field, PendingSubmitButton, TextField, fieldInputClass } from "
 import { removeCareersConnectionAction, saveCareersConnectionAction, type CareersConnectionState } from "@/app/actions/platformCareers";
 
 /**
- * The WonderJobs career-site key. With a key set, it shows masked (its last four characters, the only part
+ * The WonderWorks career-site key. With a key set, it shows masked (its last four characters, the only part
  * the server keeps in clear) with Replace key; the box to paste one appears only when there is none or on
- * Replace. A new key is checked with WonderJobs before it is saved, so a mistyped or revoked key is refused
+ * Replace. A new key is checked with WonderWorks before it is saved, so a mistyped or revoked key is refused
  * here rather than breaking the careers page. The key itself is never sent back to the browser.
  */
 export function ConnectionForm({ keyHint, source, baseUrl }: { keyHint: string | null; source: "console" | "environment" | "none"; baseUrl: string | null }) {
@@ -47,16 +47,16 @@ export function ConnectionForm({ keyHint, source, baseUrl }: { keyHint: string |
             autoComplete="off"
             spellCheck={false}
             placeholder="wjcs_…"
-            hint="In WonderJobs: Hiring → Jobs → Career sites → Add site (WonderID careers, https://id.wonderapps.biz/careers). The key is shown there once."
+            hint="In WonderWorks: Hiring → Jobs → Career sites → Add site (WonderID careers, https://id.wonderapps.biz/careers). The key is shown there once."
           />
           <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground hover:text-foreground">WonderJobs address</summary>
+            <summary className="cursor-pointer text-muted-foreground hover:text-foreground">WonderWorks address</summary>
             <div className="mt-2">
               <TextField label="Address" name="baseUrl" type="url" defaultValue={baseUrl ?? ""} placeholder="https://works.wonderapps.biz" hint="Leave empty for https://works.wonderapps.biz." />
             </div>
           </details>
           <div className="flex flex-wrap gap-2">
-            <PendingSubmitButton pendingLabel="Checking with WonderJobs…">Save and connect</PendingSubmitButton>
+            <PendingSubmitButton pendingLabel="Checking with WonderWorks…">Save and connect</PendingSubmitButton>
             {hasKey && (
               <Button type="button" variant="ghost" onClick={() => setReplacing(false)}>
                 Cancel

@@ -15,7 +15,7 @@ function salary(j: Pick<CareerJob, "salaryMin" | "salaryMax" | "currency">): str
   return `${j.salaryMin != null ? "From " + f.format(j.salaryMin) : "Up to " + f.format(j.salaryMax!)} a year`;
 }
 
-/** A job's description as paragraphs and bullet lists, from the plain text WonderJobs stores. */
+/** A job's description as paragraphs and bullet lists, from the plain text WonderWorks stores. */
 export function descriptionBlocks(text: string): ({ kind: "p"; text: string } | { kind: "ul"; items: string[] } | { kind: "h"; text: string })[] {
   const out: ({ kind: "p"; text: string } | { kind: "ul"; items: string[] } | { kind: "h"; text: string })[] = [];
   for (const block of text.replace(/\r\n/g, "\n").split(/\n{2,}/)) {

@@ -203,7 +203,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ✅ Security hardening pass
 - ✅ Protection against AI-assisted copying (robots.txt, noindex, per-person limits, client-bundle guard)
 - ✅ Brownfield customer rehearsal
-- ✅ Careers page with applications, run by WonderJobs
+- ✅ Careers page with applications, run by WonderWorks
 - ✅ Terms of Service and Privacy Policy pages
 - ✅ Free-until-31-March-2027 notice on the home page, sign-up and Billing
 - ✅ Paid prices and paid checkout hidden until 31 March 2027

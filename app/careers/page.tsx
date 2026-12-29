@@ -2,7 +2,7 @@ import { listCareerJobs } from "@/modules/careers/wonderjobs";
 import { JobList } from "./JobList";
 import { BrandName } from "@/modules/ui/BrandContext";
 
-/** Positions are posted in WonderJobs and re-read at most every five minutes. */
+/** Positions are posted in WonderWorks and re-read at most every five minutes. */
 export const revalidate = 300;
 
 export default async function CareersPage() {

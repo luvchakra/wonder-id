@@ -6,7 +6,7 @@ import { careerApplicationStatus, submitCareerApplication, type ApplicationStatu
 
 /**
  * The careers page's two actions. Signed-out visitors use them, so each is rate-limited per address before
- * anything reaches WonderJobs; WonderJobs validates the application again and is the system of record for it.
+ * anything reaches WonderWorks; WonderWorks validates the application again and is the system of record for it.
  * Nothing here trusts a client value beyond the form's own fields.
  */
 
@@ -20,7 +20,7 @@ async function limited(bucket: string, max: number): Promise<boolean> {
   try {
     return !(await checkAndRecordAttempt(bucket, ip, { maxAttempts: max, windowSeconds: 3600 })).allowed;
   } catch {
-    // The limiter throttles abuse; it is not an authorization check. WonderJobs limits per site as well.
+    // The limiter throttles abuse; it is not an authorization check. WonderWorks limits per site as well.
     return false;
   }
 }

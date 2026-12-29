@@ -3,13 +3,13 @@ import "server-only";
 import { resolveCareersCredentials } from "@/modules/platform-admin/service";
 
 /**
- * WonderID's careers page is powered by WonderJobs (owner request, 2026-10-21): a platform administrator posts
- * jobs in WonderJobs' Hiring workspace and ticks "On WonderID careers"; this page lists them, takes applications
- * and shows an applicant their status. WonderJobs stores the applications and sends every email.
+ * WonderID's careers page is powered by WonderWorks (owner request, 2026-10-21): a platform administrator posts
+ * jobs in WonderWorks' Hiring workspace and ticks "On WonderID careers"; this page lists them, takes applications
+ * and shows an applicant their status. WonderWorks stores the applications and sends every email.
  *
  * This is WonderID's own vendor provider, like the email and AI providers, never an organization's data
  * (non-negotiable #20; allowlisted in tests/architecture/connector-boundary.test.ts with the owner's request).
- * Only this server calls WonderJobs: the career-site key never reaches a browser (#10). A platform
+ * Only this server calls WonderWorks: the career-site key never reaches a browser (#10). A platform
  * administrator sets it in the vendor console (/platform-admin/careers, stored encrypted); the
  * `WONDERJOBS_CAREERS_KEY` environment variable is the fallback. The host is fixed (https, *.wonderapps.biz), every call has a timeout, and only reads are retried.
  */
@@ -50,15 +50,15 @@ export type ApplicationInput = {
   consent: boolean;
 };
 
-/** "needs_setup": no key configured; "unavailable": WonderJobs could not be reached or refused the key. */
+/** "needs_setup": no key configured; "unavailable": WonderWorks could not be reached or refused the key. */
 export type Result<T> = { state: "ok"; data: T } | { state: "needs_setup" } | { state: "unavailable" } | { state: "not_found" } | { state: "rejected"; message: string };
 
 const DEFAULT_BASE = "https://works.wonderapps.biz";
-/** WonderJobs' old address, retired by WonderApps in Dec 2026; a saved copy of it means the new one. */
+/** WonderWorks' old address, retired by WonderApps in Dec 2026; a saved copy of it means the new one. */
 const RETIRED_HOST = "jobs.wonderapps.biz";
 const TIMEOUT_MS = 8_000;
 
-/** WonderJobs' address, only ever an https *.wonderapps.biz host (or localhost in development). */
+/** WonderWorks' address, only ever an https *.wonderapps.biz host (or localhost in development). */
 export function careersBase(env: Record<string, string | undefined> = process.env, url?: string | null): string | null {
   const raw = (url || env.WONDERJOBS_CAREERS_URL || DEFAULT_BASE).trim().replace(/\/+$/, "");
   try {
@@ -85,8 +85,8 @@ export async function hiringConsoleUrl(): Promise<string> {
 }
 
 /**
- * Checks a key before it is saved: asks WonderJobs for that site's jobs. "ok" with the
- * site's name and how many positions are live; "rejected" when WonderJobs refuses the key.
+ * Checks a key before it is saved: asks WonderWorks for that site's jobs. "ok" with the
+ * site's name and how many positions are live; "rejected" when WonderWorks refuses the key.
  */
 export async function checkCareersKey(key: string, baseUrl: string | null): Promise<{ state: "ok"; site: string; jobs: number } | { state: "rejected" } | { state: "unavailable" } | { state: "bad_address" }> {
   const base = careersBase(process.env, baseUrl);
@@ -98,7 +98,7 @@ export async function checkCareersKey(key: string, baseUrl: string | null): Prom
     const json = (await res.json().catch(() => ({}))) as { site?: { name?: string }; jobs?: unknown[] };
     return { state: "ok", site: json.site?.name ?? "career site", jobs: Array.isArray(json.jobs) ? json.jobs.length : 0 };
   } catch (err) {
-    console.error("careers: key check could not reach WonderJobs:", err instanceof Error ? err.name : "error");
+    console.error("careers: key check could not reach WonderWorks:", err instanceof Error ? err.name : "error");
     return { state: "unavailable" };
   }
 }
@@ -123,10 +123,10 @@ async function call<T>(path: string, init: { method?: "GET" | "POST"; body?: unk
       if (res.status === 400 || res.status === 409) return { state: "rejected", message: json.error ?? "Check the details and try again." };
       if (res.status === 429) return { state: "rejected", message: "Too many applications right now. Please try again in a few minutes." };
       // 401 (a revoked or wrong key) and 5xx: the page says the careers service is unavailable.
-      console.error("careers: WonderJobs answered", res.status, path.split("/")[1]);
+      console.error("careers: WonderWorks answered", res.status, path.split("/")[1]);
       if (res.status < 500) return { state: "unavailable" };
     } catch (err) {
-      console.error("careers: WonderJobs unreachable:", err instanceof Error ? err.name : "error");
+      console.error("careers: WonderWorks unreachable:", err instanceof Error ? err.name : "error");
     }
   }
   return { state: "unavailable" };
