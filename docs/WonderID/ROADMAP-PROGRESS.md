@@ -4,7 +4,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 
 ✅ done · 🔶 partly done · ⬜ not started · progress counts partly done as half
 
-**Overall: 70%** `███████░░░`
+**Overall: 71%** `███████░░░`
 
 | # | Phase | Progress |
 |---|---|---|
@@ -20,7 +20,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 | 10 | [Workflow, forms and configuration](#10-workflow-forms-and-configuration) | `██████░░░░` 59% |
 | 11 | [Advanced governance](#11-advanced-governance) | `░░░░░░░░░░` 0% |
 | 12 | [Intelligence and experience](#12-intelligence-and-experience) | `█░░░░░░░░░` 6% |
-| 13 | [Release readiness](#13-release-readiness) | `██████████` 95% |
+| 13 | [Release readiness](#13-release-readiness) | `█████████░` 92% |
 
 ## 1. Foundation, sign-in and identity — 84%
 
@@ -197,7 +197,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - ⬜ Owner queues
 - ⬜ Governed AI assistant
 
-## 13. Release readiness — 95%
+## 13. Release readiness — 92%
 
 - ✅ Security hardening pass
 - ✅ Protection against AI-assisted copying (robots.txt, noindex, per-person limits, client-bundle guard)
@@ -210,6 +210,7 @@ What WonderID does today and what comes next, phase by phase. Built from the [kn
 - 🔶 Closed organizations: full data export, and four-eyes deletion after retention (built, switched off)
 - ✅ Where new members come from, as totals for the WonderApps portal (saving switched on 28 Dec 2026)
 - ✅ WonderApps portal numbers leave out test accounts, our own accounts and the organizations made with them (migration 0232, live 28 Dec 2026)
+- 🔶 A users list for the WonderApps portal, one row per real account with its details (migration 0235; not yet applied live)
 
 ---
 Updated with every merge: change an item's mark, run `npm run roadmap` to recompute the percentages, and commit both in the same pull request.
