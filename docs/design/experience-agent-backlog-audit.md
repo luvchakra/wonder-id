@@ -4770,3 +4770,22 @@ options, vault wording, vendor names and jargon); signed-out
 1 skipped (paid-plans test, free period); no horizontal overflow at 390,
 1024 and 1280 px, light and dark; eslint clean; typecheck clean apart from
 the local `.png` module types.
+
+## 2026-12-29 — Privacy policy names the internal dashboard
+
+Kunal (via WonderApps) asked for the fewest words in the privacy policy so the
+WonderApps dashboard can show the users list (migration 0235,
+`wonderapps_dashboard.users_list`). Before, the policy listed no use of account
+data by WonderApps' own staff for running the business. Added one bullet under
+"How we use it", matching the view's columns: name, email, organization, role,
+plan, status, sign-in method, sign-up and last-seen dates, usage counts. Date
+moved to 29 December 2026. Legal basis is already covered (legitimate
+interests in running the service); no new processor, since the dashboard
+belongs to the operator. The policy's "Changes" section promises to tell
+account holders of significant changes by email or in the app; this is
+judged minor, and every live account today is a test or own account (0232).
+Customer-managed identities are not in the view and not mentioned.
+
+Verified: new `tests/architecture/privacy-dashboard.test.ts` +
+`landing-claims.test.ts` 6 pass; eslint clean; typecheck clean apart from the
+known local `.png` module types.

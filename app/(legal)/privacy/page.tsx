@@ -6,7 +6,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return legalMetadata("Privacy Policy", "How WonderID collects, uses, shares and protects personal data, and the rights you have over it.", "/privacy");
 }
 
-const PRIVACY_UPDATED = "28 December 2026";
+const PRIVACY_UPDATED = "29 December 2026";
 
 /**
  * Every statement here describes what the product does today (see the audit
@@ -45,6 +45,7 @@ const SECTIONS: LegalSection[] = [
       "To keep it secure: rate limits, fraud and abuse prevention, audit records and investigating incidents.",
       "To bill organizations and meet tax and accounting duties.",
       "To send service emails, such as sign-in links, approvals, review reminders and security notices. We do not send marketing email without consent.",
+      "To run our business: our own staff see a list of accounts on a private internal dashboard, with each account's name, email address, organization, role, plan, status, sign-in method, sign-up and last-seen dates, and usage counts.",
       "To consider job applications.",
       "To meet legal obligations and to establish or defend legal claims.",
     ],
