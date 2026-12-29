@@ -411,7 +411,7 @@ See §0.
 
 ### 19.7 Working conventions
 - **Branches:** one per task, from the latest `main`. Never push to `main`.
-- **Commits and PRs:** what changed and why, in plain words, with the user-facing effect. No model names in PR bodies or commits.
+- **Commits and PRs:** what changed and why, in plain words, with the user-facing effect. No model names in PR bodies or commits. Leave the owner's personal name out of PR titles and bodies, commits, comments and repository files (owner decision, 2026-12-29): no "Requested by" line; keep the other attribution lines, and say "the owner" instead.
 - **Docs to keep current:**
   - the module audit log (§4 step 4) and the Progress Tracker (§4 steps 5–6);
   - `docs/WonderID/KNOWLEDGE-BASE.md`, the plain-language product guide: each user-visible change gets a dated revision row and an update to its section. Knowledge-base style, no story IDs or phase names. Table of contents at the top, revision history right after it;
@@ -438,7 +438,7 @@ The Vercel project is on the free plan: 100 deployments a day. Every deployment 
 5. **Watch the budget.** Before deployment-heavy work, count the project's deployments in the last 24 hours (`list_deployments` with `since`). Above 70, keep the rest for production: no E2E runs, no docs-only merges.
 6. **When the limit is hit,** stop pushing to `main` and `e2e/*` (a refused push does not queue), schedule a check-in for when the oldest counted deployment is 24 hours old, then redeploy the latest `main` once. A rate-limited PR status is infrastructure: one comment, no code change.
 7. **Server time (adopted 2026-12-27).** The account allows 4 hours of active CPU per moving 30 days, shared by every project on it (WonderID, its test site, WonderArk and others); over it the sites are paused. Public pages are cached (ISR), never built per visit: anything they read must not touch the session or cookies. No new schedule under an hour, no polling without an end, and no crawl of the live or test site beyond the pages under test. A daily check (WonderApps' `scripts/hosting-usage.mjs`) warns at 50% or when the pace would run out within 30 days.
-8. **One project per repository.** The paused `kunals-projects-9f64757f/wonder-id` project only posts "Deployment was blocked" statuses. Disconnect it when the owner can.
+8. **One project per repository.** The paused `wonder-id` project on the older Vercel team only posts "Deployment was blocked" statuses. Disconnect it when the owner can.
 
 ### 19.10 Provenance on every object (adopted 2026-10-10)
 

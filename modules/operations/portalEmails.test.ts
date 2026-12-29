@@ -24,8 +24,8 @@ describe("WonderApps portal email recipients", () => {
   });
 
   it("sends to exactly the addresses the portal answers, asking once with the bearer key", async () => {
-    fetchMock.mockResolvedValue(json({ ok: true, to: ["kunal@example.com", " ops@example.com "] }));
-    expect(await portalRecipients("crash-alert", ownAdmins)).toEqual(["kunal@example.com", "ops@example.com"]);
+    fetchMock.mockResolvedValue(json({ ok: true, to: ["owner@example.com", " ops@example.com "] }));
+    expect(await portalRecipients("crash-alert", ownAdmins)).toEqual(["owner@example.com", "ops@example.com"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(PORTAL_EMAILS_URL);

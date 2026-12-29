@@ -7,7 +7,7 @@ const getPlatformSmtpSettings = vi.fn(async () => ({ source: "none", hasPassword
 const savePlatformSmtpSettings = vi.fn(async () => undefined);
 const removePlatformSmtpSettings = vi.fn(async () => undefined);
 const sendPlatformSmtpTest = vi.fn(async () => ({ ok: true }) as { ok: true } | { ok: false; error: string });
-const sendTestAlert = vi.fn(async () => ({ ok: true, to: ["kunal@example.com"] }) as { ok: true; to: string[] } | { ok: false; reason: "not_configured" | "no_recipient" | "failed" });
+const sendTestAlert = vi.fn(async () => ({ ok: true, to: ["owner@example.com"] }) as { ok: true; to: string[] } | { ok: false; reason: "not_configured" | "no_recipient" | "failed" });
 const writePlatformAudit = vi.fn<(event: unknown) => Promise<void>>(async () => undefined);
 vi.mock("@/modules/platform-admin/service", () => ({ writePlatformAudit: (event: unknown) => writePlatformAudit(event) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -73,9 +73,9 @@ describe("WonderID's mail server in the vendor console", () => {
   });
 
   it("sends the test to the address typed in, or refuses one that isn't an address", async () => {
-    const r = await testPlatformSmtpAction(idle, form({ to: " kunal@example.com " }));
-    expect(r).toEqual({ ok: true, message: "Test e-mail sent to kunal@example.com. Check that it arrived." });
-    expect(sendPlatformSmtpTest).toHaveBeenCalledWith("admin-1", "kunal@example.com");
+    const r = await testPlatformSmtpAction(idle, form({ to: " owner@example.com " }));
+    expect(r).toEqual({ ok: true, message: "Test e-mail sent to owner@example.com. Check that it arrived." });
+    expect(sendPlatformSmtpTest).toHaveBeenCalledWith("admin-1", "owner@example.com");
 
     sendPlatformSmtpTest.mockClear();
     const bad = await testPlatformSmtpAction(idle, form({ to: "not an address" }));
@@ -92,7 +92,7 @@ describe("test alert from the vendor console", () => {
   });
 
   it("sends for a platform administrator, says where it went and records it", async () => {
-    expect(await sendTestAlertAction()).toEqual({ ok: true, message: "Test alert sent to kunal@example.com. Check that it arrived." });
+    expect(await sendTestAlertAction()).toEqual({ ok: true, message: "Test alert sent to owner@example.com. Check that it arrived." });
     expect(writePlatformAudit).toHaveBeenCalledWith(expect.objectContaining({ actorId: "admin-1", action: "platform_alert.tested", result: "success" }));
   });
 

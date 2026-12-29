@@ -4,7 +4,7 @@ WonderID uses the WonderApps release pipeline (the portal's guide is `docs/relea
 wonder-apps repository). Every merge to `main` gets a change request (`CHG-n`) in the WonderApps
 portal with its tickets, test results and history.
 
-Since 27 Dec 2026 (Kunal's decision) automatic tests are optional per app, switched on the portal's CI/CD
+Since 27 Dec 2026 (the owner's decision) automatic tests are optional per app, switched on the portal's CI/CD
 page, and off by default. With them off, a version goes live as soon as Vercel has built it, and the
 change request says "Tests are off". Pull request checks still run before every merge.
 
@@ -34,7 +34,7 @@ change request says "Tests are off". Pull request checks still run before every 
   check those by hand.
 - Migrations reach the live database by hand only. A pull request with a migration that drops,
   truncates, deletes, renames, changes a type or sets `not null` has a red "Stored data" check
-  (`security.yml`) until Kunal says yes in the portal. Until it is green, don't merge it and don't run
+  (`security.yml`) until the owner says yes in the portal. Until it is green, don't merge it and don't run
   its SQL on the live database. Editing the file asks again.
 - New Vercel builds are behind Vercel's sign-in. The final check gets in with this run's GitHub identity
   token (Vercel Trusted Sources: issuer `token.actions.githubusercontent.com`, audience
@@ -52,10 +52,10 @@ change request says "Tests are off". Pull request checks still run before every 
 ## What a pull request says
 
 - `Fixes ID-12` closes ticket ID-12 once the change is live; `Refs ID-12` only comments on it.
-- `Founder check:` followed by steps is shown to Kunal as a note; it no longer holds the release.
+- `Founder check:` followed by steps is shown to the owner as a note; it no longer holds the release.
 - Ticket numbers only, never ticket text: the repository and its logs are public.
 
 ## Database changes
 
 Add first, remove in a later release, so the version before still works with the database. Applying a
-migration to the live database still needs Kunal's OK first, and a risky one also a green "Stored data".
+migration to the live database still needs the owner's OK first, and a risky one also a green "Stored data".

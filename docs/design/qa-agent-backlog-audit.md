@@ -1270,7 +1270,7 @@ test build (#16).
 
 ### 2026-10-10 — The other Vercel project, and fuller failure output
 
-- A second Vercel project (`kunals-projects-9f64757f/wonder-id`) is connected
+- A second Vercel project (`wonder-id` on the older Vercel team) is connected
   to this repository.
   - It started building the test branches too, and failed, because it has
     none of the suite's variables.
@@ -1322,7 +1322,7 @@ test branches (#18).
   more runs for now.
 - The nightly schedule in `e2e.yml` is commented out. A run can still be
   started by hand.
-- The other Vercel project (`kunals-projects-9f64757f/wonder-id`) is the
+- The other Vercel project (`wonder-id` on the older Vercel team) is the
   owner's, and the owner has paused it.
 - The one open issue is the sign-in screenshot baselines for the Vercel
   builder (Amazon Linux rendering). Restore the schedule once they are
@@ -3267,7 +3267,7 @@ Differences found:
 - Final check: real build via Vercel Trusted Sources when the rule exists (adding it is waiting on the
   owner; auto mode stopped it), otherwise the copy. The bypass-secret path is removed.
 - Second set of WonderApps release files (version 14): new `release.mjs` copy; "Stored data" job in
-  `security.yml` (red on a migration that can lose stored data until Kunal's yes in the portal); the
+  `security.yml` (red on a migration that can lose stored data until the owner's yes in the portal); the
   `look` job in `release-approved.yml` re-runs that check after a yes; `release-start.yml` honours
   `vercel.json`'s ignoreCommand; `release.yml`'s `url` input is optional. Migrations stay hand-applied.
 - Third set (wonder-apps v23, HUB-59): a release starts at the merge (`release.yml` on push to main),
@@ -3305,3 +3305,10 @@ Checks: `bash -n`; the PR runs e2e-local.yml (the script is in its paths).
 - Run 52207774787 (82f92ee, PR 358, nightly fix touching only `scripts/`): `release.mjs open` found that hosting builds nothing for the merge and asked GitHub to start `release-start.yml`, which answered 403. The `open` job in `release.yml` had no `actions: write`; wonder-apps' copy has it. No release was needed: the site didn't change, and PR 356 (4c5a48c) went live 76 minutes later carrying it.
 - Fix: `actions: write` on the `open` job. Every skipped (docs, tests, CI, scripts) merge took this path, so each would have failed the same way. Checked: actionlint clean.
 - CI then failed `tests/releases/early.test.ts` ("a merge nothing has started…"): `release.mjs` read the repository's own `vercel.json`, and this PR's commit changes nothing on the site, so the stand-in merge counted as unbuilt. The test now sets `VERCEL_CONFIG` to a missing file, so its result no longer depends on the commit under test. Reproduced locally (1 failed of 8), then 22/22 in `tests/releases`. WonderApps' copy has the same dependency.
+
+## 2026-12-29: owner's personal name out of the repository and pull requests
+
+- Owner decision (29 Dec): the owner's first name comes out of pull request texts and repository files, and new pull requests leave out the "Requested by" line. CLAUDE.md §19.7 now says so.
+- Files: the name became "the owner" in `security.yml` (a comment), `docs/releases.md`, `docs/WonderID/progress/PROGRESS.md` and five audit logs; test addresses became `owner@example.com` (`platformSmtp.test.ts`, `portalEmails.test.ts`: 14 passed). The old Vercel team slug in CLAUDE.md, PROGRESS.md and this log is now described in words.
+- Left alone: `docs/WonderID/HIGH-RISK-FINDINGS.md` (one mention, line 227; only the audit routine edits the register), git history, and the GitHub login in links, workflows and e2e status checks, which they need to work.
+- Pull requests: 94 texts edited through the API ("Requested by" line removed, other mentions became "the owner"); no title had the name. Originals were saved outside the repository first.

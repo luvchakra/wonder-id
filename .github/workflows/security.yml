@@ -118,7 +118,7 @@ jobs:
           if git grep -nE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|sk_live_[A-Za-z0-9]{10,}|rzp_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{20,}' -- ':!*.test.ts' ':!docs/**'; then echo "A secret-looking value is committed"; exit 1; fi
 
   # Red while the pull request has a migration that can lose stored data (drop, truncate, delete, rename,
-  # change of type, set not null) and Kunal hasn't said yes in the WonderApps portal. Until it is green,
+  # change of type, set not null) and the owner hasn't said yes in the WonderApps portal. Until it is green,
   # don't merge, and don't run that SQL on the live database by hand either (docs/releases.md).
   stored-data:
     name: Stored data

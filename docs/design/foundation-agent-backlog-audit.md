@@ -4025,7 +4025,7 @@ list. `manage-organizations.sql` (direct owner check now refused 42501),
 waiting for the owner's OK.
 ## 2026-12-25 — Robot check on sign-up (gap review ID-27, owner choice: Turnstile)
 
-Kunal chose Cloudflare Turnstile on the sign-up form over Supabase's CAPTCHA,
+The owner chose Cloudflare Turnstile on the sign-up form over Supabase's CAPTCHA,
 because Supabase's would gate every password sign-in too (automation
 credentials, end-to-end suite). `lib/security/turnstile.ts`: on only when
 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are both set;
@@ -4077,7 +4077,7 @@ list now includes `/verify-mfa`), eslint clean. No Playwright run: the local
 suite runs without `ORG_ADDRESS_REQUIRED`, so it can't exercise this path.
 ## 2026-12-25 — Robot check keys in the vendor console (owner request)
 
-Kunal: "instead of vercel can we have this setting in platform admin page".
+The owner: "instead of vercel can we have this setting in platform admin page".
 Migration `0227_foundation_platform_turnstile.sql`: `platform_turnstile_settings`
 (one row, secret encrypted by `encryptSecret`, RLS on with no client policy,
 service role only, provenance trigger; joins `lib/provenance/tables.ts`).
@@ -4344,7 +4344,7 @@ by a first password sign-in in the same tab). Not done: applying 0229 live
 
 ## 2026-12-28 — Member-source saving switched on (ID-55)
 
-Kunal chose "Switch it on" on the thread's card (28 Dec 01:53 UTC), approving
+The owner chose "Switch it on" on the thread's card (28 Dec 01:53 UTC), approving
 the privacy-page sentence as written. `MEMBER_SOURCE_SAVING=on` added to the
 Vercel production environment; a redeploy of the same commit was skipped by
 the ignore step, so this PR dates the privacy policy 28 December 2026 (the
@@ -4370,7 +4370,7 @@ turns saving on.
 
 ## 2026-12-28 — Email hook as a database function (applied 09:16 UTC)
 
-Hook switched on live 28 Dec 08:54 UTC (mailbox saved, Kunal's OK of 24
+Hook switched on live 28 Dec 08:54 UTC (mailbox saved, the owner's OK of 24
 Dec). Measured from outside: reset 4.3 s, sign-up 3.5 s; the same Supabase
 call with no email ~0.8–1.0 s, so the hook itself takes ~2.5–3.3 s against
 Supabase's 5 s (function cold start plus the 1 s capped SMTP wait). Prepared
@@ -4384,7 +4384,7 @@ migration, a Vault secret, the same secret in Vercel, then
 hook_send_email_uri = pg-functions://postgres/public/auth_send_email_hook.
 Way back: set the URI to the HTTP route again.
 
-Applied 28 Dec 09:13–09:16 UTC with Kunal's OK (decision card): pg_net 0.20.4
+Applied 28 Dec 09:13–09:16 UTC with the owner's OK (decision card): pg_net 0.20.4
 enabled with migration 0230 (recorded in schema_migrations), new Vault secret
 `auth_email_hook_secret`, the same value in Vercel SEND_EMAIL_HOOK_SECRET
 (sensitive, production redeploy dpl_GhnttZiVp9yGtrPsXRGQpen66xz2), then only
@@ -4452,7 +4452,7 @@ Supabase HTTP hook secret set to the new value.
 
 ### 2026-12-29 — Feedback / complaints and customer tickets (owner request via WonderApps)
 
-- **Ask (Kunal, 29 Dec, every app):** the feedback feature becomes "Feedback / complaints" with a Complaint option, and every submission becomes a customer ticket in the WonderApps ticket system. WonderID had no form, only mailto links (25 Dec decision); the coordinator chose an in-app form with a copy kept in WonderID. Hand-over follows WonderApps' customer-tickets spec v1.
+- **Ask (the owner, 29 Dec, every app):** the feedback feature becomes "Feedback / complaints" with a Complaint option, and every submission becomes a customer ticket in the WonderApps ticket system. WonderID had no form, only mailto links (25 Dec decision); the coordinator chose an in-app form with a copy kept in WonderID. Hand-over follows WonderApps' customer-tickets spec v1.
 - **Migration 0236 (additive, one table):** `customer_feedback` (kind feedback|complaint, message ≤4000, email, user_id, page, number identity for console URLs, ticket, handed_over_at, handover_stopped_at, forgotten_at, forget_sent_at). Vendor records: no tenant_id, RLS on with no client policy, service role only; portal role gets nothing. Partial indexes for the two retry queues.
 - **Code:** `/feedback` (public, also under Coming soon; PUBLIC_PATHS and MAIN_ADDRESS_PATHS), `app/actions/feedback.ts` (session email wins, 5/hour per person/address and IP, Turnstile signed out, save then `after()` hand-over), `lib/feedback/{rules,store,handover}.ts`, `postCustomerTicket()` in `modules/operations/portalEmails.ts` (already on the outbound allowlist, so #20's list is unchanged; fixed host, 8 s), retry in the daily `/api/cron/portal-emails` job (no new schedule), give-up after 7 days reported through `reportJobFailures`, account deletion blanks text and address and the job sends `forget`. Console: Platform admin › Feedback / complaints (list and `/platform-admin/feedback/<number>`, the ticket `link`). The free-period notice's link and Help point to the form.
 - **Switch:** hand-over runs only with `PORTAL_EMAIL_KEY` and `CUSTOMER_TICKETS_ON=true` (live only, once WonderApps says the portal is live). Body has only ref, kind, text, at, link.

@@ -4773,7 +4773,7 @@ the local `.png` module types.
 
 ## 2026-12-29 — Privacy policy names the internal dashboard
 
-Kunal (via WonderApps) asked for the fewest words in the privacy policy so the
+The owner (via WonderApps) asked for the fewest words in the privacy policy so the
 WonderApps dashboard can show the users list (migration 0235,
 `wonderapps_dashboard.users_list`). Before, the policy listed no use of account
 data by WonderApps' own staff for running the business. Added one bullet under
