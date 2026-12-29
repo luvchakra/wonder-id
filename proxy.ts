@@ -59,8 +59,11 @@ async function sessionLimitsFor(supabase: ReturnType<typeof createServerClient>,
  *
  * /terms and /privacy are the Terms of Service and Privacy Policy (owner
  * request, 2026-12-24): anyone must be able to read them before signing up.
+ *
+ * /feedback is the Feedback / complaints form (owner request, 2026-12-29):
+ * anyone can send one, signed in or not, also while sign-in is Coming soon.
  */
-const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth/", "/welcome", "/careers", "/terms", "/privacy", "/forgot-password", "/update-password", "/install", "/service-unavailable", "/tenant-not-found"];
+const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth/", "/welcome", "/careers", "/terms", "/privacy", "/feedback", "/forgot-password", "/update-password", "/install", "/service-unavailable", "/tenant-not-found"];
 /** Paths the idle/absolute session-expiry clock does not run on. */
 const UNENFORCED_PATHS = [
   "/sign-in",

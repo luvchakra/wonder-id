@@ -732,6 +732,7 @@ Newest first.
 
 | Date | What changed |
 |---|---|
+| 29 Dec 2026 | Feedback / complaints: anyone, signed in or not, can send feedback or a complaint from the form linked at the foot of the home, sign-in, sign-up and Billing pages and from Help. The WonderID team reads them in the vendor console. Handing each one to the WonderApps team as a customer ticket is built but switched off until their side is live. |
 | 29 Dec 2026 | The privacy policy says that WonderID's own staff see a list of accounts on a private internal dashboard, with each account's name, email address, organization, role, plan, status, sign-in method, sign-up and last-seen dates, and usage counts. |
 | 28 Dec 2026 | "Coming soon" for sign-up and sign-in, set by the WonderID team. Visitors see greyed-out buttons and can join a waitlist; pilot users invited by link can sign up and sign in as usual. The privacy policy says what the waitlist keeps. |
 | 28 Dec 2026 | When someone creates an account, WonderID saves once what kind of place they came from (such as a search engine, a social network or one of our own links), the link's name and the first page they opened. It is held only in the browser tab until they join, and is deleted with the account. The privacy policy says so. |

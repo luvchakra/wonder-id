@@ -92,6 +92,7 @@ export const MAIN_ADDRESS_PATHS = [
   "/careers",
   "/terms",
   "/privacy",
+  "/feedback",
   "/sign-in",
   "/sign-up",
   "/auth/",

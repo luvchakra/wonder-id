@@ -1,6 +1,7 @@
 import "server-only";
 
 import { safeErrorMessage } from "@/lib/security/redact";
+import { CUSTOMER_TICKETS_TIMEOUT_MS, CUSTOMER_TICKETS_URL } from "@/lib/feedback/rules";
 
 /**
  * The WonderApps portal's Emails menu (owner request 2026-12-27): the owner
@@ -134,5 +135,31 @@ export async function publishEmailCatalogue(currentAlertRecipients: () => Promis
   } catch (err) {
     console.error("email catalogue not published", { err: safeErrorMessage(err) });
     return "failed";
+  }
+}
+
+/**
+ * Customer tickets (owner request 2026-12-29; WonderApps spec v1): hands one
+ * Feedback / complaints message, or a "forget", to the same portal with the
+ * same key. Fixed host, 8-second timeout, no retry here: lib/feedback/handover.ts
+ * tries again from the daily job. Returns the status and body; a timeout or
+ * network failure is status 0. Never throws, and never logs the body.
+ */
+export async function postCustomerTicket(body: unknown): Promise<{ status: number; json: unknown }> {
+  const key = portalKey();
+  if (!key) return { status: 0, json: null };
+  try {
+    const response = await fetch(CUSTOMER_TICKETS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(CUSTOMER_TICKETS_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    const json = await response.json().catch(() => null);
+    return { status: response.status, json };
+  } catch (err) {
+    console.error("customer ticket: portal unreachable", { err: safeErrorMessage(err) });
+    return { status: 0, json: null };
   }
 }

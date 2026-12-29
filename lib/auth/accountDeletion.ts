@@ -1,6 +1,7 @@
 import "server-only";
 
 import { deleteMemberSource } from "./memberSource";
+import { forgetFeedbackOfUser } from "@/lib/feedback/store";
 import { supabaseServiceRole } from "@/lib/db/supabaseServer";
 import { writeAudit } from "@/lib/audit/writeAudit";
 import { accountDeletionBlocker, type DeletionMembership, type DeletionBlocker } from "./accountDeletionRules";
@@ -111,6 +112,8 @@ export async function deleteOwnAccount(userId: string): Promise<AccountDeletionR
 
   // ID-55: where they came from goes with the account (a soft delete keeps the auth row, so no cascade).
   await deleteMemberSource(userId);
+  // Their Feedback / complaints messages lose the text and address; the daily job tells the WonderApps portal to forget its copy.
+  await forgetFeedbackOfUser(userId).catch((err) => console.error("deleteOwnAccount: feedback not forgotten", { message: err instanceof Error ? err.message : "unknown" }));
 
   // Soft delete: Supabase removes the email, phone and sign-in methods, and ends every session.
   const { error: authError } = await db.auth.admin.deleteUser(userId, true);
