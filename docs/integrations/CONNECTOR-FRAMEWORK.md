@@ -32,8 +32,8 @@ e-mail channel calls it through the module's published service; no
 allowlist was widened.
 
 WonderID's own careers page is not an organization's data. On 2026-10-21
-the owner asked for it to be run by WonderJobs: jobs posted in WonderJobs
-show on `/careers`, and applications go to WonderJobs. One file,
+the owner asked for it to be run by WonderWorks: jobs posted in WonderWorks
+show on `/careers`, and applications go to WonderWorks. One file,
 `modules/careers/wonderjobs.ts`, was added to the outbound allowlist for it,
 like the email and AI providers: server only, a fixed https
 `*.wonderapps.biz` host, the career-site key (saved encrypted in the vendor

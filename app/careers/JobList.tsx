@@ -4,7 +4,7 @@ import { jobFacts } from "@/modules/careers/format";
 import type { CareerJob, Result } from "@/modules/careers/wonderjobs";
 
 /**
- * The open positions, as WonderJobs returned them. Nothing is filled in when there is nothing to show: no
+ * The open positions, as WonderWorks returned them. Nothing is filled in when there is nothing to show: no
  * positions is an empty state, and a careers service that isn't set up or can't be reached says so (§19.2).
  */
 export function JobList({ result, limit }: { result: Result<CareerJob[]>; limit?: number }) {

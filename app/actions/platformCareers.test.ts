@@ -41,13 +41,13 @@ describe("the careers connection in the vendor console", () => {
     expect(removeCareersConnection).not.toHaveBeenCalled();
   });
 
-  it("refuses something that isn't a career site key without calling WonderJobs", async () => {
+  it("refuses something that isn't a career site key without calling WonderWorks", async () => {
     const r = await saveCareersConnectionAction(idle, form({ key: "sk-not-a-key" }));
     expect(r.ok).toBe(false);
     expect(checkCareersKey).not.toHaveBeenCalled();
   });
 
-  it("saves only a key WonderJobs accepts", async () => {
+  it("saves only a key WonderWorks accepts", async () => {
     checkCareersKey.mockResolvedValueOnce({ state: "rejected" });
     expect((await saveCareersConnectionAction(idle, form({ key: KEY }))).ok).toBe(false);
     checkCareersKey.mockResolvedValueOnce({ state: "unavailable" });

@@ -406,8 +406,8 @@ and OA's `listAuditLogs()`. The sidebar's areas are EA's `modules/ui/shell-nav.t
 
 2026-10-21 (careers page, owner request): `/careers`, `/careers/[id]`, `/careers/status`, the landing
 page's Careers section and `app/welcome/MarketingChrome.tsx` are EA's, over EA's `modules/careers`
-(the server-only WonderJobs careers client; no table, no tenant data). `/platform-admin/careers` is
-PA's page over the same module. Jobs and applications are stored and run by WonderJobs, not WonderID.
+(the server-only WonderWorks careers client; no table, no tenant data). `/platform-admin/careers` is
+PA's page over the same module. Jobs and applications are stored and run by WonderWorks, not WonderID.
 
 ## 4. Shared TypeScript contracts
 

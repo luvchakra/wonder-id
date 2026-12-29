@@ -80,7 +80,7 @@ const SECTIONS: LegalSection[] = [
       "Stripe and Razorpay: payments, on their own hosted pages.",
       "OpenAI or Google: AI features, when used (see above).",
       "Google, Microsoft and LinkedIn: only if you choose to sign in with them.",
-      "WonderJobs: our hiring system, for job applications.",
+      "WonderWorks: our hiring system, for job applications.",
     ],
   },
   {

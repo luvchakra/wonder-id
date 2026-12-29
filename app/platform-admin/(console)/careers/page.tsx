@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic";
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 
 /**
- * WonderID's careers page (owner request, 2026-10-21). Jobs and applications live in WonderJobs: a platform
- * administrator posts them in WonderJobs' Hiring workspace and ticks "On WonderID careers". Here they connect
- * the careers page to WonderJobs with the career site's key (no deployment needed) and see what is live.
+ * WonderID's careers page (owner request, 2026-10-21). Jobs and applications live in WonderWorks: a platform
+ * administrator posts them in WonderWorks' Hiring workspace and ticks "On WonderID careers". Here they connect
+ * the careers page to WonderWorks with the career site's key (no deployment needed) and see what is live.
  */
 export default async function PlatformCareersPage() {
   const [connection, jobs, consoleUrl] = await Promise.all([getCareersConnection().catch(() => null), listCareerJobs(), hiringConsoleUrl()]);
@@ -32,13 +32,13 @@ export default async function PlatformCareersPage() {
           : "No key yet.";
   return (
     <>
-      <PageHeading title="Careers" description="Open positions on the landing page and /careers, run by WonderJobs.">
+      <PageHeading title="Careers" description="Open positions on the landing page and /careers, run by WonderWorks.">
         <LinkButton href={consoleUrl} size="sm">
-          Manage jobs in WonderJobs <ExternalLink className="size-3.5" aria-hidden="true" />
+          Manage jobs in WonderWorks <ExternalLink className="size-3.5" aria-hidden="true" />
         </LinkButton>
       </PageHeading>
       <Card>
-        <CardHeader title="WonderJobs connection" description={source} actions={badge} />
+        <CardHeader title="WonderWorks connection" description={source} actions={badge} />
         <CardBody>
           <ConnectionForm keyHint={connection?.keyHint ?? null} source={connection?.source ?? "none"} baseUrl={connection?.source === "console" ? connection.baseUrl : null} />
         </CardBody>
@@ -46,7 +46,7 @@ export default async function PlatformCareersPage() {
       <Card>
         <CardHeader
           title="Live positions"
-          description="What visitors see now. WonderJobs is re-read every five minutes, or now with Refresh."
+          description="What visitors see now. WonderWorks is re-read every five minutes, or now with Refresh."
           actions={
             <form action={refreshCareersAction}>
               <PendingSubmitButton variant="outline" size="sm" pendingLabel="Refreshing…">
@@ -57,11 +57,11 @@ export default async function PlatformCareersPage() {
         />
         <CardBody>
           {jobs.state === "needs_setup" ? (
-            <p className="text-sm text-muted-foreground">Connect WonderJobs above to show positions.</p>
+            <p className="text-sm text-muted-foreground">Connect WonderWorks above to show positions.</p>
           ) : jobs.state !== "ok" ? (
-            <p className="text-sm text-muted-foreground">WonderJobs could not be reached or refused the key. Check that the career site isn&rsquo;t revoked, or paste a new key above.</p>
+            <p className="text-sm text-muted-foreground">WonderWorks could not be reached or refused the key. Check that the career site isn&rsquo;t revoked, or paste a new key above.</p>
           ) : jobs.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No positions are live. In WonderJobs, open a job and tick &ldquo;On <BrandName /> careers&rdquo;.</p>
+            <p className="text-sm text-muted-foreground">No positions are live. In WonderWorks, open a job and tick &ldquo;On <BrandName /> careers&rdquo;.</p>
           ) : (
             <ul className="divide-y divide-border text-sm">
               {jobs.data.map((j) => (
@@ -76,7 +76,7 @@ export default async function PlatformCareersPage() {
           )}
         </CardBody>
       </Card>
-      <p className="text-sm text-muted-foreground">Applications, emails to applicants, reminders and decisions are all in WonderJobs → Hiring → Applications.</p>
+      <p className="text-sm text-muted-foreground">Applications, emails to applicants, reminders and decisions are all in WonderWorks → Hiring → Applications.</p>
     </>
   );
 }

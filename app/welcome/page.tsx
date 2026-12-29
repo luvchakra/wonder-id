@@ -551,7 +551,7 @@ export default async function WelcomePage() {
       </section>
 
       {/* --------------------------------------------------------- careers */}
-      {/* Positions are posted in WonderJobs (modules/careers) and re-read at most every five minutes. */}
+      {/* Positions are posted in WonderWorks (modules/careers) and re-read at most every five minutes. */}
       {openJobs && (
         <section id="careers" className="scroll-mt-16 border-b border-border bg-card/40">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
