@@ -28,7 +28,7 @@ afterEach(() => {
 
 const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
 
-describe("the WonderJobs careers client", () => {
+describe("the WonderWorks careers client", () => {
   it("only talks to an https wonderapps.biz host", () => {
     expect(careersBase({})).toBe("https://works.wonderapps.biz");
     expect(careersBase({ WONDERJOBS_CAREERS_URL: "https://works.wonderapps.biz/" })).toBe("https://works.wonderapps.biz");
@@ -47,7 +47,7 @@ describe("the WonderJobs careers client", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("sends the site key only to WonderJobs, server side", async () => {
+  it("sends the site key only to WonderWorks, server side", async () => {
     fetchMock.mockReturnValueOnce(reply(200, { jobs: [job] }));
     expect(await listCareerJobs()).toEqual({ state: "ok", data: [job] });
     const [url, init] = fetchMock.mock.calls[0];
@@ -62,7 +62,7 @@ describe("the WonderJobs careers client", () => {
     expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer wjcs_consolekey_0123456789abcdef");
   });
 
-  it("checks a key with WonderJobs before it is saved", async () => {
+  it("checks a key with WonderWorks before it is saved", async () => {
     fetchMock.mockReturnValueOnce(reply(200, { site: { name: "WonderID careers" }, jobs: [job, job] }));
     expect(await checkCareersKey("wjcs_new_0123456789abcdefgh", null)).toEqual({ state: "ok", site: "WonderID careers", jobs: 2 });
     fetchMock.mockReturnValueOnce(reply(401, { error: "Unknown career site key" }));
@@ -82,7 +82,7 @@ describe("the WonderJobs careers client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("passes WonderJobs' own validation message through, and maps 404 to not found", async () => {
+  it("passes WonderWorks' own validation message through, and maps 404 to not found", async () => {
     fetchMock.mockReturnValueOnce(reply(409, { error: "You've already applied for this position." }));
     expect(await submitCareerApplication("ejob_1", { name: "A", email: "a@b.co", consent: true })).toEqual({ state: "rejected", message: "You've already applied for this position." });
     fetchMock.mockReturnValueOnce(reply(404, { error: "x" }));

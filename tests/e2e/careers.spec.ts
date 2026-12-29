@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * WonderID's careers page (owner request, 2026-10-21): open positions come from WonderJobs. Without
+ * WonderID's careers page (owner request, 2026-10-21): open positions come from WonderWorks. Without
  * WONDERJOBS_CAREERS_KEY (the E2E deployment) the page must say positions can't be shown, never invent any.
  */
 test.describe("careers (signed out)", () => {
@@ -15,7 +15,7 @@ test.describe("careers (signed out)", () => {
     await page.goto("/careers");
     await expect(page).toHaveURL(/\/careers$/);
     await expect(page.getByRole("heading", { name: "Help govern every identity." })).toBeVisible();
-    // Either real positions from WonderJobs, or the honest empty/unavailable state.
+    // Either real positions from WonderWorks, or the honest empty/unavailable state.
     await expect(page.getByRole("link", { name: /View & apply/ }).first().or(page.getByText(/can’t be shown right now|no open positions right now/))).toBeVisible();
   });
 

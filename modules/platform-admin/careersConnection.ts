@@ -6,7 +6,7 @@ import { decryptSecret, encryptSecret } from "@/lib/security/encryptSecret";
 import { writePlatformAudit } from "./auditLog";
 
 /**
- * WonderID's careers connection to WonderJobs (owner request, 2026-10-21): the
+ * WonderID's careers connection to WonderWorks (owner request, 2026-10-21): the
  * career site's key, set by a platform administrator in the vendor console
  * (/platform-admin/careers) so a new or rotated key works without a
  * deployment. Stored encrypted in `platform_careers_connection` (0210); only
@@ -66,7 +66,7 @@ export async function getCareersConnection(): Promise<CareersConnection> {
   return { source: "none", keyHint: null, baseUrl: null, updatedAt: null };
 }
 
-/** Saves (or replaces) the key. The caller has already checked it against WonderJobs. */
+/** Saves (or replaces) the key. The caller has already checked it against WonderWorks. */
 export async function saveCareersConnection(actorId: string, key: string, baseUrl: string | null): Promise<void> {
   if (!CAREERS_KEY_PATTERN.test(key)) throw new Error("invalid key");
   const before = await readRow().catch(() => null);
